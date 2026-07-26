@@ -155,9 +155,13 @@ a feature imports its internals.
 
 ## Error handling
 
-A shared query-error boundary surfaces Supabase errors as toasts rather than blank screens. When
-`navigator.onLine` is false an offline banner appears and write actions are disabled with an
-explanation. Failed mutations roll back optimistic updates and keep the form open with its values.
+Errors are surfaced inline rather than through toasts: a failed query renders an error message in
+place of its section, and a failed mutation renders a `role="alert"` message inside the form that
+produced it, leaving the entered values intact. This puts the message where the user is already
+looking and needs no global notification layer.
+
+When `navigator.onLine` is false a banner appears in the app shell, and the entry sheet warns that
+saving will fail until the connection returns.
 
 ## Testing
 
