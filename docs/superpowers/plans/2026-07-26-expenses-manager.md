@@ -17,6 +17,12 @@
 - Months are represented everywhere as a `YYYY-MM-01` string (client) / `date` on day 1 (database). Never a bare `YYYY-MM`.
 - `recurring_rules.day_of_month` is constrained to 1–28 so every rule lands in every month with no clamping logic.
 - Single currency, calendar months. No multi-currency conversion anywhere.
+- **The save/fun split is the app's central model.** Remaining = salary − spent; saving =
+  `save_percent`% of remaining; fun = the rest. Both are live recommendations that shrink as
+  spending rises, never fixed budgets. Fun absorbs the rounding leftover so the two always sum
+  to the remainder. Default `save_percent` is **60**.
+- **Any mutation that invalidates `['dashboard']` must also invalidate `['savings-balance']`.**
+  Expenses, salary, recurring rules, and settings all feed the running balance.
 - Writes require connectivity. There is no offline write queue.
 - TDD: every task writes a failing test first, watches it fail, then implements.
 - Commit at the end of every task.
@@ -36,7 +42,7 @@ src/
     queryClient.ts          TanStack Query configuration
     types.ts                Database row types
   domain/
-    savings.ts              savings target from salary
+    savings.ts              the save/fun split of what remains
     burnRate.ts             burn rate, safe-per-day, projection
     budgetStatus.ts         budget thresholds
   components/
@@ -46,15 +52,18 @@ src/
   features/
     auth/       AuthProvider.tsx  LoginPage.tsx  RequireAuth.tsx
     dashboard/  DashboardPage.tsx SummaryCard.tsx BurnRateCard.tsx
-                CategoryDonut.tsx BudgetBars.tsx useMonthDashboard.ts
+                CategoryDonut.tsx BudgetBars.tsx SavingsBalanceCard.tsx
+                useMonthDashboard.ts
     categories/ CategoriesPage.tsx CategoryForm.tsx useCategories.ts
     settings/   SettingsPage.tsx useSettings.ts useSalary.ts
     expenses/   ExpensesPage.tsx ExpenseList.tsx ExpenseForm.tsx useExpenses.ts
     recurring/  RecurringPage.tsx RecurringForm.tsx useRecurringRules.ts
     budgets/    BudgetsPage.tsx useBudgets.ts
+    savings/    SavingsPage.tsx SavingsEntryForm.tsx useSavingsEntries.ts
+                useSavingsBalance.ts
 supabase/
   migrations/   0001_schema.sql 0002_rls.sql 0003_new_user.sql 0004_rpc.sql
-  tests/        rls_test.sql recurring_test.sql dashboard_test.sql
+  tests/        rls_test.sql recurring_test.sql dashboard_test.sql savings_test.sql
 ```
 
 Each feature folder owns its queries and components. Nothing outside a feature imports its internals.
@@ -601,52 +610,91 @@ git commit -m "feat: add money and date primitives"
 **Interfaces:**
 - Consumes: `daysInMonth`, `isSameMonth`, `toMonthKey` from `@/lib/dates`; `percentOf` from `@/lib/money`
 - Produces:
-  - `type SavingsTargetKind = 'amount' | 'percent'`
-  - `savingsTargetCents(salaryCents: number, kind: SavingsTargetKind, value: number): number`
+  - `DEFAULT_SAVE_PERCENT = 60`
+  - `type Split = { remainingCents: number; saveCents: number; funCents: number }`
+  - `splitRemaining(salaryCents: number, spentCents: number, savePercent: number): Split`
   - `type MonthPhase = 'past' | 'current' | 'future'`
-  - `type BurnRateInput = { month: MonthKey; today: Date; salaryCents: number; spentCents: number; savingsTargetCents: number }`
-  - `type BurnRate = { phase: MonthPhase; daysInMonth: number; daysElapsed: number; daysRemaining: number; dailyBurnCents: number; safePerDayCents: number; projectedTotalCents: number; spendableCents: number; isOverPace: boolean }`
+  - `type BurnRateInput = { month: MonthKey; today: Date; salaryCents: number; spentCents: number; savePercent: number }`
+  - `type BurnRate = { phase: MonthPhase; daysInMonth: number; daysElapsed: number; daysRemaining: number; dailyBurnCents: number; safePerDayCents: number; projectedTotalCents: number; funCents: number; isOverPace: boolean }`
   - `computeBurnRate(input: BurnRateInput): BurnRate`
   - `type BudgetLevel = 'none' | 'ok' | 'warning' | 'over'`
   - `budgetLevel(spentCents: number, budgetCents: number | null): BudgetLevel`
   - `budgetPercent(spentCents: number, budgetCents: number | null): number`
 
-- [ ] **Step 1: Write the failing savings tests**
+The save/fun split is the app's central idea, so read the spec's "The savings model" section
+before implementing: both figures are live recommendations over what is *left*, not fixed
+budgets, and they shrink as spending rises.
+
+- [ ] **Step 1: Write the failing split tests**
 
 `src/domain/savings.test.ts`:
 
 ```ts
 import { describe, it, expect } from 'vitest'
-import { savingsTargetCents } from './savings'
+import { splitRemaining, DEFAULT_SAVE_PERCENT } from './savings'
 
-describe('savingsTargetCents', () => {
-  it('returns a fixed amount unchanged', () => {
-    expect(savingsTargetCents(500_000, 'amount', 100_000)).toBe(100_000)
+describe('splitRemaining', () => {
+  it('defaults to a 60/40 split', () => {
+    expect(DEFAULT_SAVE_PERCENT).toBe(60)
   })
 
-  it('computes a percentage of salary', () => {
-    expect(savingsTargetCents(500_000, 'percent', 20)).toBe(100_000)
+  it('splits what is left of the salary', () => {
+    const result = splitRemaining(500_000, 100_000, 60)
+    expect(result.remainingCents).toBe(400_000)
+    expect(result.saveCents).toBe(240_000)
+    expect(result.funCents).toBe(160_000)
   })
 
-  it('rounds a percentage to whole cents', () => {
-    expect(savingsTargetCents(333_333, 'percent', 33)).toBe(110_000)
+  it('always has the two buckets sum to the remainder', () => {
+    // 33% of 100_001 is 33_000.33 — fun takes the leftover cent so nothing is lost.
+    const result = splitRemaining(100_001, 0, 33)
+    expect(result.saveCents + result.funCents).toBe(result.remainingCents)
+    expect(result.saveCents).toBe(33_000)
+    expect(result.funCents).toBe(67_001)
   })
 
-  it('returns zero for a percentage of no salary', () => {
-    expect(savingsTargetCents(0, 'percent', 20)).toBe(0)
+  it('gives everything to saving at 100 percent', () => {
+    const result = splitRemaining(500_000, 100_000, 100)
+    expect(result.saveCents).toBe(400_000)
+    expect(result.funCents).toBe(0)
   })
 
-  it('caps a fixed target at the salary', () => {
-    expect(savingsTargetCents(100_000, 'amount', 250_000)).toBe(100_000)
+  it('gives everything to fun at 0 percent', () => {
+    const result = splitRemaining(500_000, 100_000, 0)
+    expect(result.saveCents).toBe(0)
+    expect(result.funCents).toBe(400_000)
   })
 
-  it('treats a negative target as zero', () => {
-    expect(savingsTargetCents(500_000, 'amount', -100)).toBe(0)
+  it('shrinks both buckets as spending rises', () => {
+    const early = splitRemaining(500_000, 100_000, 60)
+    const later = splitRemaining(500_000, 300_000, 60)
+    expect(later.saveCents).toBeLessThan(early.saveCents)
+    expect(later.funCents).toBeLessThan(early.funCents)
+  })
+
+  it('zeroes both buckets when spending exceeds the salary', () => {
+    const result = splitRemaining(500_000, 600_000, 60)
+    expect(result.remainingCents).toBe(-100_000)
+    expect(result.saveCents).toBe(0)
+    expect(result.funCents).toBe(0)
+  })
+
+  it('zeroes both buckets when no salary is set', () => {
+    const result = splitRemaining(0, 0, 60)
+    expect(result.remainingCents).toBe(0)
+    expect(result.saveCents).toBe(0)
+    expect(result.funCents).toBe(0)
+  })
+
+  it('clamps a percentage above 100', () => {
+    expect(splitRemaining(100_000, 0, 150).saveCents).toBe(100_000)
+  })
+
+  it('clamps a negative percentage', () => {
+    expect(splitRemaining(100_000, 0, -20).saveCents).toBe(0)
   })
 })
 ```
-
-Note on the rounding case: 33% of 333,333 cents is 109,999.89, which rounds to 110,000.
 
 - [ ] **Step 2: Run the savings tests to verify they fail**
 
@@ -658,21 +706,36 @@ Expected: FAIL — cannot resolve `./savings`.
 `src/domain/savings.ts`:
 
 ```ts
-export type SavingsTargetKind = 'amount' | 'percent'
+export const DEFAULT_SAVE_PERCENT = 60
+
+export type Split = {
+  remainingCents: number
+  saveCents: number
+  funCents: number
+}
 
 /**
- * The savings target in cents. A target above the salary is meaningless, so it
- * is capped — otherwise "safe to spend per day" would go permanently negative.
+ * Splits what is left of the salary into a save bucket and a fun bucket.
+ *
+ * Both are live recommendations over the remainder, not fixed budgets: spending
+ * lowers `remaining`, so both buckets shrink with it. Once spending passes the
+ * salary there is nothing to allocate and both are zero — `remainingCents` still
+ * reports the true (negative) figure so the UI can show the overspend.
+ *
+ * Fun takes the rounding leftover so the two buckets always sum to the remainder.
  */
-export function savingsTargetCents(
+export function splitRemaining(
   salaryCents: number,
-  kind: SavingsTargetKind,
-  value: number,
-): number {
-  if (value <= 0 || salaryCents <= 0) return 0
+  spentCents: number,
+  savePercent: number,
+): Split {
+  const remainingCents = salaryCents - spentCents
+  if (remainingCents <= 0) return { remainingCents, saveCents: 0, funCents: 0 }
 
-  const raw = kind === 'amount' ? value : Math.round((salaryCents * value) / 100)
-  return Math.min(raw, salaryCents)
+  const pct = Math.min(100, Math.max(0, savePercent))
+  const saveCents = Math.round((remainingCents * pct) / 100)
+
+  return { remainingCents, saveCents, funCents: remainingCents - saveCents }
 }
 ```
 
@@ -692,97 +755,75 @@ import { computeBurnRate } from './burnRate'
 const base = {
   month: '2026-07-01',
   salaryCents: 1_000_000,
-  savingsTargetCents: 200_000,
+  savePercent: 60,
 }
 
+const july10 = new Date(2026, 6, 10)
+
 describe('computeBurnRate — current month', () => {
+  const result = computeBurnRate({ ...base, today: july10, spentCents: 100_000 })
+
   it('reports the phase as current', () => {
-    const result = computeBurnRate({
-      ...base,
-      today: new Date(2026, 6, 10),
-      spentCents: 100_000,
-    })
     expect(result.phase).toBe('current')
   })
 
   it('counts elapsed and remaining days inclusive of today', () => {
-    const result = computeBurnRate({
-      ...base,
-      today: new Date(2026, 6, 10),
-      spentCents: 100_000,
-    })
     expect(result.daysInMonth).toBe(31)
     expect(result.daysElapsed).toBe(10)
     expect(result.daysRemaining).toBe(21)
   })
 
   it('computes daily burn from days elapsed', () => {
-    const result = computeBurnRate({
-      ...base,
-      today: new Date(2026, 6, 10),
-      spentCents: 100_000,
-    })
     expect(result.dailyBurnCents).toBe(10_000)
   })
 
   it('projects the month total from the daily burn', () => {
-    const result = computeBurnRate({
-      ...base,
-      today: new Date(2026, 6, 10),
-      spentCents: 100_000,
-    })
     expect(result.projectedTotalCents).toBe(310_000)
   })
 
-  it('spreads the unspent budget over the remaining days', () => {
-    const result = computeBurnRate({
-      ...base,
-      today: new Date(2026, 6, 10),
-      spentCents: 100_000,
-    })
-    // (1_000_000 - 200_000 - 100_000) / 21 remaining days
-    expect(result.spendableCents).toBe(800_000)
-    expect(result.safePerDayCents).toBe(33_333)
+  it('spreads the fun bucket over the remaining days', () => {
+    // remaining 900_000 → fun is 40% = 360_000, over 21 remaining days
+    expect(result.funCents).toBe(360_000)
+    expect(result.safePerDayCents).toBe(17_142)
   })
 
-  it('is not over pace when the projection fits the spendable budget', () => {
-    const result = computeBurnRate({
-      ...base,
-      today: new Date(2026, 6, 10),
-      spentCents: 100_000,
-    })
+  it('is not over pace when the projection stays within the salary', () => {
     expect(result.isOverPace).toBe(false)
   })
 
-  it('is over pace when the projection exceeds the spendable budget', () => {
-    const result = computeBurnRate({
-      ...base,
-      today: new Date(2026, 6, 10),
-      spentCents: 400_000,
-    })
-    expect(result.projectedTotalCents).toBe(1_240_000)
-    expect(result.isOverPace).toBe(true)
+  it('is over pace when the projection exceeds the salary', () => {
+    const over = computeBurnRate({ ...base, today: july10, spentCents: 400_000 })
+    expect(over.projectedTotalCents).toBe(1_240_000)
+    expect(over.isOverPace).toBe(true)
   })
 
-  it('clamps safe-per-day at zero once the budget is blown', () => {
-    const result = computeBurnRate({
-      ...base,
-      today: new Date(2026, 6, 10),
-      spentCents: 900_000,
-    })
-    expect(result.safePerDayCents).toBe(0)
-    expect(result.isOverPace).toBe(true)
+  it('clamps safe-per-day at zero once spending passes the salary', () => {
+    const blown = computeBurnRate({ ...base, today: july10, spentCents: 1_100_000 })
+    expect(blown.funCents).toBe(0)
+    expect(blown.safePerDayCents).toBe(0)
+    expect(blown.isOverPace).toBe(true)
   })
 
   it('handles the last day of the month without dividing by zero', () => {
-    const result = computeBurnRate({
+    const lastDay = computeBurnRate({
       ...base,
       today: new Date(2026, 6, 31),
       spentCents: 310_000,
     })
-    expect(result.daysRemaining).toBe(0)
-    expect(result.safePerDayCents).toBe(0)
-    expect(Number.isFinite(result.dailyBurnCents)).toBe(true)
+    expect(lastDay.daysRemaining).toBe(0)
+    expect(lastDay.safePerDayCents).toBe(0)
+    expect(Number.isFinite(lastDay.dailyBurnCents)).toBe(true)
+  })
+
+  it('gives a safe-per-day of zero when everything goes to saving', () => {
+    const allSave = computeBurnRate({
+      ...base,
+      savePercent: 100,
+      today: july10,
+      spentCents: 100_000,
+    })
+    expect(allSave.funCents).toBe(0)
+    expect(allSave.safePerDayCents).toBe(0)
   })
 })
 
@@ -790,7 +831,7 @@ describe('computeBurnRate — past month', () => {
   const result = computeBurnRate({
     ...base,
     month: '2026-06-01',
-    today: new Date(2026, 6, 10),
+    today: july10,
     spentCents: 600_000,
   })
 
@@ -811,13 +852,16 @@ describe('computeBurnRate — past month', () => {
     expect(result.safePerDayCents).toBe(0)
   })
 
-  it('is over pace when actual spend beat the spendable budget', () => {
+  it('is not over pace when the month finished within the salary', () => {
     expect(result.isOverPace).toBe(false)
+  })
+
+  it('is over pace when the month finished in the red', () => {
     const blown = computeBurnRate({
       ...base,
       month: '2026-06-01',
-      today: new Date(2026, 6, 10),
-      spentCents: 900_000,
+      today: july10,
+      spentCents: 1_100_000,
     })
     expect(blown.isOverPace).toBe(true)
   })
@@ -827,7 +871,7 @@ describe('computeBurnRate — future month', () => {
   const result = computeBurnRate({
     ...base,
     month: '2026-09-01',
-    today: new Date(2026, 6, 10),
+    today: july10,
     spentCents: 0,
   })
 
@@ -846,21 +890,22 @@ describe('computeBurnRate — future month', () => {
     expect(result.isOverPace).toBe(false)
   })
 
-  it('spreads the full spendable budget across every day', () => {
-    expect(result.safePerDayCents).toBe(Math.floor(800_000 / 30))
+  it('spreads the whole fun bucket across every day', () => {
+    expect(result.funCents).toBe(400_000)
+    expect(result.safePerDayCents).toBe(Math.floor(400_000 / 30))
   })
 })
 
 describe('computeBurnRate — no salary set', () => {
-  it('reports zero spendable rather than a negative figure', () => {
+  it('reports a zero fun bucket rather than a negative figure', () => {
     const result = computeBurnRate({
       month: '2026-07-01',
-      today: new Date(2026, 6, 10),
+      today: july10,
       salaryCents: 0,
-      savingsTargetCents: 0,
+      savePercent: 60,
       spentCents: 50_000,
     })
-    expect(result.spendableCents).toBe(0)
+    expect(result.funCents).toBe(0)
     expect(result.safePerDayCents).toBe(0)
     expect(result.isOverPace).toBe(true)
   })
@@ -878,6 +923,7 @@ Expected: FAIL — cannot resolve `./burnRate`.
 
 ```ts
 import { daysInMonth, isSameMonth, toMonthKey, type MonthKey } from '@/lib/dates'
+import { splitRemaining } from './savings'
 
 export type MonthPhase = 'past' | 'current' | 'future'
 
@@ -886,7 +932,7 @@ export type BurnRateInput = {
   today: Date
   salaryCents: number
   spentCents: number
-  savingsTargetCents: number
+  savePercent: number
 }
 
 export type BurnRate = {
@@ -897,7 +943,7 @@ export type BurnRate = {
   dailyBurnCents: number
   safePerDayCents: number
   projectedTotalCents: number
-  spendableCents: number
+  funCents: number
   isOverPace: boolean
 }
 
@@ -909,9 +955,13 @@ function phaseOf(month: MonthKey, today: Date): MonthPhase {
 /**
  * Burn rate for a month. Days elapsed includes today, because money spent today
  * has already been spent — excluding it would understate the daily rate on the 1st.
+ *
+ * "Safe per day" spreads the fun bucket over the days left: spend that much a day
+ * and the save bucket survives the month intact. Over-pace means the projection
+ * runs past the salary itself — the month ends in the red.
  */
 export function computeBurnRate(input: BurnRateInput): BurnRate {
-  const { month, today, salaryCents, spentCents, savingsTargetCents } = input
+  const { month, today, salaryCents, spentCents, savePercent } = input
 
   const phase = phaseOf(month, today)
   const total = daysInMonth(month)
@@ -924,13 +974,10 @@ export function computeBurnRate(input: BurnRateInput): BurnRate {
   const projectedTotalCents =
     phase === 'current' ? dailyBurnCents * total : phase === 'past' ? spentCents : 0
 
-  const spendableCents = Math.max(0, salaryCents - savingsTargetCents)
-  const leftCents = Math.max(0, spendableCents - spentCents)
+  const { funCents } = splitRemaining(salaryCents, spentCents, savePercent)
+  const safePerDayCents = daysRemaining > 0 ? Math.floor(funCents / daysRemaining) : 0
 
-  const safePerDayCents = daysRemaining > 0 ? Math.floor(leftCents / daysRemaining) : 0
-
-  const isOverPace =
-    phase === 'future' ? false : projectedTotalCents > spendableCents
+  const isOverPace = phase === 'future' ? false : projectedTotalCents > salaryCents
 
   return {
     phase,
@@ -940,7 +987,7 @@ export function computeBurnRate(input: BurnRateInput): BurnRate {
     dailyBurnCents,
     safePerDayCents,
     projectedTotalCents,
-    spendableCents,
+    funCents,
     isOverPace,
   }
 }
@@ -1099,9 +1146,8 @@ create table household_settings (
   household_id uuid primary key references households(id) on delete cascade,
   currency text not null default 'USD' check (char_length(currency) = 3),
   locale text not null default 'en-US',
-  savings_target_kind text not null default 'percent'
-    check (savings_target_kind in ('amount', 'percent')),
-  savings_target_value bigint not null default 0 check (savings_target_value >= 0),
+  -- What share of each month's remainder goes to saving; fun gets the rest.
+  save_percent int not null default 60 check (save_percent between 0 and 100),
   updated_at timestamptz not null default now()
 );
 
@@ -1180,6 +1226,20 @@ create index expenses_month_idx on expenses(household_id, occurred_on);
 create unique index expenses_one_per_rule_per_month
   on expenses(recurring_rule_id, (date_trunc('month', occurred_on)))
   where recurring_rule_id is not null;
+
+-- Money saved from sources other than the monthly split: a bonus, a gift, a
+-- transfer in. Negative amounts record a withdrawal. Zero is meaningless.
+create table savings_entries (
+  id uuid primary key default gen_random_uuid(),
+  household_id uuid not null references households(id) on delete cascade,
+  occurred_on date not null,
+  amount_cents bigint not null check (amount_cents <> 0),
+  note text check (char_length(note) <= 200),
+  created_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+create index savings_entries_lookup_idx on savings_entries(household_id, occurred_on);
 ```
 
 - [ ] **Step 3: Write the RLS migration**
@@ -1208,6 +1268,7 @@ alter table monthly_salaries      enable row level security;
 alter table recurring_rules       enable row level security;
 alter table budgets               enable row level security;
 alter table expenses              enable row level security;
+alter table savings_entries       enable row level security;
 
 create policy households_member_access on households
   for all to authenticated
@@ -1246,6 +1307,11 @@ create policy budgets_access on budgets
   with check (household_id in (select public.my_household_ids()));
 
 create policy expenses_access on expenses
+  for all to authenticated
+  using (household_id in (select public.my_household_ids()))
+  with check (household_id in (select public.my_household_ids()));
+
+create policy savings_entries_access on savings_entries
   for all to authenticated
   using (household_id in (select public.my_household_ids()))
   with check (household_id in (select public.my_household_ids()));
@@ -1406,13 +1472,14 @@ git commit -m "feat: add database schema, RLS policies, and signup provisioning"
 
 **Files:**
 - Create: `supabase/migrations/0004_rpc.sql`
-- Test: `supabase/tests/recurring_test.sql`, `supabase/tests/dashboard_test.sql`
+- Test: `supabase/tests/recurring_test.sql`, `supabase/tests/dashboard_test.sql`, `supabase/tests/savings_test.sql`, `src/domain/savings.parity.test.ts`
 
 **Interfaces:**
 - Consumes: all tables from Task 4
 - Produces:
   - `ensure_recurring_materialized(p_month date) returns int` — number of expenses inserted
-  - `month_dashboard(p_month date) returns jsonb` with keys `month`, `currency`, `locale`, `salary_cents`, `spent_cents`, `fixed_cents`, `variable_cents`, `savings_target_kind`, `savings_target_value`, `savings_target_cents`, `categories[]` where each entry is `{category_id, name, color, spent_cents, budget_cents}`
+  - `month_dashboard(p_month date) returns jsonb` with keys `month`, `currency`, `locale`, `salary_cents`, `spent_cents`, `fixed_cents`, `variable_cents`, `save_percent`, `remaining_cents`, `save_cents`, `fun_cents`, `categories[]` where each entry is `{category_id, name, color, spent_cents, budget_cents}`
+  - `savings_balance(p_month date) returns jsonb` with keys `month`, `accrued_cents`, `manual_cents`, `total_cents`, `current_month_cents`
 
 - [ ] **Step 1: Write the RPC migration**
 
@@ -1475,7 +1542,7 @@ begin
   end if;
 
   with settings as (
-    select currency, locale, savings_target_kind, savings_target_value
+    select currency, locale, save_percent
     from household_settings where household_id = hid
   ),
   salary as (
@@ -1526,15 +1593,20 @@ begin
     'spent_cents', t.spent_cents,
     'fixed_cents', t.fixed_cents,
     'variable_cents', t.variable_cents,
-    'savings_target_kind', s.savings_target_kind,
-    'savings_target_value', s.savings_target_value,
-    'savings_target_cents', least(
-      case
-        when s.savings_target_kind = 'amount' then s.savings_target_value
-        else round(sal.amount_cents * s.savings_target_value / 100.0)
-      end,
-      sal.amount_cents
-    ),
+    'save_percent', s.save_percent,
+    -- The split, mirroring src/domain/savings.ts: fun takes the rounding leftover
+    -- so the two buckets always sum to the remainder. Both are zero once spending
+    -- passes the salary, but remaining_cents still reports the true overspend.
+    'remaining_cents', sal.amount_cents - t.spent_cents,
+    'save_cents', case
+      when sal.amount_cents - t.spent_cents <= 0 then 0
+      else round((sal.amount_cents - t.spent_cents) * s.save_percent / 100.0)
+    end,
+    'fun_cents', case
+      when sal.amount_cents - t.spent_cents <= 0 then 0
+      else (sal.amount_cents - t.spent_cents)
+           - round((sal.amount_cents - t.spent_cents) * s.save_percent / 100.0)
+    end,
     'categories', coalesce(
       (select jsonb_agg(jsonb_build_object(
         'category_id', pc.id,
@@ -1552,9 +1624,77 @@ begin
   return result;
 end;
 $$;
+
+-- The running savings balance as of p_month: every month's save bucket accrued,
+-- plus manual entries. Always computed, never stored, so correcting an old expense
+-- flows through to today's balance with no reconciliation step.
+--
+-- Note: save_percent is the current setting applied to every month. Changing it
+-- re-scores history. That is the deliberate simplification — the alternative is
+-- snapshotting the percentage per month, which nobody asked for.
+create or replace function public.savings_balance(p_month date)
+returns jsonb
+language plpgsql
+security invoker
+set search_path = public
+as $$
+declare
+  month_start date := date_trunc('month', p_month)::date;
+  month_end   date := (month_start + interval '1 month')::date;
+  hid uuid;
+  pct int;
+  accrued bigint;
+  manual bigint;
+  this_month bigint;
+begin
+  select household_id into hid from household_members where user_id = auth.uid() limit 1;
+  if hid is null then
+    return null;
+  end if;
+
+  select save_percent into pct from household_settings where household_id = hid;
+
+  with per_month as (
+    select
+      ms.month,
+      ms.amount_cents
+        - coalesce((
+            select sum(e.amount_cents) from expenses e
+            where e.household_id = hid
+              and e.occurred_on >= ms.month
+              and e.occurred_on < (ms.month + interval '1 month')::date
+          ), 0) as remaining_cents
+    from monthly_salaries ms
+    where ms.household_id = hid
+      and ms.month <= month_start
+  )
+  select
+    coalesce(sum(case when remaining_cents > 0
+                      then round(remaining_cents * pct / 100.0) else 0 end), 0),
+    coalesce(sum(case when month = month_start and remaining_cents > 0
+                      then round(remaining_cents * pct / 100.0) else 0 end), 0)
+  into accrued, this_month
+  from per_month;
+
+  select coalesce(sum(amount_cents), 0) into manual
+  from savings_entries
+  where household_id = hid and occurred_on < month_end;
+
+  return jsonb_build_object(
+    'month', month_start,
+    'accrued_cents', accrued,
+    'manual_cents', manual,
+    'total_cents', accrued + manual,
+    'current_month_cents', this_month
+  );
+end;
+$$;
 ```
 
-The savings-target formula is duplicated between SQL and `src/domain/savings.ts` on purpose: SQL owns the dashboard payload, TypeScript owns the settings preview. Task 13 asserts they agree.
+The split formula is duplicated between SQL and `src/domain/savings.ts` on purpose: SQL owns the
+dashboard and balance payloads, TypeScript owns the instant settings preview. Postgres `round()`
+and JavaScript `Math.round()` agree on positive values (both round half away from zero there), and
+the split only runs on a positive remainder. Step 7 below asserts the two agree on shared inputs.
 
 - [ ] **Step 2: Apply the migration**
 
@@ -1637,7 +1777,7 @@ Expected: RLS test still passes; all 6 recurring assertions pass.
 
 ```sql
 begin;
-select plan(8);
+select plan(10);
 
 insert into auth.users (id, email, instance_id, aud, role)
 values ('11111111-1111-1111-1111-111111111111', 'alice@test.dev',
@@ -1646,12 +1786,10 @@ values ('11111111-1111-1111-1111-111111111111', 'alice@test.dev',
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}';
 
--- 5000.00 salary, 20% savings target.
+-- 5000.00 salary, default 60/40 save/fun split.
 insert into monthly_salaries (household_id, month, amount_cents)
 select household_id, '2026-07-01', 500000 from household_members
 where user_id = '11111111-1111-1111-1111-111111111111';
-
-update household_settings set savings_target_kind = 'percent', savings_target_value = 20;
 
 -- One recurring rent expense (fixed) and two variable groceries expenses.
 insert into recurring_rules (household_id, category_id, label, amount_cents, day_of_month, start_month)
@@ -1701,9 +1839,21 @@ select is(
 );
 
 select is(
-  (public.month_dashboard('2026-07-01') ->> 'savings_target_cents')::bigint,
-  100000::bigint,
-  'computes a percentage savings target'
+  (public.month_dashboard('2026-07-01') ->> 'remaining_cents')::bigint,
+  300000::bigint,
+  'reports what is left of the salary'
+);
+
+select is(
+  (public.month_dashboard('2026-07-01') ->> 'save_cents')::bigint,
+  180000::bigint,
+  'sends 60 percent of the remainder to saving'
+);
+
+select is(
+  (public.month_dashboard('2026-07-01') ->> 'fun_cents')::bigint,
+  120000::bigint,
+  'leaves the rest as fun money'
 );
 
 select is(
@@ -1730,16 +1880,151 @@ select * from finish();
 rollback;
 ```
 
-- [ ] **Step 6: Run the database suite**
+- [ ] **Step 6: Write the failing savings balance test**
 
-Run: `npm run test:db`
-Expected: all three test files pass — 9 + 6 + 8 assertions.
+`supabase/tests/savings_test.sql`:
 
-- [ ] **Step 7: Commit**
+```sql
+begin;
+select plan(8);
+
+insert into auth.users (id, email, instance_id, aud, role)
+values ('11111111-1111-1111-1111-111111111111', 'alice@test.dev',
+        '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated');
+
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}';
+
+-- Two months of salary at 5000.00, default 60% save.
+insert into monthly_salaries (household_id, month, amount_cents)
+select hm.household_id, m.month, 500000
+from household_members hm
+cross join (values ('2026-06-01'::date), ('2026-07-01'::date)) as m(month)
+where hm.user_id = '11111111-1111-1111-1111-111111111111';
+
+select is(
+  (public.savings_balance('2026-06-01') ->> 'accrued_cents')::bigint,
+  300000::bigint,
+  'accrues 60 percent of an unspent month'
+);
+
+select is(
+  (public.savings_balance('2026-07-01') ->> 'accrued_cents')::bigint,
+  600000::bigint,
+  'accumulates across months'
+);
+
+select is(
+  (public.savings_balance('2026-06-01') ->> 'accrued_cents')::bigint,
+  300000::bigint,
+  'a past month does not include later months'
+);
+
+-- Spend 1000.00 in June: remaining 4000.00, save 2400.00.
+insert into expenses (household_id, category_id, amount_cents, occurred_on)
+select hm.household_id, c.id, 100000, '2026-06-15'
+from household_members hm
+join categories c on c.household_id = hm.household_id and c.name = 'Groceries'
+where hm.user_id = '11111111-1111-1111-1111-111111111111';
+
+select is(
+  (public.savings_balance('2026-07-01') ->> 'accrued_cents')::bigint,
+  540000::bigint,
+  'spending reduces the month it belongs to'
+);
+
+select is(
+  (public.savings_balance('2026-07-01') ->> 'current_month_cents')::bigint,
+  300000::bigint,
+  'reports this month''s contribution separately'
+);
+
+-- A manual entry and a withdrawal.
+insert into savings_entries (household_id, occurred_on, amount_cents, note)
+select hm.household_id, v.day, v.cents, v.note
+from household_members hm
+cross join (values ('2026-06-20'::date, 50000::bigint, 'Bonus'),
+                   ('2026-07-05'::date, -20000::bigint, 'Withdrawal')) as v(day, cents, note)
+where hm.user_id = '11111111-1111-1111-1111-111111111111';
+
+select is(
+  (public.savings_balance('2026-07-01') ->> 'manual_cents')::bigint,
+  30000::bigint,
+  'nets manual deposits against withdrawals'
+);
+
+select is(
+  (public.savings_balance('2026-06-01') ->> 'manual_cents')::bigint,
+  50000::bigint,
+  'excludes manual entries dated after the month'
+);
+
+select is(
+  (public.savings_balance('2026-07-01') ->> 'total_cents')::bigint,
+  570000::bigint,
+  'totals accrued plus manual'
+);
+
+select * from finish();
+rollback;
+```
+
+- [ ] **Step 7: Assert SQL and TypeScript agree on the split**
+
+The formula lives in both languages by design. This test pins them together.
+
+`src/domain/savings.parity.test.ts`:
+
+```ts
+import { describe, it, expect } from 'vitest'
+import { splitRemaining } from './savings'
+
+/**
+ * Mirrors the SQL in supabase/migrations/0004_rpc.sql:
+ *   save = round(remaining * pct / 100.0), fun = remaining - save
+ * Postgres round() and Math.round() both round half away from zero on positive
+ * values, and the split only runs on a positive remainder — so these agree.
+ */
+function sqlSplit(remaining: number, pct: number) {
+  if (remaining <= 0) return { save: 0, fun: 0 }
+  const save = Math.round((remaining * pct) / 100)
+  return { save, fun: remaining - save }
+}
+
+describe('SQL and TypeScript split parity', () => {
+  const cases: Array<[number, number]> = [
+    [400_000, 60], [300_000, 60], [100_001, 33], [1, 60], [1, 50],
+    [99_999, 1], [99_999, 99], [7, 50], [3, 50], [500_000, 0], [500_000, 100],
+  ]
+
+  it.each(cases)('agrees for remaining=%i pct=%i', (remaining, pct) => {
+    const ts = splitRemaining(remaining, 0, pct)
+    const sql = sqlSplit(remaining, pct)
+    expect(ts.saveCents).toBe(sql.save)
+    expect(ts.funCents).toBe(sql.fun)
+  })
+
+  it.each(cases)('buckets sum to the remainder for %i at %i percent', (remaining) => {
+    const ts = splitRemaining(remaining, 0, 60)
+    expect(ts.saveCents + ts.funCents).toBe(remaining)
+  })
+})
+```
+
+- [ ] **Step 8: Run both suites**
 
 ```bash
-git add supabase
-git commit -m "feat: add recurring materialization and dashboard RPCs"
+npm run test:db
+npm run test
+```
+
+Expected: four SQL files pass (9 + 6 + 10 + 8 assertions) and the parity test passes.
+
+- [ ] **Step 9: Commit**
+
+```bash
+git add -A
+git commit -m "feat: add recurring materialization, dashboard, and savings balance RPCs"
 ```
 
 ---
@@ -1766,8 +2051,6 @@ git commit -m "feat: add recurring materialization and dashboard RPCs"
 `src/lib/types.ts`:
 
 ```ts
-import type { SavingsTargetKind } from '@/domain/savings'
-
 export type Category = {
   id: string
   household_id: string
@@ -1781,8 +2064,7 @@ export type HouseholdSettings = {
   household_id: string
   currency: string
   locale: string
-  savings_target_kind: SavingsTargetKind
-  savings_target_value: number
+  save_percent: number
 }
 
 export type MonthlySalary = {
@@ -1843,10 +2125,28 @@ export type DashboardPayload = {
   spent_cents: number
   fixed_cents: number
   variable_cents: number
-  savings_target_kind: SavingsTargetKind
-  savings_target_value: number
-  savings_target_cents: number
+  save_percent: number
+  remaining_cents: number
+  save_cents: number
+  fun_cents: number
   categories: DashboardCategory[]
+}
+
+export type SavingsEntry = {
+  id: string
+  household_id: string
+  occurred_on: string
+  amount_cents: number
+  note: string | null
+  created_at: string
+}
+
+export type SavingsBalance = {
+  month: string
+  accrued_cents: number
+  manual_cents: number
+  total_cents: number
+  current_month_cents: number
 }
 ```
 
@@ -3224,10 +3524,10 @@ git commit -m "feat: add category management"
 - Test: `src/features/settings/SettingsPage.test.tsx`
 
 **Interfaces:**
-- Consumes: `supabase`, `HouseholdSettings`, `parseAmount`, `formatMoney`, `savingsTargetCents`, `useMonthParam`
+- Consumes: `supabase`, `HouseholdSettings`, `parseAmount`, `formatMoney`, `splitRemaining`, `useMonthParam`
 - Produces:
   - `useSettings(): UseQueryResult<HouseholdSettings>` — query key `['settings']`
-  - `useUpdateSettings()` — mutation taking `{ currency, locale, savings_target_kind, savings_target_value }`
+  - `useUpdateSettings()` — mutation taking `{ currency, locale, save_percent }`
   - `useSalary(month): UseQueryResult<number>` — cents for the month, 0 when unset; query key `['salary', month]`
   - `useSetSalary()` — mutation taking `{ month, amountCents }`, upserts on `(household_id, month)`
 
@@ -3239,7 +3539,6 @@ git commit -m "feat: add category management"
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import type { HouseholdSettings } from '@/lib/types'
-import type { SavingsTargetKind } from '@/domain/savings'
 
 export const settingsKey = ['settings'] as const
 
@@ -3260,8 +3559,7 @@ export function useUpdateSettings() {
     mutationFn: async (input: {
       currency: string
       locale: string
-      savings_target_kind: SavingsTargetKind
-      savings_target_value: number
+      save_percent: number
     }) => {
       const { data: settings, error: readError } = await supabase
         .from('household_settings')
@@ -3278,6 +3576,7 @@ export function useUpdateSettings() {
     onSuccess: () => {
       client.invalidateQueries({ queryKey: settingsKey })
       client.invalidateQueries({ queryKey: ['dashboard'] })
+      client.invalidateQueries({ queryKey: ['savings-balance'] })
     },
   })
 }
@@ -3354,13 +3653,7 @@ const setSalary = vi.fn()
 
 vi.mock('./useSettings', () => ({
   useSettings: () => ({
-    data: {
-      household_id: 'h-1',
-      currency: 'USD',
-      locale: 'en-US',
-      savings_target_kind: 'percent',
-      savings_target_value: 20,
-    },
+    data: { household_id: 'h-1', currency: 'USD', locale: 'en-US', save_percent: 60 },
     isLoading: false,
     error: null,
   }),
@@ -3424,45 +3717,58 @@ describe('SettingsPage', () => {
     expect(setSalary).not.toHaveBeenCalled()
   })
 
-  it('previews the savings target computed from the salary', () => {
+  it('previews the split of this month at the current percentage', () => {
     renderPage()
-    // 20% of 5000.00
-    expect(screen.getByTestId('savings-preview')).toHaveTextContent('$1,000.00')
+    // salary 5000.00, nothing spent in the mock → remaining 5000.00, 60/40
+    expect(screen.getByTestId('save-preview')).toHaveTextContent('$3,000.00')
+    expect(screen.getByTestId('fun-preview')).toHaveTextContent('$2,000.00')
   })
 
-  it('saves a percentage savings target', async () => {
+  it('shows the fun share as the complement of the save share', () => {
+    renderPage()
+    expect(screen.getByTestId('fun-percent')).toHaveTextContent('40')
+  })
+
+  it('updates the preview as the percentage changes, before saving', async () => {
     const user = userEvent.setup()
     renderPage()
 
-    const value = screen.getByLabelText('Savings target')
-    await user.clear(value)
-    await user.type(value, '25')
+    const slider = screen.getByLabelText('Save percentage')
+    await user.clear(slider)
+    await user.type(slider, '75')
+
+    expect(screen.getByTestId('save-preview')).toHaveTextContent('$3,750.00')
+    expect(screen.getByTestId('fun-preview')).toHaveTextContent('$1,250.00')
+    expect(updateSettings).not.toHaveBeenCalled()
+  })
+
+  it('saves the save percentage', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    const slider = screen.getByLabelText('Save percentage')
+    await user.clear(slider)
+    await user.type(slider, '75')
     await user.click(screen.getByRole('button', { name: 'Save settings' }))
 
     expect(updateSettings).toHaveBeenCalledWith({
       currency: 'USD',
       locale: 'en-US',
-      savings_target_kind: 'percent',
-      savings_target_value: 25,
+      save_percent: 75,
     })
   })
 
-  it('saves a fixed-amount savings target as cents', async () => {
+  it('rejects a percentage above 100', async () => {
     const user = userEvent.setup()
     renderPage()
 
-    await user.selectOptions(screen.getByLabelText('Target type'), 'amount')
-    const value = screen.getByLabelText('Savings target')
-    await user.clear(value)
-    await user.type(value, '1200')
+    const slider = screen.getByLabelText('Save percentage')
+    await user.clear(slider)
+    await user.type(slider, '150')
     await user.click(screen.getByRole('button', { name: 'Save settings' }))
 
-    expect(updateSettings).toHaveBeenCalledWith({
-      currency: 'USD',
-      locale: 'en-US',
-      savings_target_kind: 'amount',
-      savings_target_value: 120000,
-    })
+    expect(await screen.findByText('Enter 0 to 100')).toBeInTheDocument()
+    expect(updateSettings).not.toHaveBeenCalled()
   })
 })
 ```
@@ -3482,7 +3788,7 @@ import { Button } from '@/components/Button'
 import { Input } from '@/components/Input'
 import { parseAmount, formatMoney } from '@/lib/money'
 import { monthLabel } from '@/lib/dates'
-import { savingsTargetCents, type SavingsTargetKind } from '@/domain/savings'
+import { splitRemaining } from '@/domain/savings'
 import { useMonthParam } from '@/hooks/useMonthParam'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useSettings, useUpdateSettings } from './useSettings'
@@ -3503,9 +3809,8 @@ export function SettingsPage() {
   const [salaryError, setSalaryError] = useState<string | null>(null)
 
   const [currency, setCurrency] = useState('USD')
-  const [targetKind, setTargetKind] = useState<SavingsTargetKind>('percent')
-  const [targetInput, setTargetInput] = useState('0')
-  const [targetError, setTargetError] = useState<string | null>(null)
+  const [saveInput, setSaveInput] = useState('60')
+  const [saveError, setSaveError] = useState<string | null>(null)
 
   useEffect(() => {
     if (salaryCents !== undefined) setSalaryInput((salaryCents / 100).toFixed(2))
@@ -3514,29 +3819,26 @@ export function SettingsPage() {
   useEffect(() => {
     if (!settings) return
     setCurrency(settings.currency)
-    setTargetKind(settings.savings_target_kind)
-    setTargetInput(
-      settings.savings_target_kind === 'amount'
-        ? (settings.savings_target_value / 100).toFixed(2)
-        : String(settings.savings_target_value),
-    )
+    setSaveInput(String(settings.save_percent))
   }, [settings])
 
   if (settingsLoading || salaryLoading || !settings) return <p className="text-muted">Loading…</p>
 
-  const targetValueForSave = () => {
-    if (targetKind === 'amount') return parseAmount(targetInput)
-    const pct = Number(targetInput)
+  const parsePercent = () => {
+    const pct = Number(saveInput)
     if (!Number.isFinite(pct) || pct < 0 || pct > 100) throw new Error('Enter 0 to 100')
     return Math.round(pct)
   }
 
-  let previewCents = 0
+  // The preview uses the salary alone — settings has no expense figure, and the
+  // dashboard is where the live, spend-adjusted split lives.
+  let previewPercent = settings.save_percent
   try {
-    previewCents = savingsTargetCents(salaryCents ?? 0, targetKind, targetValueForSave())
+    previewPercent = parsePercent()
   } catch {
-    previewCents = 0
+    /* keep the last valid percentage while the field is mid-edit */
   }
+  const preview = splitRemaining(salaryCents ?? 0, 0, previewPercent)
 
   const onSaveSalary = async () => {
     setSalaryError(null)
@@ -3548,16 +3850,15 @@ export function SettingsPage() {
   }
 
   const onSaveSettings = async () => {
-    setTargetError(null)
+    setSaveError(null)
     try {
       await updateSettings.mutateAsync({
         currency,
         locale: settings.locale,
-        savings_target_kind: targetKind,
-        savings_target_value: targetValueForSave(),
+        save_percent: parsePercent(),
       })
     } catch (err) {
-      setTargetError((err as Error).message)
+      setSaveError((err as Error).message)
     }
   }
 
@@ -3599,32 +3900,36 @@ export function SettingsPage() {
           </select>
         </div>
 
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="target-kind" className="text-sm font-medium">Target type</label>
-          <select
-            id="target-kind"
-            value={targetKind}
-            onChange={(e) => setTargetKind(e.target.value as SavingsTargetKind)}
-            className="rounded-lg border border-slate-300 px-3 py-2.5"
-          >
-            <option value="percent">Percent of salary</option>
-            <option value="amount">Fixed amount</option>
-          </select>
-        </div>
-
         <Input
-          label="Savings target"
-          inputMode="decimal"
-          value={targetInput}
-          error={targetError ?? undefined}
-          onChange={(e) => setTargetInput(e.target.value)}
+          label="Save percentage"
+          type="number"
+          min={0}
+          max={100}
+          value={saveInput}
+          error={saveError ?? undefined}
+          onChange={(e) => setSaveInput(e.target.value)}
         />
+        <p className="-mt-2 text-xs text-muted">
+          Of whatever is left each month, this share is earmarked for saving. Fun money gets the
+          remaining <span data-testid="fun-percent">{100 - previewPercent}</span>%.
+        </p>
 
-        <p className="text-sm text-muted">
-          Target this month:{' '}
-          <span data-testid="savings-preview" className="font-medium text-ink">
-            {formatMoney(previewCents, currency, settings.locale)}
+        <div className="flex gap-6 rounded-lg bg-slate-50 px-3 py-2.5 text-sm">
+          <span>
+            Saving{' '}
+            <span data-testid="save-preview" className="font-medium text-good">
+              {formatMoney(preview.saveCents, currency, settings.locale)}
+            </span>
           </span>
+          <span>
+            Fun{' '}
+            <span data-testid="fun-preview" className="font-medium text-accent">
+              {formatMoney(preview.funCents, currency, settings.locale)}
+            </span>
+          </span>
+        </div>
+        <p className="-mt-1 text-xs text-muted">
+          Based on this month's salary before any spending. The dashboard shows the live split.
         </p>
 
         <div>
@@ -3649,7 +3954,7 @@ export function SettingsPage() {
 - [ ] **Step 5: Run the test to verify it passes**
 
 Run: `npx vitest run src/features/settings/SettingsPage.test.tsx`
-Expected: PASS, 6 tests.
+Expected: PASS, 8 tests.
 
 - [ ] **Step 6: Wire the route**
 
@@ -3664,14 +3969,14 @@ const MONTH_SCOPED = ['/', '/expenses', '/budgets', '/settings']
 - [ ] **Step 7: Verify in the browser**
 
 Run: `npm run dev`
-Expected: `/settings` shows salary 0.00 for the current month; entering 5000 and saving persists across reload; switching the month with the header switcher shows an independent salary; setting a 20% target previews $1,000.00; switching to a fixed amount of 1200 previews $1,200.00.
+Expected: `/settings` shows salary 0.00 for the current month; entering 5000 and saving persists across reload; switching the month with the header switcher shows an independent salary; the default 60% shows a $3,000.00 / $2,000.00 split with "Fun money gets the remaining 40%"; dragging to 75% updates the preview live to $3,750.00 / $1,250.00 before you save.
 
 - [ ] **Step 8: Run the full suite and commit**
 
 ```bash
 npm run test
 git add -A
-git commit -m "feat: add settings and per-month salary"
+git commit -m "feat: add settings, save/fun split, and per-month salary"
 ```
 
 ---
@@ -5029,7 +5334,7 @@ vi.mock('@/features/categories/useCategories', () => ({
 
 vi.mock('@/features/settings/useSettings', () => ({
   useSettings: () => ({
-    data: { household_id: 'h', currency: 'USD', locale: 'en-US', savings_target_kind: 'percent', savings_target_value: 20 },
+    data: { household_id: 'h', currency: 'USD', locale: 'en-US', save_percent: 60 },
     isLoading: false,
   }),
 }))
@@ -5273,18 +5578,614 @@ git commit -m "feat: add per-category monthly budgets"
 
 ---
 
+## Task 12b: Savings entries and balance
+
+**Files:**
+- Create: `src/features/savings/useSavingsEntries.ts`, `src/features/savings/useSavingsBalance.ts`, `src/features/savings/SavingsEntryForm.tsx`, `src/features/savings/SavingsPage.tsx`
+- Modify: `src/App.tsx`, `src/components/AppShell.tsx`
+- Test: `src/features/savings/SavingsEntryForm.test.tsx`
+
+**Interfaces:**
+- Consumes: `supabase`, `SavingsEntry`, `SavingsBalance`, `parseAmount`, `todayISO`, `Sheet`, `Money`, `EmptyState`
+- Produces:
+  - `useSavingsEntries(): UseQueryResult<SavingsEntry[]>` — newest first; query key `['savings-entries']`
+  - `useCreateSavingsEntry()`, `useUpdateSavingsEntry()`, `useDeleteSavingsEntry()` — all invalidate `['savings-entries']` and `['savings-balance']`
+  - `useSavingsBalance(month): UseQueryResult<SavingsBalance>` — query key `['savings-balance', month]`
+  - `<SavingsEntryForm entry? onDone />` — amount may be negative for a withdrawal
+
+- [ ] **Step 1: Write the savings queries**
+
+`src/features/savings/useSavingsEntries.ts`:
+
+```ts
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { supabase } from '@/lib/supabase'
+import type { SavingsEntry } from '@/lib/types'
+
+export const savingsEntriesKey = ['savings-entries'] as const
+
+export function useSavingsEntries() {
+  return useQuery({
+    queryKey: savingsEntriesKey,
+    queryFn: async (): Promise<SavingsEntry[]> => {
+      const { data, error } = await supabase
+        .from('savings_entries')
+        .select('*')
+        .order('occurred_on', { ascending: false })
+        .order('created_at', { ascending: false })
+      if (error) throw error
+      return data ?? []
+    },
+  })
+}
+
+export type SavingsEntryInput = {
+  occurred_on: string
+  amount_cents: number
+  note: string | null
+}
+
+function useInvalidateSavings() {
+  const client = useQueryClient()
+  return () => {
+    client.invalidateQueries({ queryKey: savingsEntriesKey })
+    client.invalidateQueries({ queryKey: ['savings-balance'] })
+  }
+}
+
+export function useCreateSavingsEntry() {
+  const invalidate = useInvalidateSavings()
+  return useMutation({
+    mutationFn: async (input: SavingsEntryInput) => {
+      const { data: member, error: memberError } = await supabase
+        .from('household_members')
+        .select('household_id')
+        .limit(1)
+        .single()
+      if (memberError) throw memberError
+
+      const { data: auth } = await supabase.auth.getUser()
+
+      const { error } = await supabase.from('savings_entries').insert({
+        ...input,
+        household_id: member.household_id,
+        created_by: auth.user?.id ?? null,
+      })
+      if (error) throw error
+    },
+    onSuccess: invalidate,
+  })
+}
+
+export function useUpdateSavingsEntry() {
+  const invalidate = useInvalidateSavings()
+  return useMutation({
+    mutationFn: async ({ id, ...changes }: SavingsEntryInput & { id: string }) => {
+      const { error } = await supabase.from('savings_entries').update(changes).eq('id', id)
+      if (error) throw error
+    },
+    onSuccess: invalidate,
+  })
+}
+
+export function useDeleteSavingsEntry() {
+  const invalidate = useInvalidateSavings()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('savings_entries').delete().eq('id', id)
+      if (error) throw error
+    },
+    onSuccess: invalidate,
+  })
+}
+```
+
+`src/features/savings/useSavingsBalance.ts`:
+
+```ts
+import { useQuery } from '@tanstack/react-query'
+import { supabase } from '@/lib/supabase'
+import type { MonthKey } from '@/lib/dates'
+import type { SavingsBalance } from '@/lib/types'
+
+export const savingsBalanceKey = (month: MonthKey) => ['savings-balance', month] as const
+
+export function useSavingsBalance(month: MonthKey) {
+  return useQuery({
+    queryKey: savingsBalanceKey(month),
+    queryFn: async (): Promise<SavingsBalance> => {
+      const { data, error } = await supabase.rpc('savings_balance', { p_month: month })
+      if (error) throw error
+      return data as SavingsBalance
+    },
+  })
+}
+```
+
+- [ ] **Step 2: Write the failing savings entry form test**
+
+`src/features/savings/SavingsEntryForm.test.tsx`:
+
+```tsx
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { SavingsEntryForm } from './SavingsEntryForm'
+
+const createMutate = vi.fn()
+const updateMutate = vi.fn()
+
+vi.mock('./useSavingsEntries', () => ({
+  useCreateSavingsEntry: () => ({ mutateAsync: createMutate, isPending: false }),
+  useUpdateSavingsEntry: () => ({ mutateAsync: updateMutate, isPending: false }),
+}))
+
+function renderForm(props: Parameters<typeof SavingsEntryForm>[0]) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={client}>
+      <SavingsEntryForm {...props} />
+    </QueryClientProvider>,
+  )
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  createMutate.mockResolvedValue(undefined)
+  updateMutate.mockResolvedValue(undefined)
+})
+
+describe('SavingsEntryForm', () => {
+  it('records a deposit as a positive amount', async () => {
+    const onDone = vi.fn()
+    const user = userEvent.setup()
+    renderForm({ defaultDate: '2026-07-26', onDone })
+
+    await user.type(screen.getByLabelText('Amount'), '500')
+    await user.type(screen.getByLabelText('Note (optional)'), 'Bonus')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(createMutate).toHaveBeenCalledWith({
+      amount_cents: 50000,
+      occurred_on: '2026-07-26',
+      note: 'Bonus',
+    })
+    expect(onDone).toHaveBeenCalled()
+  })
+
+  it('records a withdrawal as a negative amount', async () => {
+    const user = userEvent.setup()
+    renderForm({ defaultDate: '2026-07-26', onDone: vi.fn() })
+
+    await user.click(screen.getByRole('radio', { name: 'Withdrawal' }))
+    await user.type(screen.getByLabelText('Amount'), '200')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(createMutate).toHaveBeenCalledWith({
+      amount_cents: -20000,
+      occurred_on: '2026-07-26',
+      note: null,
+    })
+  })
+
+  it('defaults to a deposit', () => {
+    renderForm({ defaultDate: '2026-07-26', onDone: vi.fn() })
+    expect(screen.getByRole('radio', { name: 'Deposit' })).toBeChecked()
+  })
+
+  it('rejects a zero amount', async () => {
+    const user = userEvent.setup()
+    renderForm({ defaultDate: '2026-07-26', onDone: vi.fn() })
+
+    await user.type(screen.getByLabelText('Amount'), '0')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText('Amount must be more than zero')).toBeInTheDocument()
+    expect(createMutate).not.toHaveBeenCalled()
+  })
+
+  it('rejects a non-numeric amount', async () => {
+    const user = userEvent.setup()
+    renderForm({ defaultDate: '2026-07-26', onDone: vi.fn() })
+
+    await user.type(screen.getByLabelText('Amount'), 'abc')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText('Enter a valid amount')).toBeInTheDocument()
+    expect(createMutate).not.toHaveBeenCalled()
+  })
+
+  it('loads a negative entry as a withdrawal with a positive field', () => {
+    renderForm({
+      entry: {
+        id: 's1',
+        household_id: 'h',
+        occurred_on: '2026-07-10',
+        amount_cents: -20000,
+        note: 'Car repair',
+        created_at: '2026-07-10T00:00:00Z',
+      },
+      defaultDate: '2026-07-26',
+      onDone: vi.fn(),
+    })
+
+    expect(screen.getByRole('radio', { name: 'Withdrawal' })).toBeChecked()
+    expect(screen.getByLabelText('Amount')).toHaveValue('200.00')
+  })
+
+  it('edits an existing entry', async () => {
+    const user = userEvent.setup()
+    renderForm({
+      entry: {
+        id: 's1',
+        household_id: 'h',
+        occurred_on: '2026-07-10',
+        amount_cents: 50000,
+        note: 'Bonus',
+        created_at: '2026-07-10T00:00:00Z',
+      },
+      defaultDate: '2026-07-26',
+      onDone: vi.fn(),
+    })
+
+    const amount = screen.getByLabelText('Amount')
+    await user.clear(amount)
+    await user.type(amount, '600')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(updateMutate).toHaveBeenCalledWith({
+      id: 's1',
+      amount_cents: 60000,
+      occurred_on: '2026-07-10',
+      note: 'Bonus',
+    })
+  })
+})
+```
+
+- [ ] **Step 3: Run the test to verify it fails**
+
+Run: `npx vitest run src/features/savings/SavingsEntryForm.test.tsx`
+Expected: FAIL — cannot resolve `./SavingsEntryForm`.
+
+- [ ] **Step 4: Implement the savings entry form**
+
+`src/features/savings/SavingsEntryForm.tsx`:
+
+```tsx
+import { useState, type FormEvent } from 'react'
+import { Button } from '@/components/Button'
+import { Input } from '@/components/Input'
+import { parseAmount } from '@/lib/money'
+import type { SavingsEntry } from '@/lib/types'
+import { useCreateSavingsEntry, useUpdateSavingsEntry } from './useSavingsEntries'
+
+type Props = {
+  entry?: SavingsEntry
+  defaultDate: string
+  onDone: () => void
+}
+
+type Direction = 'deposit' | 'withdrawal'
+
+export function SavingsEntryForm({ entry, defaultDate, onDone }: Props) {
+  const create = useCreateSavingsEntry()
+  const update = useUpdateSavingsEntry()
+
+  // The sign lives in the radio, so the amount field is always a positive number.
+  const [direction, setDirection] = useState<Direction>(
+    entry && entry.amount_cents < 0 ? 'withdrawal' : 'deposit',
+  )
+  const [amount, setAmount] = useState(
+    entry ? (Math.abs(entry.amount_cents) / 100).toFixed(2) : '',
+  )
+  const [date, setDate] = useState(entry?.occurred_on ?? defaultDate)
+  const [note, setNote] = useState(entry?.note ?? '')
+
+  const [amountError, setAmountError] = useState<string | null>(null)
+  const [serverError, setServerError] = useState<string | null>(null)
+
+  const onSubmit = async (e: FormEvent) => {
+    e.preventDefault()
+    setAmountError(null)
+    setServerError(null)
+
+    let cents: number
+    try {
+      cents = parseAmount(amount)
+    } catch (err) {
+      setAmountError((err as Error).message)
+      return
+    }
+    if (cents <= 0) {
+      setAmountError('Amount must be more than zero')
+      return
+    }
+
+    const payload = {
+      amount_cents: direction === 'withdrawal' ? -cents : cents,
+      occurred_on: date,
+      note: note.trim() === '' ? null : note.trim(),
+    }
+
+    try {
+      if (entry) {
+        await update.mutateAsync({ id: entry.id, ...payload })
+      } else {
+        await create.mutateAsync(payload)
+      }
+      onDone()
+    } catch (err) {
+      setServerError((err as Error).message || 'Could not save the entry')
+    }
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
+      <fieldset className="flex gap-4">
+        <legend className="mb-1.5 text-sm font-medium">Direction</legend>
+        {(['deposit', 'withdrawal'] as const).map((option) => (
+          <label key={option} className="flex items-center gap-2 text-sm capitalize">
+            <input
+              type="radio"
+              name="direction"
+              value={option}
+              checked={direction === option}
+              onChange={() => setDirection(option)}
+            />
+            {option}
+          </label>
+        ))}
+      </fieldset>
+
+      <Input
+        label="Amount"
+        inputMode="decimal"
+        autoFocus
+        value={amount}
+        error={amountError ?? undefined}
+        onChange={(e) => setAmount(e.target.value)}
+      />
+      <Input label="Date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+      <Input
+        label="Note (optional)"
+        maxLength={200}
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+      />
+
+      {serverError && (
+        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-bad">{serverError}</p>
+      )}
+
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="secondary" onClick={onDone}>Cancel</Button>
+        <Button type="submit" disabled={create.isPending || update.isPending}>Save</Button>
+      </div>
+    </form>
+  )
+}
+```
+
+- [ ] **Step 5: Run the test to verify it passes**
+
+Run: `npx vitest run src/features/savings/SavingsEntryForm.test.tsx`
+Expected: PASS, 7 tests.
+
+- [ ] **Step 6: Implement the savings page**
+
+`src/features/savings/SavingsPage.tsx`:
+
+```tsx
+import { useState } from 'react'
+import { Button } from '@/components/Button'
+import { Sheet } from '@/components/Sheet'
+import { EmptyState } from '@/components/EmptyState'
+import { Money } from '@/components/Money'
+import { todayISO, monthLabel } from '@/lib/dates'
+import { useMonthParam } from '@/hooks/useMonthParam'
+import { useSettings } from '@/features/settings/useSettings'
+import type { SavingsEntry } from '@/lib/types'
+import { useSavingsEntries, useDeleteSavingsEntry } from './useSavingsEntries'
+import { useSavingsBalance } from './useSavingsBalance'
+import { SavingsEntryForm } from './SavingsEntryForm'
+
+export function SavingsPage() {
+  const { month } = useMonthParam()
+  const { data: settings } = useSettings()
+  const { data: balance, isLoading: balanceLoading } = useSavingsBalance(month)
+  const { data: entries, isLoading: entriesLoading } = useSavingsEntries()
+  const remove = useDeleteSavingsEntry()
+
+  const [editing, setEditing] = useState<SavingsEntry | 'new' | null>(null)
+
+  if (balanceLoading || entriesLoading || !settings || !balance) {
+    return <p className="text-muted">Loading…</p>
+  }
+
+  const { currency, locale } = settings
+
+  return (
+    <section className="flex flex-col gap-4">
+      <div className="flex items-center justify-between">
+        <h1 className="text-lg font-semibold">Savings</h1>
+        <Button onClick={() => setEditing('new')}>Add entry</Button>
+      </div>
+
+      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4">
+        <p className="text-xs uppercase tracking-wide text-muted">
+          Balance as of {monthLabel(month, locale)}
+        </p>
+        <p data-testid="balance-total" className="text-3xl font-semibold tabular-nums">
+          <Money cents={balance.total_cents} currency={currency} locale={locale} />
+        </p>
+        <div className="flex gap-6 border-t border-slate-100 pt-3 text-xs text-muted">
+          <span>
+            Accrued from monthly saving{' '}
+            <span className="font-medium text-ink">
+              <Money cents={balance.accrued_cents} currency={currency} locale={locale} />
+            </span>
+          </span>
+          <span>
+            Added manually{' '}
+            <span className="font-medium text-ink">
+              <Money cents={balance.manual_cents} currency={currency} locale={locale} />
+            </span>
+          </span>
+        </div>
+        {balance.current_month_cents > 0 && (
+          <p className="text-xs text-muted">
+            Includes{' '}
+            <Money
+              cents={balance.current_month_cents}
+              currency={currency}
+              locale={locale}
+              className="font-medium text-ink"
+            />{' '}
+            from {monthLabel(month, locale)}, which still moves as you spend.
+          </p>
+        )}
+      </div>
+
+      <h2 className="text-sm font-semibold">Manual entries</h2>
+
+      {entries?.length === 0 ? (
+        <EmptyState
+          title="No manual entries"
+          description="Record money saved from other sources — a bonus, a gift — or a withdrawal."
+          action={<Button onClick={() => setEditing('new')}>Add entry</Button>}
+        />
+      ) : (
+        <ul className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white">
+          {entries?.map((entry) => (
+            <li key={entry.id} className="flex items-center gap-3 px-4 py-3">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm">{entry.note ?? 'Manual entry'}</p>
+                <p className="text-xs text-muted">
+                  {new Intl.DateTimeFormat(locale, { dateStyle: 'medium' })
+                    .format(new Date(`${entry.occurred_on}T00:00:00`))}
+                </p>
+              </div>
+              <Money
+                cents={entry.amount_cents}
+                currency={currency}
+                locale={locale}
+                className={`text-sm font-medium tabular-nums ${
+                  entry.amount_cents < 0 ? 'text-bad' : 'text-good'
+                }`}
+              />
+              <button
+                type="button"
+                aria-label={`Edit ${entry.note ?? 'entry'}`}
+                onClick={() => setEditing(entry)}
+                className="text-xs text-accent"
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                aria-label={`Delete ${entry.note ?? 'entry'}`}
+                onClick={() => remove.mutate(entry.id)}
+                className="text-xs text-muted hover:text-bad"
+              >
+                Delete
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <Sheet
+        open={editing !== null}
+        title={editing === 'new' ? 'New savings entry' : 'Edit savings entry'}
+        onClose={() => setEditing(null)}
+      >
+        <SavingsEntryForm
+          entry={editing && editing !== 'new' ? editing : undefined}
+          defaultDate={todayISO()}
+          onDone={() => setEditing(null)}
+        />
+      </Sheet>
+    </section>
+  )
+}
+```
+
+- [ ] **Step 7: Wire the route and navigation**
+
+In `src/App.tsx` add `<Route path="/savings" element={<SavingsPage />} />` and import it.
+
+In `src/components/AppShell.tsx`, add savings to `NAV` after Budgets and to `MONTH_SCOPED`:
+
+```ts
+const NAV = [
+  { to: '/', label: 'Dashboard' },
+  { to: '/expenses', label: 'Expenses' },
+  { to: '/budgets', label: 'Budgets' },
+  { to: '/savings', label: 'Savings' },
+  { to: '/recurring', label: 'Recurring' },
+  { to: '/categories', label: 'Categories' },
+  { to: '/settings', label: 'Settings' },
+]
+
+const MONTH_SCOPED = ['/', '/expenses', '/budgets', '/savings', '/settings']
+```
+
+The mobile tab bar renders `NAV.slice(0, 5)` — with seven entries, Categories and Settings are
+reachable from the sidebar on desktop and by URL on mobile. Change the slice to
+`NAV.slice(0, 4).concat(NAV[6])` so Settings stays on the phone tab bar, and link Categories and
+Recurring from the Settings page:
+
+```tsx
+{[...NAV.slice(0, 4), NAV[6]].map((item) => (
+```
+
+Add to `SettingsPage`, above the Account card:
+
+```tsx
+<div className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-4">
+  <h2 className="text-sm font-semibold">Manage</h2>
+  <Link to="/categories" className="text-sm text-accent">Categories</Link>
+  <Link to="/recurring" className="text-sm text-accent">Recurring expenses</Link>
+</div>
+```
+
+with `import { Link } from 'react-router-dom'`.
+
+- [ ] **Step 8: Verify in the browser**
+
+Run: `npm run dev`
+
+1. With a 5000 salary and 1000 spent this month, `/savings` shows a balance of 2400.00 accrued
+   (60% of 4000.00), 0.00 manual.
+2. Add a deposit of 500 — the balance becomes 2900.00.
+3. Add a withdrawal of 200 — the balance becomes 2700.00, shown in red in the list.
+4. Add another expense of 100 on the Expenses page, return to `/savings`: accrued drops by 60.00.
+5. Switch to last month — the balance excludes this month's contribution and any later entries.
+
+- [ ] **Step 9: Run the full suite and commit**
+
+```bash
+npm run test
+git add -A
+git commit -m "feat: add savings entries and running balance"
+```
+
+---
+
 ## Task 13: Dashboard
 
 **Files:**
-- Create: `src/features/dashboard/useMonthDashboard.ts`, `src/features/dashboard/SummaryCard.tsx`, `src/features/dashboard/BurnRateCard.tsx`, `src/features/dashboard/CategoryDonut.tsx`, `src/features/dashboard/BudgetBars.tsx`, `src/features/dashboard/DashboardPage.tsx`
+- Create: `src/features/dashboard/useMonthDashboard.ts`, `src/features/dashboard/SummaryCard.tsx`, `src/features/dashboard/BurnRateCard.tsx`, `src/features/dashboard/CategoryDonut.tsx`, `src/features/dashboard/BudgetBars.tsx`, `src/features/dashboard/SavingsBalanceCard.tsx`, `src/features/dashboard/DashboardPage.tsx`
 - Modify: `src/App.tsx`
 - Test: `src/features/dashboard/SummaryCard.test.tsx`, `src/features/dashboard/BurnRateCard.test.tsx`, `src/features/dashboard/BudgetBars.test.tsx`, `src/features/dashboard/DashboardPage.test.tsx`
 
 **Interfaces:**
-- Consumes: `DashboardPayload`, `computeBurnRate`, `budgetLevel`, `budgetPercent`, `useEnsureRecurring`, `useMonthParam`, `Money`, `EmptyState`
+- Consumes: `DashboardPayload`, `computeBurnRate`, `budgetLevel`, `budgetPercent`, `useSavingsBalance` (Task 12b), `useMonthParam`, `Money`, `EmptyState`
 - Produces:
   - `useMonthDashboard(month): UseQueryResult<DashboardPayload>` — query key `['dashboard', month]`; materializes recurring expenses before fetching
-  - `<SummaryCard data />`, `<BurnRateCard data today? />`, `<CategoryDonut data />`, `<BudgetBars data />`
+  - `<SummaryCard data />`, `<BurnRateCard data today? />`, `<CategoryDonut data />`, `<BudgetBars data />`, `<SavingsBalanceCard month currency locale />`
 
 - [ ] **Step 1: Write the dashboard query**
 
@@ -5338,9 +6239,10 @@ const data: DashboardPayload = {
   spent_cents: 200000,
   fixed_cents: 150000,
   variable_cents: 50000,
-  savings_target_kind: 'percent',
-  savings_target_value: 20,
-  savings_target_cents: 100000,
+  save_percent: 60,
+  remaining_cents: 300000,
+  save_cents: 180000,
+  fun_cents: 120000,
   categories: [],
 }
 
@@ -5352,37 +6254,50 @@ describe('SummaryCard', () => {
     expect(screen.getByTestId('summary-remaining')).toHaveTextContent('$3,000.00')
   })
 
-  it('shows saved as salary minus spend', () => {
+  it('shows the monthly saving bucket', () => {
     render(<SummaryCard data={data} />)
-    expect(screen.getByTestId('summary-saved')).toHaveTextContent('$3,000.00')
+    expect(screen.getByTestId('summary-save')).toHaveTextContent('$1,800.00')
   })
 
-  it('shows progress against the savings target', () => {
+  it('shows the monthly fun bucket', () => {
     render(<SummaryCard data={data} />)
-    expect(screen.getByTestId('savings-progress')).toHaveTextContent('$1,000.00')
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100')
+    expect(screen.getByTestId('summary-fun')).toHaveTextContent('$1,200.00')
   })
 
-  it('caps savings progress at 100 percent', () => {
-    render(<SummaryCard data={{ ...data, spent_cents: 0 }} />)
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100')
-  })
-
-  it('reports partial progress toward the target', () => {
-    render(<SummaryCard data={{ ...data, spent_cents: 450000 }} />)
-    // saved 500.00 of a 1000.00 target
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '50')
+  it('labels the buckets with their percentages', () => {
+    render(<SummaryCard data={data} />)
+    expect(screen.getByText('Monthly Saving (60%)')).toBeInTheDocument()
+    expect(screen.getByText('Monthly Fun (40%)')).toBeInTheDocument()
   })
 
   it('shows negative remaining when overspent', () => {
-    render(<SummaryCard data={{ ...data, spent_cents: 600000 }} />)
+    render(
+      <SummaryCard
+        data={{ ...data, spent_cents: 600000, remaining_cents: -100000, save_cents: 0, fun_cents: 0 }}
+      />,
+    )
     expect(screen.getByTestId('summary-remaining')).toHaveTextContent('-$1,000.00')
+  })
+
+  it('zeroes both buckets when overspent', () => {
+    render(
+      <SummaryCard
+        data={{ ...data, spent_cents: 600000, remaining_cents: -100000, save_cents: 0, fun_cents: 0 }}
+      />,
+    )
+    expect(screen.getByTestId('summary-save')).toHaveTextContent('$0.00')
+    expect(screen.getByTestId('summary-fun')).toHaveTextContent('$0.00')
   })
 
   it('splits fixed and variable spend', () => {
     render(<SummaryCard data={data} />)
     expect(screen.getByTestId('summary-fixed')).toHaveTextContent('$1,500.00')
     expect(screen.getByTestId('summary-variable')).toHaveTextContent('$500.00')
+  })
+
+  it('renders the split as a proportional bar', () => {
+    render(<SummaryCard data={data} />)
+    expect(screen.getByRole('img', { name: /60% saving, 40% fun/ })).toBeInTheDocument()
   })
 })
 ```
@@ -5398,7 +6313,6 @@ Expected: FAIL — cannot resolve `./SummaryCard`.
 
 ```tsx
 import { Money } from '@/components/Money'
-import { percentOf } from '@/lib/money'
 import type { DashboardPayload } from '@/lib/types'
 
 function Figure({
@@ -5428,57 +6342,57 @@ function Figure({
 }
 
 export function SummaryCard({ data }: { data: DashboardPayload }) {
-  const { currency, locale } = data
-  const remaining = data.salary_cents - data.spent_cents
-  const saved = remaining
-  const progress = Math.min(100, Math.round(percentOf(Math.max(0, saved), data.savings_target_cents)))
+  const { currency, locale, save_percent: savePercent } = data
+  const funPercent = 100 - savePercent
+  const hasSplit = data.remaining_cents > 0
 
   return (
     <section className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4">
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <div className="grid grid-cols-3 gap-4">
         <Figure label="Salary" cents={data.salary_cents} currency={currency} locale={locale} testId="summary-salary" />
         <Figure label="Spent" cents={data.spent_cents} currency={currency} locale={locale} testId="summary-spent" />
         <Figure
           label="Remaining"
-          cents={remaining}
+          cents={data.remaining_cents}
           currency={currency}
           locale={locale}
           testId="summary-remaining"
-          tone={remaining < 0 ? 'bad' : undefined}
-        />
-        <Figure
-          label="Saved"
-          cents={saved}
-          currency={currency}
-          locale={locale}
-          testId="summary-saved"
-          tone={saved >= data.savings_target_cents ? 'good' : undefined}
+          tone={data.remaining_cents < 0 ? 'bad' : undefined}
         />
       </div>
 
-      {data.savings_target_cents > 0 && (
-        <div className="flex flex-col gap-1.5">
-          <div className="flex justify-between text-xs text-muted">
-            <span>Savings target</span>
-            <span data-testid="savings-progress">
-              <Money cents={data.savings_target_cents} currency={currency} locale={locale} />
-            </span>
-          </div>
-          <div
-            role="progressbar"
-            aria-label="Savings target progress"
-            aria-valuenow={progress}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            className="h-2 overflow-hidden rounded-full bg-slate-100"
-          >
-            <div
-              className={`h-full rounded-full ${progress >= 100 ? 'bg-good' : 'bg-accent'}`}
-              style={{ width: `${progress}%` }}
-            />
-          </div>
+      <div className="grid grid-cols-2 gap-4 border-t border-slate-100 pt-4">
+        <Figure
+          label={`Monthly Saving (${savePercent}%)`}
+          cents={data.save_cents}
+          currency={currency}
+          locale={locale}
+          testId="summary-save"
+          tone="good"
+        />
+        <Figure
+          label={`Monthly Fun (${funPercent}%)`}
+          cents={data.fun_cents}
+          currency={currency}
+          locale={locale}
+          testId="summary-fun"
+        />
+      </div>
+
+      {hasSplit && (
+        <div
+          role="img"
+          aria-label={`Split of what remains: ${savePercent}% saving, ${funPercent}% fun`}
+          className="flex h-2 overflow-hidden rounded-full"
+        >
+          <div className="bg-good" style={{ width: `${savePercent}%` }} />
+          <div className="bg-accent" style={{ width: `${funPercent}%` }} />
         </div>
       )}
+
+      <p className="text-xs text-muted">
+        These are recommendations over what is left, not caps — both shrink as you spend.
+      </p>
 
       <div className="flex gap-6 border-t border-slate-100 pt-3 text-xs text-muted">
         <span>
@@ -5502,7 +6416,7 @@ export function SummaryCard({ data }: { data: DashboardPayload }) {
 - [ ] **Step 5: Run the test to verify it passes**
 
 Run: `npx vitest run src/features/dashboard/SummaryCard.test.tsx`
-Expected: PASS, 7 tests.
+Expected: PASS, 8 tests.
 
 - [ ] **Step 6: Write the failing burn rate test**
 
@@ -5522,9 +6436,10 @@ const data: DashboardPayload = {
   spent_cents: 100000,
   fixed_cents: 0,
   variable_cents: 100000,
-  savings_target_kind: 'percent',
-  savings_target_value: 20,
-  savings_target_cents: 200000,
+  save_percent: 60,
+  remaining_cents: 900000,
+  save_cents: 540000,
+  fun_cents: 360000,
   categories: [],
 }
 
@@ -5536,9 +6451,10 @@ describe('BurnRateCard — current month', () => {
     expect(screen.getByTestId('daily-burn')).toHaveTextContent('$100.00')
   })
 
-  it('shows the safe-to-spend figure', () => {
+  it('spreads the fun bucket over the days left', () => {
     render(<BurnRateCard data={data} today={today} />)
-    expect(screen.getByTestId('safe-per-day')).toHaveTextContent('$333.33')
+    // fun 3600.00 over 21 remaining days
+    expect(screen.getByTestId('safe-per-day')).toHaveTextContent('$171.42')
   })
 
   it('shows the projected month total', () => {
@@ -5551,8 +6467,13 @@ describe('BurnRateCard — current month', () => {
     expect(screen.getByTestId('days-remaining')).toHaveTextContent('21')
   })
 
-  it('warns when the projection exceeds the spendable budget', () => {
-    render(<BurnRateCard data={{ ...data, spent_cents: 400000 }} today={today} />)
+  it('warns when the projection runs past the salary', () => {
+    render(
+      <BurnRateCard
+        data={{ ...data, spent_cents: 400000, remaining_cents: 600000, save_cents: 360000, fun_cents: 240000 }}
+        today={today}
+      />,
+    )
     expect(screen.getByRole('status')).toHaveTextContent('over budget')
   })
 
@@ -5563,7 +6484,7 @@ describe('BurnRateCard — current month', () => {
 })
 
 describe('BurnRateCard — past month', () => {
-  it('shows final figures without a projection', () => {
+  it('shows final figures without a safe-per-day', () => {
     render(<BurnRateCard data={{ ...data, month: '2026-06-01' }} today={new Date(2026, 6, 10)} />)
     expect(screen.queryByTestId('safe-per-day')).not.toBeInTheDocument()
     expect(screen.getByTestId('daily-burn')).toBeInTheDocument()
@@ -5593,7 +6514,7 @@ export function BurnRateCard({ data, today = new Date() }: { data: DashboardPayl
     today,
     salaryCents: data.salary_cents,
     spentCents: data.spent_cents,
-    savingsTargetCents: data.savings_target_cents,
+    savePercent: data.save_percent,
   })
 
   return (
@@ -5610,7 +6531,9 @@ export function BurnRateCard({ data, today = new Date() }: { data: DashboardPayl
 
         {burn.phase !== 'past' && (
           <div>
-            <p className="text-xs uppercase tracking-wide text-muted">Safe per day</p>
+            <p className="text-xs uppercase tracking-wide text-muted" title="Your fun money spread over the days left">
+              Safe per day
+            </p>
             <p
               data-testid="safe-per-day"
               className={`text-base font-semibold tabular-nums ${
@@ -5648,12 +6571,12 @@ export function BurnRateCard({ data, today = new Date() }: { data: DashboardPayl
         <p role="status" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-bad">
           At this pace you finish the month over budget by{' '}
           <Money
-            cents={burn.projectedTotalCents - burn.spendableCents}
+            cents={burn.projectedTotalCents - data.salary_cents}
             currency={currency}
             locale={locale}
             className="font-medium"
           />
-          .
+          , leaving nothing to save.
         </p>
       )}
     </section>
@@ -5684,9 +6607,10 @@ const data: DashboardPayload = {
   spent_cents: 100000,
   fixed_cents: 0,
   variable_cents: 100000,
-  savings_target_kind: 'percent',
-  savings_target_value: 0,
-  savings_target_cents: 0,
+  save_percent: 60,
+  remaining_cents: 400000,
+  save_cents: 240000,
+  fun_cents: 160000,
   categories: [
     { category_id: 'c1', name: 'Groceries', color: '#12a150', spent_cents: 30000, budget_cents: 40000 },
     { category_id: 'c2', name: 'Dining', color: '#d98b0b', spent_cents: 36000, budget_cents: 40000 },
@@ -5921,9 +6845,10 @@ const empty: DashboardPayload = {
   spent_cents: 0,
   fixed_cents: 0,
   variable_cents: 0,
-  savings_target_kind: 'percent',
-  savings_target_value: 0,
-  savings_target_cents: 0,
+  save_percent: 60,
+  remaining_cents: 0,
+  save_cents: 0,
+  fun_cents: 0,
   categories: [],
 }
 
@@ -5933,7 +6858,9 @@ const populated: DashboardPayload = {
   spent_cents: 120000,
   fixed_cents: 80000,
   variable_cents: 40000,
-  savings_target_cents: 100000,
+  remaining_cents: 380000,
+  save_cents: 228000,
+  fun_cents: 152000,
   categories: [
     { category_id: 'c1', name: 'Groceries', color: '#12a150', spent_cents: 40000, budget_cents: 50000 },
   ],
@@ -5943,6 +6870,20 @@ const state = { data: empty as DashboardPayload | undefined, isLoading: false, e
 
 vi.mock('./useMonthDashboard', () => ({
   useMonthDashboard: () => state,
+}))
+
+vi.mock('@/features/savings/useSavingsBalance', () => ({
+  useSavingsBalance: () => ({
+    data: {
+      month: '2026-07-01',
+      accrued_cents: 228000,
+      manual_cents: 50000,
+      total_cents: 278000,
+      current_month_cents: 228000,
+    },
+    isLoading: false,
+    error: null,
+  }),
 }))
 
 function renderPage() {
@@ -5986,6 +6927,12 @@ describe('DashboardPage', () => {
     expect(screen.getByLabelText('Groceries budget usage')).toBeInTheDocument()
   })
 
+  it('renders the savings balance once there is data', () => {
+    state.data = populated
+    renderPage()
+    expect(screen.getByTestId('dash-balance-total')).toHaveTextContent('$2,780.00')
+  })
+
   it('shows a loading state', () => {
     state.data = undefined
     state.isLoading = true
@@ -6008,7 +6955,73 @@ describe('DashboardPage', () => {
 Run: `npx vitest run src/features/dashboard/DashboardPage.test.tsx`
 Expected: FAIL — cannot resolve `./DashboardPage`.
 
-- [ ] **Step 17: Implement the dashboard page**
+- [ ] **Step 17: Implement the savings balance card**
+
+`src/features/dashboard/SavingsBalanceCard.tsx`:
+
+```tsx
+import { Link } from 'react-router-dom'
+import { Money } from '@/components/Money'
+import { monthLabel, type MonthKey } from '@/lib/dates'
+import { useSavingsBalance } from '@/features/savings/useSavingsBalance'
+
+type Props = {
+  month: MonthKey
+  currency: string
+  locale: string
+}
+
+export function SavingsBalanceCard({ month, currency, locale }: Props) {
+  const { data: balance, isLoading } = useSavingsBalance(month)
+
+  if (isLoading || !balance) return null
+
+  return (
+    <section className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4">
+      <div className="flex items-baseline justify-between">
+        <h2 className="text-sm font-semibold">Savings balance</h2>
+        <Link to={`/savings?month=${month}`} className="text-xs text-accent">
+          Manage
+        </Link>
+      </div>
+
+      <p data-testid="dash-balance-total" className="text-2xl font-semibold tabular-nums text-good">
+        <Money cents={balance.total_cents} currency={currency} locale={locale} />
+      </p>
+
+      <div className="flex gap-6 text-xs text-muted">
+        <span>
+          Accrued{' '}
+          <span className="font-medium text-ink">
+            <Money cents={balance.accrued_cents} currency={currency} locale={locale} />
+          </span>
+        </span>
+        <span>
+          Manual{' '}
+          <span className="font-medium text-ink">
+            <Money cents={balance.manual_cents} currency={currency} locale={locale} />
+          </span>
+        </span>
+      </div>
+
+      {balance.current_month_cents > 0 && (
+        <p className="text-xs text-muted">
+          Includes{' '}
+          <Money
+            cents={balance.current_month_cents}
+            currency={currency}
+            locale={locale}
+            className="font-medium text-ink"
+          />{' '}
+          from {monthLabel(month, locale)} — still moving as you spend.
+        </p>
+      )}
+    </section>
+  )
+}
+```
+
+- [ ] **Step 18: Implement the dashboard page**
 
 `src/features/dashboard/DashboardPage.tsx`:
 
@@ -6021,6 +7034,7 @@ import { SummaryCard } from './SummaryCard'
 import { BurnRateCard } from './BurnRateCard'
 import { CategoryDonut } from './CategoryDonut'
 import { BudgetBars } from './BudgetBars'
+import { SavingsBalanceCard } from './SavingsBalanceCard'
 
 export function DashboardPage() {
   const { month } = useMonthParam()
@@ -6052,6 +7066,7 @@ export function DashboardPage() {
     <div className="flex flex-col gap-4">
       <SummaryCard data={data} />
       <BurnRateCard data={data} />
+      <SavingsBalanceCard month={month} currency={data.currency} locale={data.locale} />
       <CategoryDonut data={data} />
       <BudgetBars data={data} />
     </div>
@@ -6059,12 +7074,12 @@ export function DashboardPage() {
 }
 ```
 
-- [ ] **Step 18: Run the test to verify it passes**
+- [ ] **Step 19: Run the test to verify it passes**
 
 Run: `npx vitest run src/features/dashboard/DashboardPage.test.tsx`
-Expected: PASS, 6 tests.
+Expected: PASS, 7 tests.
 
-- [ ] **Step 19: Wire the route and verify end to end**
+- [ ] **Step 20: Wire the route and verify end to end**
 
 Replace the dashboard stub in `src/App.tsx` with `<Route path="/" element={<DashboardPage />} />` and import it.
 
@@ -6072,22 +7087,26 @@ Run: `npm run dev`
 
 Walk through:
 1. A brand-new account on the current month shows "Set your salary".
-2. Set the salary to 5000 and a 20% savings target.
+2. Set the salary to 5000, leaving the default 60% save.
 3. Add a recurring rule: Rent, 800, category Rent, day 1.
-4. Return to the dashboard — rent appears in the totals and under Fixed.
+4. Return to the dashboard — rent appears in the totals and under Fixed. Remaining reads 4200.00,
+   Monthly Saving 2520.00, Monthly Fun 1680.00, and the split bar is 60/40.
 5. Reload the page twice, then open `/expenses`: exactly **one** rent expense. This is the idempotency check.
-6. Add three variable expenses across two categories.
+6. Add three variable expenses across two categories. Watch both buckets shrink — this is the
+   self-correcting behaviour, not a bug.
 7. Set a Groceries budget below what you spent — its bar turns red and reads over 100%.
 8. Check the donut percentages sum to 100 and the table matches.
-9. Switch to next month: empty state returns, and rent materializes there once you view it.
+9. Confirm the savings balance card matches `/savings`, and that "Safe per day" equals Monthly Fun
+   divided by the days left in the month.
+10. Switch to next month: empty state returns, and rent materializes there once you view it.
 
-- [ ] **Step 20: Run the full suite and commit**
+- [ ] **Step 21: Run the full suite and commit**
 
 ```bash
 npm run test
 npm run test:db
 git add -A
-git commit -m "feat: add dashboard with summary, burn rate, donut, and budget bars"
+git commit -m "feat: add dashboard with summary split, pace, donut, budget bars, and savings balance"
 ```
 
 ---
@@ -6373,10 +7392,12 @@ Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the Vercel project's env
 On the live URL:
 1. Sign up with a real address — the eight starter categories appear.
 2. Set a salary, add a recurring rule and a few expenses, set a budget.
-3. Reload twice and confirm the recurring expense is still there exactly once.
-4. Install to a phone home screen over HTTPS and confirm it launches standalone.
-5. Turn on airplane mode and confirm the shell plus last-loaded data render.
-6. Sign in from a second device and confirm the same data appears — this is what the cloud backend was for.
+3. Confirm the save/fun split shows on the dashboard, add a manual savings entry, and confirm the
+   balance moves by exactly that amount.
+4. Reload twice and confirm the recurring expense is still there exactly once.
+5. Install to a phone home screen over HTTPS and confirm it launches standalone.
+6. Turn on airplane mode and confirm the shell plus last-loaded data render.
+7. Sign in from a second device and confirm the same data appears — this is what the cloud backend was for.
 
 - [ ] **Step 7: Update the README and commit**
 
@@ -6397,6 +7418,8 @@ Not built, and deliberately so. The schema supports each without migration:
 - **Insights** — "Groceries up 32% vs your 3-month average", "Fixed costs are 61% of salary".
 - **Household sharing** — an invite flow writing to `household_members`. RLS already handles multi-member households.
 - **Multiple income sources** — replace `monthly_salaries` with an `incomes` table; the dashboard RPC sums instead of selecting one row.
+- **Per-month save percentage** — `save_percent` currently applies to every month, so changing it re-scores history. Snapshotting it per month would fix that; nobody has asked for it.
+- **Savings goals** — a target balance with a projected date, on top of the running balance.
 - **Offline write queue** — a local mirror plus sync. The largest of these by far.
 - **Multi-currency** — per-expense currency plus FX rates converted to a base.
 
