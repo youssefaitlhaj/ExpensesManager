@@ -14,15 +14,41 @@ export function parseAmount(input: string): number {
   if (!Number.isFinite(value)) throw new Error('Enter a valid amount')
   if (value < 0) throw new Error('Amount must be positive')
 
-  // Round in string space first: Number('0.005') * 100 is 0.4999... in binary float.
-  return Math.round(Number((value * 100).toFixed(4)))
+  // Parse entirely in integer space to avoid float precision issues.
+  // Split on decimal point, pad/truncate fraction to 2 digits (minor-unit digits),
+  // and decide rounding from the first dropped digit.
+  const [intPart = '0', fracPart = ''] = normalized.split('.')
+
+  // Pad the fractional part to at least 3 digits (so we can check for rounding)
+  const paddedFrac = (fracPart + '000').slice(0, 3)
+
+  // Extract the two digits we keep and the first digit we drop (for rounding)
+  const keptDigits = paddedFrac.slice(0, 2)
+  const roundingDigit = parseInt(paddedFrac[2], 10)
+
+  // Compute the minor-unit value
+  let cents = parseInt(intPart || '0', 10) * 100 + parseInt(keptDigits, 10)
+
+  // Round up if the first dropped digit is 5 or more
+  if (roundingDigit >= 5) {
+    cents += 1
+  }
+
+  return cents
 }
 
 export function formatMoney(cents: number, currency: string, locale = 'en-US'): string {
-  return new Intl.NumberFormat(locale, {
+  const formatter = new Intl.NumberFormat(locale, {
     style: 'currency',
     currency,
-  }).format(cents / 100)
+  })
+
+  // Get the currency's minor-unit digit count from the formatter's options.
+  // This handles currencies like JPY (0 decimals) and BHD (3 decimals).
+  const digits = formatter.resolvedOptions().maximumFractionDigits ?? 2
+  const divisor = Math.pow(10, digits)
+
+  return formatter.format(cents / divisor)
 }
 
 export function sumCents(values: number[]): number {

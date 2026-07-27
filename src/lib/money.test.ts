@@ -32,12 +32,31 @@ describe('parseAmount', () => {
     expect(parseAmount('8.35')).toBe(835)
   })
 
+  it('handles edge cases with 5+ decimal places', () => {
+    expect(parseAmount('0.0049999')).toBe(0)
+    expect(parseAmount('0.0050001')).toBe(1)
+    expect(parseAmount('1.005')).toBe(101)
+    expect(parseAmount('2.675')).toBe(268)
+  })
+
+  it('handles large values', () => {
+    expect(parseAmount('999999.99')).toBe(99999999)
+  })
+
+  it('handles leading decimal point', () => {
+    expect(parseAmount('.5')).toBe(50)
+  })
+
   it('rejects empty input', () => {
     expect(() => parseAmount('')).toThrow('Enter an amount')
   })
 
   it('rejects non-numeric input', () => {
     expect(() => parseAmount('abc')).toThrow('Enter a valid amount')
+    expect(() => parseAmount('1e2')).toThrow('Enter a valid amount')
+    expect(() => parseAmount('+5')).toThrow('Enter a valid amount')
+    expect(() => parseAmount('1.2.3')).toThrow('Enter a valid amount')
+    expect(() => parseAmount('5.')).toThrow('Enter a valid amount')
   })
 
   it('rejects negative amounts', () => {
@@ -56,6 +75,16 @@ describe('formatMoney', () => {
 
   it('formats negative values', () => {
     expect(formatMoney(-4250, 'USD', 'en-US')).toBe('-$42.50')
+  })
+
+  it('formats JPY (0 decimal places)', () => {
+    expect(formatMoney(1500, 'JPY', 'en-US')).toBe('¥1,500')
+  })
+
+  it('formats BHD (3 decimal places)', () => {
+    const result = formatMoney(1500, 'BHD', 'en-US')
+    // Match the numeric part (1.500) allowing for locale-specific formatting
+    expect(result).toMatch(/1\.500/)
   })
 })
 
