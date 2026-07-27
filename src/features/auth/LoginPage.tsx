@@ -1,0 +1,97 @@
+import { useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { z } from 'zod'
+import { supabase } from '@/lib/supabase'
+import { Button } from '@/components/Button'
+import { Input } from '@/components/Input'
+
+const schema = z.object({
+  email: z.email('Enter a valid email'),
+  password: z.string().min(8, 'Use at least 8 characters'),
+})
+
+type FormValues = z.infer<typeof schema>
+
+export function LoginPage() {
+  const [mode, setMode] = useState<'signin' | 'signup'>('signin')
+  const [serverError, setServerError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<FormValues>({ resolver: zodResolver(schema) })
+
+  const onSubmit = async ({ email, password }: FormValues) => {
+    setServerError(null)
+    setNotice(null)
+
+    const { error } =
+      mode === 'signin'
+        ? await supabase.auth.signInWithPassword({ email, password })
+        : await supabase.auth.signUp({ email, password })
+
+    if (error) {
+      setServerError(error.message)
+      return
+    }
+
+    if (mode === 'signup') {
+      setNotice('Account created. Check your email if confirmation is required.')
+    }
+  }
+
+  return (
+    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 px-6">
+      <header>
+        <h1 className="text-2xl font-semibold">ExpensesManager</h1>
+        <p className="mt-1 text-sm text-muted">
+          {mode === 'signin' ? 'Sign in to your account.' : 'Create an account to get started.'}
+        </p>
+      </header>
+
+      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
+        <Input label="Email" type="email" autoComplete="email" error={errors.email?.message} {...register('email')} />
+        <Input
+          label="Password"
+          type="password"
+          autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+          error={errors.password?.message}
+          {...register('password')}
+        />
+
+        {serverError && (
+          <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-bad">
+            {serverError}
+          </p>
+        )}
+        {notice && (
+          <p role="status" className="rounded-lg bg-green-50 px-3 py-2 text-sm text-good">
+            {notice}
+          </p>
+        )}
+
+        <Button type="submit" disabled={isSubmitting}>
+          {mode === 'signin' ? 'Sign in' : 'Create account'}
+        </Button>
+      </form>
+
+      <p className="text-center text-sm text-muted">
+        {mode === 'signin' ? "Don't have an account? " : 'Already have an account? '}
+        <button
+          type="button"
+          className="font-medium text-accent underline"
+          onClick={() => {
+            setMode(mode === 'signin' ? 'signup' : 'signin')
+            setServerError(null)
+            setNotice(null)
+          }}
+        >
+          {mode === 'signin' ? 'Create one' : 'Sign in'}
+        </button>
+      </p>
+    </main>
+  )
+}

@@ -1,0 +1,97 @@
+export type Category = {
+  id: string
+  household_id: string
+  name: string
+  color: string
+  icon: string | null
+  archived_at: string | null
+}
+
+export type HouseholdSettings = {
+  household_id: string
+  currency: string
+  locale: string
+  save_percent: number
+}
+
+export type MonthlySalary = {
+  id: string
+  household_id: string
+  month: string
+  amount_cents: number
+}
+
+export type RecurringRule = {
+  id: string
+  household_id: string
+  category_id: string
+  label: string
+  amount_cents: number
+  day_of_month: number
+  start_month: string
+  end_month: string | null
+  is_active: boolean
+}
+
+export type Budget = {
+  id: string
+  household_id: string
+  category_id: string
+  month: string
+  amount_cents: number
+}
+
+export type Expense = {
+  id: string
+  household_id: string
+  category_id: string
+  amount_cents: number
+  occurred_on: string
+  note: string | null
+  recurring_rule_id: string | null
+  created_at: string
+}
+
+export type ExpenseWithCategory = Expense & {
+  category: Pick<Category, 'id' | 'name' | 'color'> | null
+}
+
+export type DashboardCategory = {
+  category_id: string
+  name: string
+  color: string
+  spent_cents: number
+  budget_cents: number | null
+}
+
+export type DashboardPayload = {
+  month: string
+  currency: string
+  locale: string
+  salary_cents: number
+  spent_cents: number
+  fixed_cents: number
+  variable_cents: number
+  save_percent: number
+  remaining_cents: number
+  save_cents: number
+  fun_cents: number
+  categories: DashboardCategory[]
+}
+
+export type SavingsEntry = {
+  id: string
+  household_id: string
+  occurred_on: string
+  amount_cents: number
+  note: string | null
+  created_at: string
+}
+
+export type SavingsBalance = {
+  month: string
+  accrued_cents: number
+  manual_cents: number
+  total_cents: number
+  current_month_cents: number
+}
