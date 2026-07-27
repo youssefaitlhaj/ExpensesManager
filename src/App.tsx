@@ -1,18 +1,11 @@
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate, Outlet } from 'react-router-dom'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RequireAuth } from '@/features/auth/RequireAuth'
-import { useAuth } from '@/features/auth/AuthProvider'
+import { AppShell } from '@/components/AppShell'
 
-function Placeholder() {
-  const { user, signOut } = useAuth()
-  return (
-    <div className="p-8">
-      <p>Signed in as {user?.email}</p>
-      <button onClick={signOut} className="mt-4 underline">
-        Sign out
-      </button>
-    </div>
-  )
+// Replaced task by task as each page lands.
+function Stub({ name }: { name: string }) {
+  return <h1 className="text-lg font-semibold">{name}</h1>
 }
 
 export default function App() {
@@ -20,13 +13,21 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route
-        path="/"
         element={
           <RequireAuth>
-            <Placeholder />
+            <AppShell>
+              <Outlet />
+            </AppShell>
           </RequireAuth>
         }
-      />
+      >
+        <Route path="/" element={<Stub name="Dashboard" />} />
+        <Route path="/expenses" element={<Stub name="Expenses" />} />
+        <Route path="/budgets" element={<Stub name="Budgets" />} />
+        <Route path="/recurring" element={<Stub name="Recurring" />} />
+        <Route path="/categories" element={<Stub name="Categories" />} />
+        <Route path="/settings" element={<Stub name="Settings" />} />
+      </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
