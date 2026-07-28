@@ -2,6 +2,7 @@ import { Routes, Route, Navigate, Outlet } from 'react-router-dom'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RequireAuth } from '@/features/auth/RequireAuth'
 import { AppShell } from '@/components/AppShell'
+import { CategoriesPage } from '@/features/categories/CategoriesPage'
 
 // Replaced task by task as each page lands.
 function Stub({ name }: { name: string }) {
@@ -25,7 +26,7 @@ export default function App() {
         <Route path="/expenses" element={<Stub name="Expenses" />} />
         <Route path="/budgets" element={<Stub name="Budgets" />} />
         <Route path="/recurring" element={<Stub name="Recurring" />} />
-        <Route path="/categories" element={<Stub name="Categories" />} />
+        <Route path="/categories" element={<CategoriesPage />} />
         <Route path="/settings" element={<Stub name="Settings" />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

@@ -1,0 +1,90 @@
+import { useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { z } from 'zod'
+import { Button } from '@/components/Button'
+import { Input } from '@/components/Input'
+import type { Category } from '@/lib/types'
+import { useCreateCategory, useUpdateCategory } from './useCategories'
+
+const PALETTE = ['#3b6ef6', '#12a150', '#7c5cff', '#0ea5b7', '#d98b0b', '#d4344a', '#db2777', '#6b7280']
+
+const schema = z.object({
+  name: z.string().trim().min(1, 'Enter a name').max(40, 'Keep it under 40 characters'),
+})
+
+type FormValues = z.infer<typeof schema>
+
+export function CategoryForm({ category, onDone }: { category?: Category; onDone: () => void }) {
+  const [color, setColor] = useState(category?.color ?? PALETTE[0])
+  const [serverError, setServerError] = useState<string | null>(null)
+
+  const create = useCreateCategory()
+  const update = useUpdateCategory()
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<FormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: { name: category?.name ?? '' },
+  })
+
+  const onSubmit = async ({ name }: FormValues) => {
+    setServerError(null)
+    try {
+      if (category) {
+        await update.mutateAsync({ id: category.id, name: name.trim(), color })
+      } else {
+        await create.mutateAsync({ name: name.trim(), color })
+      }
+      onDone()
+    } catch (err) {
+      const code = (err as { code?: string }).code
+      setServerError(
+        code === '23505'
+          ? 'A category with that name already exists'
+          : (err as Error).message || 'Could not save the category',
+      )
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
+      <Input label="Name" autoFocus error={errors.name?.message} {...register('name')} />
+
+      <fieldset className="flex flex-col gap-2">
+        <legend className="text-sm font-medium">Color</legend>
+        <div className="flex flex-wrap gap-2">
+          {PALETTE.map((option) => (
+            <button
+              key={option}
+              type="button"
+              aria-label={`Color ${option}`}
+              aria-pressed={color === option}
+              onClick={() => setColor(option)}
+              style={{ backgroundColor: option }}
+              className={`h-8 w-8 rounded-full ${color === option ? 'ring-2 ring-ink ring-offset-2' : ''}`}
+            />
+          ))}
+        </div>
+      </fieldset>
+
+      {serverError && (
+        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-bad">
+          {serverError}
+        </p>
+      )}
+
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="secondary" onClick={onDone}>
+          Cancel
+        </Button>
+        <Button type="submit" disabled={isSubmitting}>
+          Save
+        </Button>
+      </div>
+    </form>
+  )
+}
