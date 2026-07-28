@@ -1,0 +1,118 @@
+import { describe, it, expect, vi } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { DashboardPage } from './DashboardPage'
+import type { DashboardPayload } from '@/lib/types'
+
+const empty: DashboardPayload = {
+  month: '2026-07-01',
+  currency: 'USD',
+  locale: 'en-US',
+  salary_cents: 0,
+  spent_cents: 0,
+  fixed_cents: 0,
+  variable_cents: 0,
+  save_percent: 60,
+  remaining_cents: 0,
+  save_cents: 0,
+  fun_cents: 0,
+  categories: [],
+}
+
+const populated: DashboardPayload = {
+  ...empty,
+  salary_cents: 500000,
+  spent_cents: 120000,
+  fixed_cents: 80000,
+  variable_cents: 40000,
+  remaining_cents: 380000,
+  save_cents: 228000,
+  fun_cents: 152000,
+  categories: [
+    { category_id: 'c1', name: 'Groceries', color: '#12a150', spent_cents: 40000, budget_cents: 50000 },
+  ],
+}
+
+const state = { data: empty as DashboardPayload | undefined, isLoading: false, error: null as unknown }
+
+vi.mock('./useMonthDashboard', () => ({
+  useMonthDashboard: () => state,
+}))
+
+vi.mock('@/features/savings/useSavingsBalance', () => ({
+  useSavingsBalance: () => ({
+    data: {
+      month: '2026-07-01',
+      accrued_cents: 228000,
+      manual_cents: 50000,
+      total_cents: 278000,
+      current_month_cents: 228000,
+    },
+    isLoading: false,
+    error: null,
+  }),
+}))
+
+function renderPage() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={['/?month=2026-07-01']}>
+        <DashboardPage />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+
+describe('DashboardPage', () => {
+  it('prompts to set a salary when the month is empty', () => {
+    state.data = empty
+    state.isLoading = false
+    state.error = null
+    renderPage()
+    expect(screen.getByText('Set your salary')).toBeInTheDocument()
+  })
+
+  it('links the empty state to settings', () => {
+    state.data = empty
+    renderPage()
+    expect(screen.getByRole('link', { name: /Go to settings/ })).toHaveAttribute(
+      'href',
+      '/settings?month=2026-07-01',
+    )
+  })
+
+  it('renders the summary once there is data', () => {
+    state.data = populated
+    renderPage()
+    expect(screen.getByTestId('summary-salary')).toHaveTextContent('$5,000.00')
+  })
+
+  it('renders the budget bars once there is data', () => {
+    state.data = populated
+    renderPage()
+    expect(screen.getByLabelText('Groceries budget usage')).toBeInTheDocument()
+  })
+
+  it('renders the savings balance once there is data', () => {
+    state.data = populated
+    renderPage()
+    expect(screen.getByTestId('dash-balance-total')).toHaveTextContent('$2,780.00')
+  })
+
+  it('shows a loading state', () => {
+    state.data = undefined
+    state.isLoading = true
+    renderPage()
+    expect(screen.getByRole('status')).toHaveTextContent('Loading')
+  })
+
+  it('shows an error state', () => {
+    state.data = undefined
+    state.isLoading = false
+    state.error = new Error('boom')
+    renderPage()
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not load the dashboard')
+  })
+})

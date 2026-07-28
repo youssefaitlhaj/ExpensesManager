@@ -2,17 +2,13 @@ import { Routes, Route, Navigate, Outlet } from 'react-router-dom'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RequireAuth } from '@/features/auth/RequireAuth'
 import { AppShell } from '@/components/AppShell'
+import { DashboardPage } from '@/features/dashboard/DashboardPage'
 import { CategoriesPage } from '@/features/categories/CategoriesPage'
 import { ExpensesPage } from '@/features/expenses/ExpensesPage'
 import { BudgetsPage } from '@/features/budgets/BudgetsPage'
 import { RecurringPage } from '@/features/recurring/RecurringPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
 import { SavingsPage } from '@/features/savings/SavingsPage'
-
-// Replaced task by task as each page lands.
-function Stub({ name }: { name: string }) {
-  return <h1 className="text-lg font-semibold">{name}</h1>
-}
 
 export default function App() {
   return (
@@ -27,7 +23,7 @@ export default function App() {
           </RequireAuth>
         }
       >
-        <Route path="/" element={<Stub name="Dashboard" />} />
+        <Route path="/" element={<DashboardPage />} />
         <Route path="/expenses" element={<ExpensesPage />} />
         <Route path="/budgets" element={<BudgetsPage />} />
         <Route path="/savings" element={<SavingsPage />} />

@@ -1,0 +1,66 @@
+import { Money } from '@/components/Money'
+import { budgetLevel, budgetPercent } from '@/domain/budgetStatus'
+import type { DashboardPayload } from '@/lib/types'
+
+const BAR_COLOR = {
+  ok: 'bg-good',
+  warning: 'bg-warn',
+  over: 'bg-bad',
+  none: 'bg-slate-300',
+} as const
+
+export function BudgetBars({ data }: { data: DashboardPayload }) {
+  const { currency, locale } = data
+  const budgeted = data.categories.filter((c) => c.budget_cents && c.budget_cents > 0)
+  const unbudgeted = data.categories.filter((c) => !c.budget_cents || c.budget_cents <= 0)
+
+  return (
+    <section className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4">
+      <h2 className="text-sm font-semibold">Budgets</h2>
+
+      {budgeted.length === 0 ? (
+        <p className="text-sm text-muted">No budgets set for this month.</p>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {budgeted.map((category) => {
+            const level = budgetLevel(category.spent_cents, category.budget_cents)
+            const pct = Math.round(budgetPercent(category.spent_cents, category.budget_cents))
+
+            return (
+              <li key={category.category_id} className="flex flex-col gap-1">
+                <div className="flex justify-between text-sm">
+                  <span>{category.name}</span>
+                  <span className="tabular-nums text-muted">
+                    <Money cents={category.spent_cents} currency={currency} locale={locale} />
+                    {' / '}
+                    <Money cents={category.budget_cents ?? 0} currency={currency} locale={locale} />
+                  </span>
+                </div>
+                <div
+                  role="progressbar"
+                  aria-label={`${category.name} budget usage`}
+                  aria-valuenow={pct}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  data-level={level}
+                  className="h-2 overflow-hidden rounded-full bg-slate-100"
+                >
+                  <div
+                    className={`h-full rounded-full ${BAR_COLOR[level]}`}
+                    style={{ width: `${Math.min(100, pct)}%` }}
+                  />
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+
+      {unbudgeted.length > 0 && (
+        <p data-testid="unbudgeted" className="border-t border-slate-100 pt-3 text-xs text-muted">
+          No budget: {unbudgeted.map((c) => c.name).join(', ')}
+        </p>
+      )}
+    </section>
+  )
+}
