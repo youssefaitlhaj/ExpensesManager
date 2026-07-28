@@ -1,0 +1,130 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { SettingsPage } from './SettingsPage'
+
+const updateSettings = vi.fn()
+const setSalary = vi.fn()
+
+vi.mock('./useSettings', () => ({
+  useSettings: () => ({
+    data: { household_id: 'h-1', currency: 'USD', locale: 'en-US', save_percent: 60 },
+    isLoading: false,
+    error: null,
+  }),
+  useUpdateSettings: () => ({ mutateAsync: updateSettings, isPending: false }),
+}))
+
+vi.mock('./useSalary', () => ({
+  useSalary: () => ({ data: 500000, isLoading: false, error: null }),
+  useSetSalary: () => ({ mutateAsync: setSalary, isPending: false }),
+}))
+
+vi.mock('@/features/auth/AuthProvider', () => ({
+  useAuth: () => ({ user: { email: 'alice@test.dev' }, signOut: vi.fn() }),
+}))
+
+function renderPage() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={['/settings?month=2026-07-01']}>
+        <SettingsPage />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  updateSettings.mockResolvedValue(undefined)
+  setSalary.mockResolvedValue(undefined)
+})
+
+describe('SettingsPage', () => {
+  it('shows the existing salary in major units', () => {
+    renderPage()
+    expect(screen.getByLabelText(/Salary for/)).toHaveValue('5000.00')
+  })
+
+  it('saves the salary as integer cents', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    const field = screen.getByLabelText(/Salary for/)
+    await user.clear(field)
+    await user.type(field, '6250.50')
+    await user.click(screen.getByRole('button', { name: 'Save salary' }))
+
+    expect(setSalary).toHaveBeenCalledWith({ month: '2026-07-01', amountCents: 625050 })
+  })
+
+  it('rejects an invalid salary', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    const field = screen.getByLabelText(/Salary for/)
+    await user.clear(field)
+    await user.type(field, 'abc')
+    await user.click(screen.getByRole('button', { name: 'Save salary' }))
+
+    expect(await screen.findByText('Enter a valid amount')).toBeInTheDocument()
+    expect(setSalary).not.toHaveBeenCalled()
+  })
+
+  it('previews the split of this month at the current percentage', () => {
+    renderPage()
+    // salary 5000.00, nothing spent in the mock → remaining 5000.00, 60/40
+    expect(screen.getByTestId('save-preview')).toHaveTextContent('$3,000.00')
+    expect(screen.getByTestId('fun-preview')).toHaveTextContent('$2,000.00')
+  })
+
+  it('shows the fun share as the complement of the save share', () => {
+    renderPage()
+    expect(screen.getByTestId('fun-percent')).toHaveTextContent('40')
+  })
+
+  it('updates the preview as the percentage changes, before saving', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    const slider = screen.getByLabelText('Save percentage')
+    await user.clear(slider)
+    await user.type(slider, '75')
+
+    expect(screen.getByTestId('save-preview')).toHaveTextContent('$3,750.00')
+    expect(screen.getByTestId('fun-preview')).toHaveTextContent('$1,250.00')
+    expect(updateSettings).not.toHaveBeenCalled()
+  })
+
+  it('saves the save percentage', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    const slider = screen.getByLabelText('Save percentage')
+    await user.clear(slider)
+    await user.type(slider, '75')
+    await user.click(screen.getByRole('button', { name: 'Save settings' }))
+
+    expect(updateSettings).toHaveBeenCalledWith({
+      currency: 'USD',
+      locale: 'en-US',
+      save_percent: 75,
+    })
+  })
+
+  it('rejects a percentage above 100', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    const slider = screen.getByLabelText('Save percentage')
+    await user.clear(slider)
+    await user.type(slider, '150')
+    await user.click(screen.getByRole('button', { name: 'Save settings' }))
+
+    expect(await screen.findByText('Enter 0 to 100')).toBeInTheDocument()
+    expect(updateSettings).not.toHaveBeenCalled()
+  })
+})

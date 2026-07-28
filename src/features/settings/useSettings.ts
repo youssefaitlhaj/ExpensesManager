@@ -1,0 +1,41 @@
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { supabase } from '@/lib/supabase'
+import { getHouseholdId } from '@/lib/useHouseholdId'
+import type { HouseholdSettings } from '@/lib/types'
+
+export const settingsKey = ['settings'] as const
+
+export function useSettings() {
+  return useQuery({
+    queryKey: settingsKey,
+    queryFn: async (): Promise<HouseholdSettings> => {
+      const { data, error } = await supabase.from('household_settings').select('*').single()
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+export function useUpdateSettings() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: {
+      currency: string
+      locale: string
+      save_percent: number
+    }) => {
+      const householdId = await getHouseholdId(client)
+
+      const { error } = await supabase
+        .from('household_settings')
+        .update({ ...input, updated_at: new Date().toISOString() })
+        .eq('household_id', householdId)
+      if (error) throw error
+    },
+    onSuccess: () => {
+      client.invalidateQueries({ queryKey: settingsKey })
+      client.invalidateQueries({ queryKey: ['dashboard'] })
+      client.invalidateQueries({ queryKey: ['savings-balance'] })
+    },
+  })
+}

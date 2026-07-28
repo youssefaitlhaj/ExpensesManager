@@ -13,7 +13,7 @@ const NAV = [
 ]
 
 // The month switcher is only meaningful on month-scoped pages.
-const MONTH_SCOPED = ['/', '/expenses', '/budgets']
+const MONTH_SCOPED = ['/', '/expenses', '/budgets', '/settings']
 
 export function AppShell({ children }: { children: ReactNode }) {
   const online = useOnlineStatus()

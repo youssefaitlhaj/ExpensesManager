@@ -3,6 +3,7 @@ import { LoginPage } from '@/features/auth/LoginPage'
 import { RequireAuth } from '@/features/auth/RequireAuth'
 import { AppShell } from '@/components/AppShell'
 import { CategoriesPage } from '@/features/categories/CategoriesPage'
+import { SettingsPage } from '@/features/settings/SettingsPage'
 
 // Replaced task by task as each page lands.
 function Stub({ name }: { name: string }) {
@@ -27,7 +28,7 @@ export default function App() {
         <Route path="/budgets" element={<Stub name="Budgets" />} />
         <Route path="/recurring" element={<Stub name="Recurring" />} />
         <Route path="/categories" element={<CategoriesPage />} />
-        <Route path="/settings" element={<Stub name="Settings" />} />
+        <Route path="/settings" element={<SettingsPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
