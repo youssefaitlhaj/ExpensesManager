@@ -1,0 +1,145 @@
+import { useEffect, useState } from 'react'
+import { Button } from '@/components/Button'
+import { Money } from '@/components/Money'
+import { parseAmount, sumCents } from '@/lib/money'
+import { addMonths, monthLabel } from '@/lib/dates'
+import { mapDbError } from '@/lib/dbError'
+import { useMonthParam } from '@/hooks/useMonthParam'
+import { useCategories } from '@/features/categories/useCategories'
+import { useSettings } from '@/features/settings/useSettings'
+import { useBudgets, useSetBudget, useCopyBudgets } from './useBudgets'
+
+export function BudgetsPage() {
+  const { month } = useMonthParam()
+  const { data: categories } = useCategories()
+  const { data: settings } = useSettings()
+  const { data: budgets, isLoading } = useBudgets(month)
+  const setBudget = useSetBudget()
+  const copyBudgets = useCopyBudgets()
+
+  const [drafts, setDrafts] = useState<Record<string, string>>({})
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [notice, setNotice] = useState<string | null>(null)
+
+  // Effect deps must be primitives, not the raw arrays: useBudgets/useCategories
+  // can return a fresh array reference on every render (e.g. under test mocks,
+  // or a query that revalidates without changing content), and depending on
+  // those references directly would re-run this effect — and therefore
+  // setDrafts — on every single render, looping forever.
+  const budgetsSignature = budgets
+    ? budgets.map((b) => `${b.category_id}:${b.amount_cents}`).join(',')
+    : ''
+  const categoriesSignature = categories ? categories.map((c) => c.id).join(',') : ''
+
+  useEffect(() => {
+    if (!budgets || !categories) return
+    const next: Record<string, string> = {}
+    for (const category of categories) {
+      const existing = budgets.find((b) => b.category_id === category.id)
+      next[category.id] = existing ? (existing.amount_cents / 100).toFixed(2) : ''
+    }
+    setDrafts(next)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [month, budgetsSignature, categoriesSignature])
+
+  if (isLoading || !settings || !categories) return <p className="text-muted">Loading…</p>
+
+  const previous = addMonths(month, -1)
+
+  // Archiving a category hides it from this list (it comes from useCategories,
+  // which filters to live categories) but does not delete its budget row —
+  // there is no "unarchive" yet, so the row is left in place rather than
+  // destroyed in case that changes. Exclude it here too so the total stays
+  // in sync with what's actually shown/editable below.
+  const liveCategoryIds = new Set(categories.map((c) => c.id))
+  const visibleBudgets = (budgets ?? []).filter((b) => liveCategoryIds.has(b.category_id))
+
+  // Budgets save on blur so a whole month can be filled in without hunting for a button.
+  const commit = async (categoryId: string) => {
+    const raw = drafts[categoryId] ?? ''
+    setErrors((e) => ({ ...e, [categoryId]: '' }))
+
+    let cents = 0
+    if (raw.trim() !== '') {
+      try {
+        cents = parseAmount(raw)
+      } catch (err) {
+        setErrors((e) => ({ ...e, [categoryId]: (err as Error).message }))
+        return
+      }
+    }
+
+    const existing = budgets?.find((b) => b.category_id === categoryId)
+    const unchanged = (existing?.amount_cents ?? 0) === cents
+    if (unchanged) return
+
+    try {
+      await setBudget.mutateAsync({ month, categoryId, amountCents: cents })
+    } catch (err) {
+      setErrors((e) => ({ ...e, [categoryId]: mapDbError(err) }))
+    }
+  }
+
+  const onCopy = async () => {
+    setNotice(null)
+    const copied = await copyBudgets.mutateAsync({ from: previous, to: month })
+    setNotice(copied === 0 ? `No budgets set in ${monthLabel(previous)}.` : `Copied ${copied} budgets.`)
+  }
+
+  return (
+    <section className="flex flex-col gap-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-lg font-semibold">Budgets</h1>
+          <p className="text-sm text-muted">
+            Total budgeted{' '}
+            <span data-testid="budget-total" className="font-medium text-ink">
+              <Money
+                cents={sumCents(visibleBudgets.map((b) => b.amount_cents))}
+                currency={settings.currency}
+                locale={settings.locale}
+              />
+            </span>
+          </p>
+        </div>
+        <Button variant="secondary" onClick={onCopy} disabled={copyBudgets.isPending}>
+          Copy from {monthLabel(previous)}
+        </Button>
+      </div>
+
+      {notice && <p role="status" className="text-sm text-muted">{notice}</p>}
+
+      <ul className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white">
+        {categories.map((category) => (
+          <li key={category.id} className="flex items-center gap-3 px-4 py-3">
+            <span
+              className="h-2.5 w-2.5 shrink-0 rounded-full"
+              style={{ backgroundColor: category.color }}
+              aria-hidden="true"
+            />
+            <label htmlFor={`budget-${category.id}`} className="flex-1 text-sm">
+              {category.name}
+            </label>
+            <div className="flex flex-col items-end">
+              <input
+                id={`budget-${category.id}`}
+                aria-label={`${category.name} budget`}
+                inputMode="decimal"
+                placeholder="—"
+                value={drafts[category.id] ?? ''}
+                onChange={(e) => setDrafts((d) => ({ ...d, [category.id]: e.target.value }))}
+                onBlur={() => commit(category.id)}
+                className="w-28 rounded-lg border border-slate-300 px-3 py-1.5 text-right text-sm tabular-nums"
+              />
+              {errors[category.id] && (
+                <span role="alert" className="text-xs text-bad">{errors[category.id]}</span>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      <p className="text-xs text-muted">Budgets are per month. Leave a category blank for no cap.</p>
+    </section>
+  )
+}

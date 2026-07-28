@@ -4,6 +4,7 @@ import { RequireAuth } from '@/features/auth/RequireAuth'
 import { AppShell } from '@/components/AppShell'
 import { CategoriesPage } from '@/features/categories/CategoriesPage'
 import { ExpensesPage } from '@/features/expenses/ExpensesPage'
+import { BudgetsPage } from '@/features/budgets/BudgetsPage'
 import { RecurringPage } from '@/features/recurring/RecurringPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
 
@@ -27,7 +28,7 @@ export default function App() {
       >
         <Route path="/" element={<Stub name="Dashboard" />} />
         <Route path="/expenses" element={<ExpensesPage />} />
-        <Route path="/budgets" element={<Stub name="Budgets" />} />
+        <Route path="/budgets" element={<BudgetsPage />} />
         <Route path="/recurring" element={<RecurringPage />} />
         <Route path="/categories" element={<CategoriesPage />} />
         <Route path="/settings" element={<SettingsPage />} />
