@@ -1,0 +1,119 @@
+import { useState, type FormEvent } from 'react'
+import { Button } from '@/components/Button'
+import { Input } from '@/components/Input'
+import { parseAmount } from '@/lib/money'
+import { mapDbError } from '@/lib/dbError'
+import { useMonthParam } from '@/hooks/useMonthParam'
+import { useCategories } from '@/features/categories/useCategories'
+import type { RecurringRule } from '@/lib/types'
+import { useCreateRule, useUpdateRule } from './useRecurringRules'
+
+export function RecurringForm({ rule, onDone }: { rule?: RecurringRule; onDone: () => void }) {
+  const { month } = useMonthParam()
+  const { data: categories } = useCategories()
+  const create = useCreateRule()
+  const update = useUpdateRule()
+
+  const [label, setLabel] = useState(rule?.label ?? '')
+  const [amount, setAmount] = useState(rule ? (rule.amount_cents / 100).toFixed(2) : '')
+  const [categoryId, setCategoryId] = useState(rule?.category_id ?? '')
+  const [day, setDay] = useState(String(rule?.day_of_month ?? 1))
+  const [active, setActive] = useState(rule?.is_active ?? true)
+
+  const [errors, setErrors] = useState<Record<string, string>>({})
+
+  const onSubmit = async (e: FormEvent) => {
+    e.preventDefault()
+    const next: Record<string, string> = {}
+
+    if (label.trim() === '') next.label = 'Enter a label'
+
+    let cents = 0
+    try {
+      cents = parseAmount(amount)
+      if (cents <= 0) next.amount = 'Amount must be more than zero'
+    } catch (err) {
+      next.amount = (err as Error).message
+    }
+
+    if (!categoryId) next.category = 'Pick a category'
+
+    const dayNumber = Number(day)
+    if (!Number.isInteger(dayNumber) || dayNumber < 1 || dayNumber > 28) {
+      next.day = 'Pick a day from 1 to 28'
+    }
+
+    setErrors(next)
+    if (Object.keys(next).length > 0) return
+
+    const payload = {
+      label: label.trim(),
+      amount_cents: cents,
+      category_id: categoryId,
+      day_of_month: dayNumber,
+      // A new rule starts in the month you are viewing; editing never moves it.
+      start_month: rule?.start_month ?? month,
+      end_month: rule?.end_month ?? null,
+      is_active: active,
+    }
+
+    try {
+      if (rule) {
+        await update.mutateAsync({ id: rule.id, ...payload })
+      } else {
+        await create.mutateAsync(payload)
+      }
+      onDone()
+    } catch (err) {
+      setErrors({ server: mapDbError(err) })
+    }
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
+      <Input label="Label" autoFocus value={label} error={errors.label} onChange={(e) => setLabel(e.target.value)} />
+      <Input label="Amount" inputMode="decimal" value={amount} error={errors.amount} onChange={(e) => setAmount(e.target.value)} />
+
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="rule-category" className="text-sm font-medium">Category</label>
+        <select
+          id="rule-category"
+          value={categoryId}
+          onChange={(e) => setCategoryId(e.target.value)}
+          className="rounded-lg border border-slate-300 px-3 py-2.5"
+        >
+          <option value="">Select…</option>
+          {categories?.map((c) => (
+            <option key={c.id} value={c.id}>{c.name}</option>
+          ))}
+        </select>
+        {errors.category && <p role="alert" className="text-sm text-bad">{errors.category}</p>}
+      </div>
+
+      <Input
+        label="Day of month"
+        type="number"
+        min={1}
+        max={28}
+        value={day}
+        error={errors.day}
+        onChange={(e) => setDay(e.target.value)}
+      />
+      <p className="-mt-2 text-xs text-muted">Days are capped at 28 so the rule lands in every month.</p>
+
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />
+        Active
+      </label>
+
+      {errors.server && (
+        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-bad">{errors.server}</p>
+      )}
+
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="secondary" onClick={onDone}>Cancel</Button>
+        <Button type="submit" disabled={create.isPending || update.isPending}>Save</Button>
+      </div>
+    </form>
+  )
+}
