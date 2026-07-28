@@ -3,6 +3,7 @@ import { LoginPage } from '@/features/auth/LoginPage'
 import { RequireAuth } from '@/features/auth/RequireAuth'
 import { AppShell } from '@/components/AppShell'
 import { CategoriesPage } from '@/features/categories/CategoriesPage'
+import { ExpensesPage } from '@/features/expenses/ExpensesPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
 
 // Replaced task by task as each page lands.
@@ -24,7 +25,7 @@ export default function App() {
         }
       >
         <Route path="/" element={<Stub name="Dashboard" />} />
-        <Route path="/expenses" element={<Stub name="Expenses" />} />
+        <Route path="/expenses" element={<ExpensesPage />} />
         <Route path="/budgets" element={<Stub name="Budgets" />} />
         <Route path="/recurring" element={<Stub name="Recurring" />} />
         <Route path="/categories" element={<CategoriesPage />} />
