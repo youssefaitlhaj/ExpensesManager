@@ -7333,7 +7333,7 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
-      - run: npx tsc --noEmit
+      - run: npx tsc -b
       - run: npm run test
       - run: npm run build
 ```
