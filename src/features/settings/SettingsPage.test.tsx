@@ -127,4 +127,86 @@ describe('SettingsPage', () => {
     expect(await screen.findByText('Enter 0 to 100')).toBeInTheDocument()
     expect(updateSettings).not.toHaveBeenCalled()
   })
+
+  it('rejects an empty percentage and does not save', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    const slider = screen.getByLabelText('Save percentage')
+    await user.clear(slider)
+    await user.click(screen.getByRole('button', { name: 'Save settings' }))
+
+    expect(await screen.findByText('Enter 0 to 100')).toBeInTheDocument()
+    expect(updateSettings).not.toHaveBeenCalled()
+  })
+
+  it('keeps the preview at the last valid percentage when the field is cleared', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    const slider = screen.getByLabelText('Save percentage')
+    await user.clear(slider)
+
+    expect(screen.getByTestId('fun-percent')).toHaveTextContent('40')
+    expect(screen.getByTestId('save-preview')).toHaveTextContent('$3,000.00')
+    expect(screen.getByTestId('fun-preview')).toHaveTextContent('$2,000.00')
+  })
+
+  it('saves a save percentage of exactly 0', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    const slider = screen.getByLabelText('Save percentage')
+    await user.clear(slider)
+    await user.type(slider, '0')
+    await user.click(screen.getByRole('button', { name: 'Save settings' }))
+
+    expect(updateSettings).toHaveBeenCalledWith({
+      currency: 'USD',
+      locale: 'en-US',
+      save_percent: 0,
+    })
+  })
+
+  it('saves a save percentage of exactly 100', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    const slider = screen.getByLabelText('Save percentage')
+    await user.clear(slider)
+    await user.type(slider, '100')
+    await user.click(screen.getByRole('button', { name: 'Save settings' }))
+
+    expect(updateSettings).toHaveBeenCalledWith({
+      currency: 'USD',
+      locale: 'en-US',
+      save_percent: 100,
+    })
+  })
+
+  it('rejects a non-integer percentage', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    const slider = screen.getByLabelText('Save percentage')
+    await user.clear(slider)
+    await user.type(slider, '60.5')
+    await user.click(screen.getByRole('button', { name: 'Save settings' }))
+
+    expect(await screen.findByText('Use a whole number')).toBeInTheDocument()
+    expect(updateSettings).not.toHaveBeenCalled()
+  })
+
+  it('rejects a whitespace-only percentage', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    const slider = screen.getByLabelText('Save percentage')
+    await user.clear(slider)
+    await user.type(slider, '   ')
+    await user.click(screen.getByRole('button', { name: 'Save settings' }))
+
+    expect(await screen.findByText('Enter 0 to 100')).toBeInTheDocument()
+    expect(updateSettings).not.toHaveBeenCalled()
+  })
 })

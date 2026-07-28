@@ -49,9 +49,17 @@ export function SettingsPage() {
   if (settingsLoading || salaryLoading || !settings) return <p className="text-muted">Loading…</p>
 
   const parsePercent = () => {
-    const pct = Number(saveInput)
+    // Order matters: `Number('')` is 0, not NaN, so the blank-check must come
+    // before the numeric check — otherwise a cleared field silently validates
+    // as a legitimate 0% and would save with no error shown.
+    const raw = saveInput.trim()
+    if (raw === '') throw new Error('Enter 0 to 100')
+    const pct = Number(raw)
     if (!Number.isFinite(pct) || pct < 0 || pct > 100) throw new Error('Enter 0 to 100')
-    return Math.round(pct)
+    // The column is an integer; round silently instead of rejecting would
+    // change what the user typed without telling them, so reject instead.
+    if (!Number.isInteger(pct)) throw new Error('Use a whole number')
+    return pct
   }
 
   // The preview uses the salary alone — settings has no expense figure, and the
