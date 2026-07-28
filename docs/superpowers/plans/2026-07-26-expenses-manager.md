@@ -24,6 +24,26 @@
 - **Any mutation that invalidates `['dashboard']` must also invalidate `['savings-balance']`.**
   Expenses, salary, recurring rules, and settings all feed the running balance.
 - Writes require connectivity. There is no offline write queue.
+
+### Shared helpers — these OVERRIDE any inline version shown in a task below
+
+Task 8 extracted two helpers after review found the inline versions would be copied five
+times. Later task code blocks may still show the old inline shape; **the helpers win**.
+
+- **`getHouseholdId(queryClient)` from `@/lib/useHouseholdId`** — returns the caller's
+  household id, cached for the session (`staleTime: Infinity`), so repeat mutations cost no
+  round trip. There is also a `useHouseholdId()` hook for components. **Never re-query
+  `household_members` inline in a feature hook.** Inside a `mutationFn`, get the client with
+  `useQueryClient()` in the hook body and call `getHouseholdId(queryClient)`.
+- **`mapDbError(err, overrides?)` from `@/lib/dbError`** — maps Postgres `23505`, `23503`,
+  `23514`, and `42501` to user-facing English, with per-code overrides for context-specific
+  wording. **Never hand-roll error-code mapping in a form.** Example:
+  `setServerError(mapDbError(err, { '23505': 'A category with that name already exists' }))`
+- **Never send `created_by` or `created_at` in any insert or update.** A database trigger
+  force-sets both and silently overwrites client values. Any task code below that passes
+  `created_by` is stale — drop that field.
+- `AuthProvider` clears the whole query cache on sign-out and on a changed user id, so
+  cached data never crosses users in one tab.
 - TDD: every task writes a failing test first, watches it fail, then implements.
 - Commit at the end of every task.
 
@@ -3104,19 +3124,14 @@ function useInvalidate() {
   }
 }
 
-async function householdId(): Promise<string> {
-  const { data, error } = await supabase.from('household_members').select('household_id').limit(1).single()
-  if (error) throw error
-  return data.household_id
-}
-
 export function useCreateCategory() {
+  const client = useQueryClient()
   const invalidate = useInvalidate()
   return useMutation({
     mutationFn: async (input: { name: string; color: string }) => {
       const { error } = await supabase
         .from('categories')
-        .insert({ ...input, household_id: await householdId() })
+        .insert({ ...input, household_id: await getHouseholdId(client) })
       if (error) throw error
     },
     onSuccess: invalidate,
@@ -3561,16 +3576,12 @@ export function useUpdateSettings() {
       locale: string
       save_percent: number
     }) => {
-      const { data: settings, error: readError } = await supabase
-        .from('household_settings')
-        .select('household_id')
-        .single()
-      if (readError) throw readError
+      const householdId = await getHouseholdId(client)
 
       const { error } = await supabase
         .from('household_settings')
         .update({ ...input, updated_at: new Date().toISOString() })
-        .eq('household_id', settings.household_id)
+        .eq('household_id', householdId)
       if (error) throw error
     },
     onSuccess: () => {
@@ -3610,16 +3621,11 @@ export function useSetSalary() {
   const client = useQueryClient()
   return useMutation({
     mutationFn: async ({ month, amountCents }: { month: MonthKey; amountCents: number }) => {
-      const { data: member, error: memberError } = await supabase
-        .from('household_members')
-        .select('household_id')
-        .limit(1)
-        .single()
-      if (memberError) throw memberError
+      const householdId = await getHouseholdId(client)
 
       const { error } = await supabase.from('monthly_salaries').upsert(
         {
-          household_id: member.household_id,
+          household_id: householdId,
           month,
           amount_cents: amountCents,
           updated_at: new Date().toISOString(),
@@ -4041,22 +4047,16 @@ export type ExpenseInput = {
 }
 
 export function useCreateExpense() {
+  const client = useQueryClient()
   const invalidate = useInvalidateExpenses()
   return useMutation({
     mutationFn: async (input: ExpenseInput) => {
-      const { data: member, error: memberError } = await supabase
-        .from('household_members')
-        .select('household_id')
-        .limit(1)
-        .single()
-      if (memberError) throw memberError
+      const householdId = await getHouseholdId(client)
 
-      const { data: auth } = await supabase.auth.getUser()
-
+      // No created_by — a database trigger force-sets it and overwrites any client value.
       const { error } = await supabase.from('expenses').insert({
         ...input,
-        household_id: member.household_id,
-        created_by: auth.user?.id ?? null,
+        household_id: householdId,
       })
       if (error) throw error
     },
@@ -4738,19 +4738,15 @@ function useInvalidateRules() {
 }
 
 export function useCreateRule() {
+  const client = useQueryClient()
   const invalidate = useInvalidateRules()
   return useMutation({
     mutationFn: async (input: RuleInput) => {
-      const { data: member, error: memberError } = await supabase
-        .from('household_members')
-        .select('household_id')
-        .limit(1)
-        .single()
-      if (memberError) throw memberError
+      const householdId = await getHouseholdId(client)
 
       const { error } = await supabase
         .from('recurring_rules')
-        .insert({ ...input, household_id: member.household_id })
+        .insert({ ...input, household_id: householdId })
       if (error) throw error
     },
     onSuccess: invalidate,
@@ -5209,16 +5205,6 @@ export function useBudgets(month: MonthKey) {
   })
 }
 
-async function householdId(): Promise<string> {
-  const { data, error } = await supabase
-    .from('household_members')
-    .select('household_id')
-    .limit(1)
-    .single()
-  if (error) throw error
-  return data.household_id
-}
-
 function useInvalidateBudgets() {
   const client = useQueryClient()
   return () => {
@@ -5228,6 +5214,7 @@ function useInvalidateBudgets() {
 }
 
 export function useSetBudget() {
+  const client = useQueryClient()
   const invalidate = useInvalidateBudgets()
   return useMutation({
     mutationFn: async ({
@@ -5252,7 +5239,7 @@ export function useSetBudget() {
 
       const { error } = await supabase.from('budgets').upsert(
         {
-          household_id: await householdId(),
+          household_id: await getHouseholdId(client),
           category_id: categoryId,
           month,
           amount_cents: amountCents,
@@ -5267,6 +5254,7 @@ export function useSetBudget() {
 }
 
 export function useCopyBudgets() {
+  const client = useQueryClient()
   const invalidate = useInvalidateBudgets()
   return useMutation({
     mutationFn: async ({ from, to }: { from: MonthKey; to: MonthKey }): Promise<number> => {
@@ -5277,7 +5265,7 @@ export function useCopyBudgets() {
       if (readError) throw readError
       if (!source || source.length === 0) return 0
 
-      const hid = await householdId()
+      const hid = await getHouseholdId(client)
       const { error } = await supabase.from('budgets').upsert(
         source.map((row) => ({
           household_id: hid,
@@ -5634,22 +5622,16 @@ function useInvalidateSavings() {
 }
 
 export function useCreateSavingsEntry() {
+  const client = useQueryClient()
   const invalidate = useInvalidateSavings()
   return useMutation({
     mutationFn: async (input: SavingsEntryInput) => {
-      const { data: member, error: memberError } = await supabase
-        .from('household_members')
-        .select('household_id')
-        .limit(1)
-        .single()
-      if (memberError) throw memberError
+      const householdId = await getHouseholdId(client)
 
-      const { data: auth } = await supabase.auth.getUser()
-
+      // No created_by — a database trigger force-sets it and overwrites any client value.
       const { error } = await supabase.from('savings_entries').insert({
         ...input,
-        household_id: member.household_id,
-        created_by: auth.user?.id ?? null,
+        household_id: householdId,
       })
       if (error) throw error
     },
