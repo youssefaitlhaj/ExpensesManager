@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Button } from '@/components/Button'
 import { Input } from '@/components/Input'
 import { parseAmount, formatMoney } from '@/lib/money'
@@ -175,6 +176,12 @@ export function SettingsPage() {
             Save settings
           </Button>
         </div>
+      </div>
+
+      <div className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-4">
+        <h2 className="text-sm font-semibold">Manage</h2>
+        <Link to="/categories" className="text-sm text-accent">Categories</Link>
+        <Link to="/recurring" className="text-sm text-accent">Recurring expenses</Link>
       </div>
 
       <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4">

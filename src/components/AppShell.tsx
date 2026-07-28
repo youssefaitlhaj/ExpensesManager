@@ -7,13 +7,14 @@ const NAV = [
   { to: '/', label: 'Dashboard' },
   { to: '/expenses', label: 'Expenses' },
   { to: '/budgets', label: 'Budgets' },
+  { to: '/savings', label: 'Savings' },
   { to: '/recurring', label: 'Recurring' },
   { to: '/categories', label: 'Categories' },
   { to: '/settings', label: 'Settings' },
 ]
 
 // The month switcher is only meaningful on month-scoped pages.
-const MONTH_SCOPED = ['/', '/expenses', '/budgets', '/settings']
+const MONTH_SCOPED = ['/', '/expenses', '/budgets', '/savings', '/settings']
 
 export function AppShell({ children }: { children: ReactNode }) {
   const online = useOnlineStatus()
@@ -58,7 +59,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
 
       <nav className="fixed inset-x-0 bottom-0 z-10 flex border-t border-slate-200 bg-white md:hidden">
-        {NAV.slice(0, 5).map((item) => (
+        {/* Seven nav entries can't all fit the mobile tab bar (5 max), so this
+            keeps Settings reachable on mobile — dropping it was a known gap
+            from an earlier task — at the cost of Categories/Recurring, which
+            are linked from the Settings page's Manage card instead. */}
+        {[...NAV.slice(0, 4), NAV[6]].map((item) => (
           <NavLink
             key={item.to}
             to={item.to}

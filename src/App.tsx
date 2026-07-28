@@ -7,6 +7,7 @@ import { ExpensesPage } from '@/features/expenses/ExpensesPage'
 import { BudgetsPage } from '@/features/budgets/BudgetsPage'
 import { RecurringPage } from '@/features/recurring/RecurringPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
+import { SavingsPage } from '@/features/savings/SavingsPage'
 
 // Replaced task by task as each page lands.
 function Stub({ name }: { name: string }) {
@@ -29,6 +30,7 @@ export default function App() {
         <Route path="/" element={<Stub name="Dashboard" />} />
         <Route path="/expenses" element={<ExpensesPage />} />
         <Route path="/budgets" element={<BudgetsPage />} />
+        <Route path="/savings" element={<SavingsPage />} />
         <Route path="/recurring" element={<RecurringPage />} />
         <Route path="/categories" element={<CategoriesPage />} />
         <Route path="/settings" element={<SettingsPage />} />
