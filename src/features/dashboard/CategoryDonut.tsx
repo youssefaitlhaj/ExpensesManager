@@ -35,9 +35,9 @@ export function CategoryDonut({ data }: { data: DashboardPayload }) {
               ))}
             </Pie>
             <Tooltip
-              formatter={(value: number, name: string) => [
-                formatMoney(value, data.currency, data.locale),
-                name,
+              formatter={(value, name) => [
+                formatMoney(Number(value ?? 0), data.currency, data.locale),
+                String(name ?? ''),
               ]}
             />
           </PieChart>
