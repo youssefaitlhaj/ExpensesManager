@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { getHouseholdId } from '@/lib/useHouseholdId'
 import type { Category } from '@/lib/types'
 
 export const categoriesKey = ['categories'] as const
@@ -28,19 +29,14 @@ function useInvalidate() {
   }
 }
 
-async function householdId(): Promise<string> {
-  const { data, error } = await supabase.from('household_members').select('household_id').limit(1).single()
-  if (error) throw error
-  return data.household_id
-}
-
 export function useCreateCategory() {
+  const client = useQueryClient()
   const invalidate = useInvalidate()
   return useMutation({
     mutationFn: async (input: { name: string; color: string }) => {
       const { error } = await supabase
         .from('categories')
-        .insert({ ...input, household_id: await householdId() })
+        .insert({ ...input, household_id: await getHouseholdId(client) })
       if (error) throw error
     },
     onSuccess: invalidate,

@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Button } from '@/components/Button'
 import { Input } from '@/components/Input'
+import { mapDbError } from '@/lib/dbError'
 import type { Category } from '@/lib/types'
 import { useCreateCategory, useUpdateCategory } from './useCategories'
 
@@ -41,11 +42,8 @@ export function CategoryForm({ category, onDone }: { category?: Category; onDone
       }
       onDone()
     } catch (err) {
-      const code = (err as { code?: string }).code
       setServerError(
-        code === '23505'
-          ? 'A category with that name already exists'
-          : (err as Error).message || 'Could not save the category',
+        mapDbError(err, { '23505': 'A category with that name already exists' }),
       )
     }
   }
