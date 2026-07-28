@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
+import { useOnlineStatus } from '@/hooks/useOnlineStatus'
 
 type Props = {
   open: boolean
@@ -8,6 +9,8 @@ type Props = {
 }
 
 export function Sheet({ open, title, onClose, children }: Props) {
+  const online = useOnlineStatus()
+
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
@@ -34,6 +37,11 @@ export function Sheet({ open, title, onClose, children }: Props) {
             ✕
           </button>
         </div>
+        {!online && (
+          <p role="status" className="mb-3 rounded-lg bg-warn/15 px-3 py-2 text-sm text-warn">
+            You are offline. Saving will fail until the connection returns.
+          </p>
+        )}
         {children}
       </div>
     </div>

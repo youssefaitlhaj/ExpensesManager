@@ -2,6 +2,7 @@ import { Routes, Route, Navigate, Outlet } from 'react-router-dom'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RequireAuth } from '@/features/auth/RequireAuth'
 import { AppShell } from '@/components/AppShell'
+import { UpdatePrompt } from '@/components/UpdatePrompt'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
 import { CategoriesPage } from '@/features/categories/CategoriesPage'
 import { ExpensesPage } from '@/features/expenses/ExpensesPage'
@@ -19,6 +20,7 @@ export default function App() {
           <RequireAuth>
             <AppShell>
               <Outlet />
+              <UpdatePrompt />
             </AppShell>
           </RequireAuth>
         }
