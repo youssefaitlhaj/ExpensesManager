@@ -1,10 +1,12 @@
 import { useState } from 'react'
+import { Navigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { supabase } from '@/lib/supabase'
 import { Button } from '@/components/Button'
 import { Input } from '@/components/Input'
+import { useAuth } from './AuthProvider'
 
 const schema = z.object({
   email: z.email('Enter a valid email'),
@@ -14,6 +16,7 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>
 
 export function LoginPage() {
+  const { session } = useAuth()
   const [mode, setMode] = useState<'signin' | 'signup'>('signin')
   const [serverError, setServerError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -23,6 +26,11 @@ export function LoginPage() {
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({ resolver: zodResolver(schema) })
+
+  // RequireAuth only guards the protected routes; nothing otherwise sends an
+  // already-authenticated user away from /login, including right after a
+  // successful sign-in updates the session here.
+  if (session) return <Navigate to="/" replace />
 
   const onSubmit = async ({ email, password }: FormValues) => {
     setServerError(null)
