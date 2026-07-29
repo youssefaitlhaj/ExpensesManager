@@ -76,7 +76,7 @@ export function SettingsPage() {
   const onSaveSalary = async () => {
     setSalaryError(null)
     try {
-      const amountCents = parseAmount(salaryInput)
+      const amountCents = parseAmount(salaryInput, currency)
       await setSalary.mutateAsync({ month, amountCents })
     } catch (err) {
       setSalaryError(err instanceof Error && err.message === 'Enter a valid amount'

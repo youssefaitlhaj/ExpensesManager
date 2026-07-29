@@ -22,6 +22,13 @@ vi.mock('@/features/categories/useCategories', () => ({
   }),
 }))
 
+vi.mock('@/features/settings/useSettings', () => ({
+  useSettings: () => ({
+    data: { household_id: 'h', currency: 'USD', locale: 'en-US', save_percent: 60 },
+    isLoading: false,
+  }),
+}))
+
 function renderForm(props: Parameters<typeof ExpenseForm>[0]) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(

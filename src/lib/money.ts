@@ -3,7 +3,7 @@
  * place that converts to and from the major-unit strings users type and read.
  */
 
-export function parseAmount(input: string): number {
+export function parseAmount(input: string, currency = 'USD'): number {
   const trimmed = input.trim()
   if (trimmed === '') throw new Error('Enter an amount')
 
@@ -14,20 +14,27 @@ export function parseAmount(input: string): number {
   if (!Number.isFinite(value)) throw new Error('Enter a valid amount')
   if (value < 0) throw new Error('Amount must be positive')
 
+  // Get the currency's minor-unit digit count the same way formatMoney does.
+  // This handles currencies like JPY (0 decimals) and BHD (3 decimals).
+  const digits =
+    new Intl.NumberFormat('en-US', { style: 'currency', currency }).resolvedOptions()
+      .maximumFractionDigits ?? 2
+  const multiplier = 10 ** digits
+
   // Parse entirely in integer space to avoid float precision issues.
-  // Split on decimal point, pad/truncate fraction to 2 digits (minor-unit digits),
+  // Split on decimal point, pad/truncate fraction to `digits` digits (minor-unit digits),
   // and decide rounding from the first dropped digit.
   const [intPart = '0', fracPart = ''] = normalized.split('.')
 
-  // Pad the fractional part to at least 3 digits (so we can check for rounding)
-  const paddedFrac = (fracPart + '000').slice(0, 3)
+  // Pad the fractional part to at least `digits + 1` digits (so we can check for rounding)
+  const paddedFrac = (fracPart + '0'.repeat(digits + 1)).slice(0, digits + 1)
 
-  // Extract the two digits we keep and the first digit we drop (for rounding)
-  const keptDigits = paddedFrac.slice(0, 2)
-  const roundingDigit = parseInt(paddedFrac[2], 10)
+  // Extract the digits we keep and the first digit we drop (for rounding)
+  const keptDigits = paddedFrac.slice(0, digits)
+  const roundingDigit = parseInt(paddedFrac[digits], 10)
 
   // Compute the minor-unit value
-  let cents = parseInt(intPart || '0', 10) * 100 + parseInt(keptDigits, 10)
+  let cents = parseInt(intPart || '0', 10) * multiplier + (digits > 0 ? parseInt(keptDigits, 10) : 0)
 
   // Round up if the first dropped digit is 5 or more
   if (roundingDigit >= 5) {

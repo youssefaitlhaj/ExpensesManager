@@ -62,7 +62,7 @@ export function BudgetsPage() {
     let cents = 0
     if (raw.trim() !== '') {
       try {
-        cents = parseAmount(raw)
+        cents = parseAmount(raw, settings.currency)
       } catch (err) {
         setErrors((e) => ({ ...e, [categoryId]: (err as Error).message }))
         return

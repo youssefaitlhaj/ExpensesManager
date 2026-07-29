@@ -4,6 +4,7 @@ import { Input } from '@/components/Input'
 import { parseAmount } from '@/lib/money'
 import { mapDbError } from '@/lib/dbError'
 import type { SavingsEntry } from '@/lib/types'
+import { useSettings } from '@/features/settings/useSettings'
 import { useCreateSavingsEntry, useUpdateSavingsEntry } from './useSavingsEntries'
 
 type Props = {
@@ -15,6 +16,7 @@ type Props = {
 type Direction = 'deposit' | 'withdrawal'
 
 export function SavingsEntryForm({ entry, defaultDate, onDone }: Props) {
+  const { data: settings } = useSettings()
   const create = useCreateSavingsEntry()
   const update = useUpdateSavingsEntry()
 
@@ -38,7 +40,7 @@ export function SavingsEntryForm({ entry, defaultDate, onDone }: Props) {
 
     let cents: number
     try {
-      cents = parseAmount(amount)
+      cents = parseAmount(amount, settings?.currency ?? 'USD')
     } catch (err) {
       setAmountError((err as Error).message)
       return

@@ -5,12 +5,14 @@ import { parseAmount } from '@/lib/money'
 import { mapDbError } from '@/lib/dbError'
 import { useMonthParam } from '@/hooks/useMonthParam'
 import { useCategories } from '@/features/categories/useCategories'
+import { useSettings } from '@/features/settings/useSettings'
 import type { RecurringRule } from '@/lib/types'
 import { useCreateRule, useUpdateRule } from './useRecurringRules'
 
 export function RecurringForm({ rule, onDone }: { rule?: RecurringRule; onDone: () => void }) {
   const { month } = useMonthParam()
   const { data: categories } = useCategories()
+  const { data: settings } = useSettings()
   const create = useCreateRule()
   const update = useUpdateRule()
 
@@ -30,7 +32,7 @@ export function RecurringForm({ rule, onDone }: { rule?: RecurringRule; onDone: 
 
     let cents = 0
     try {
-      cents = parseAmount(amount)
+      cents = parseAmount(amount, settings?.currency ?? 'USD')
       if (cents <= 0) next.amount = 'Amount must be more than zero'
     } catch (err) {
       next.amount = (err as Error).message

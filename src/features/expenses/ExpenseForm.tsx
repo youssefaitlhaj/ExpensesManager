@@ -5,6 +5,7 @@ import { parseAmount } from '@/lib/money'
 import { mapDbError } from '@/lib/dbError'
 import type { ExpenseWithCategory } from '@/lib/types'
 import { useCategories } from '@/features/categories/useCategories'
+import { useSettings } from '@/features/settings/useSettings'
 import { useCreateExpense, useUpdateExpense } from './useExpenses'
 
 type Props = {
@@ -15,6 +16,7 @@ type Props = {
 
 export function ExpenseForm({ expense, defaultDate, onDone }: Props) {
   const { data: categories } = useCategories()
+  const { data: settings } = useSettings()
   const create = useCreateExpense()
   const update = useUpdateExpense()
 
@@ -35,7 +37,7 @@ export function ExpenseForm({ expense, defaultDate, onDone }: Props) {
 
     let cents: number
     try {
-      cents = parseAmount(amount)
+      cents = parseAmount(amount, settings?.currency ?? 'USD')
     } catch (err) {
       setAmountError((err as Error).message)
       return

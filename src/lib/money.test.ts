@@ -62,6 +62,22 @@ describe('parseAmount', () => {
   it('rejects negative amounts', () => {
     expect(() => parseAmount('-5')).toThrow('Amount must be positive')
   })
+
+  it('parses JPY (0 decimal places) without multiplying by 100', () => {
+    expect(parseAmount('500', 'JPY')).toBe(500)
+  })
+
+  it('parses BHD (3 decimal places)', () => {
+    expect(parseAmount('1.5', 'BHD')).toBe(1500)
+  })
+
+  it('defaults to USD (2 decimal places) when no currency is given', () => {
+    expect(parseAmount('42.50')).toBe(4250)
+  })
+
+  it('round-trips a JPY amount through formatMoney without a 100x error', () => {
+    expect(formatMoney(parseAmount('500', 'JPY'), 'JPY')).toBe('¥500')
+  })
 })
 
 describe('formatMoney', () => {
