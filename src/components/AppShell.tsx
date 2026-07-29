@@ -45,7 +45,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <div className="flex-1">
         {!online && (
-          <p role="status" className="bg-warn/15 px-4 py-2 text-center text-sm text-warn">
+          <p role="status" className="bg-warn/15 px-4 py-2 text-center text-sm text-warn-text">
             You are offline. Showing the last loaded data — changes are disabled.
           </p>
         )}

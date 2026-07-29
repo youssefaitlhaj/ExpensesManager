@@ -38,7 +38,7 @@ export function Sheet({ open, title, onClose, children }: Props) {
           </button>
         </div>
         {!online && (
-          <p role="status" className="mb-3 rounded-lg bg-warn/15 px-3 py-2 text-sm text-warn">
+          <p role="status" className="mb-3 rounded-lg bg-warn/15 px-3 py-2 text-sm text-warn-text">
             You are offline. Saving will fail until the connection returns.
           </p>
         )}
