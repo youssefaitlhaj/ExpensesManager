@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Button } from '@/components/Button'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Sheet } from '@/components/Sheet'
 import { EmptyState } from '@/components/EmptyState'
 import { Money } from '@/components/Money'
@@ -15,6 +16,7 @@ export function RecurringPage() {
   const { data: categories } = useCategories()
   const remove = useDeleteRule()
   const [editing, setEditing] = useState<RecurringRule | 'new' | null>(null)
+  const [pendingDelete, setPendingDelete] = useState<RecurringRule | null>(null)
 
   if (isLoading || !settings) return <p className="text-muted">Loading…</p>
 
@@ -55,7 +57,7 @@ export function RecurringPage() {
               <button type="button" onClick={() => setEditing(rule)} className="text-xs text-accent">Edit</button>
               <button
                 type="button"
-                onClick={() => remove.mutate(rule.id)}
+                onClick={() => setPendingDelete(rule)}
                 className="text-xs text-muted hover:text-bad"
               >
                 Delete
@@ -77,6 +79,25 @@ export function RecurringPage() {
       >
         <RecurringForm rule={editing && editing !== 'new' ? editing : undefined} onDone={() => setEditing(null)} />
       </Sheet>
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title="Delete this recurring rule?"
+        description={
+          pendingDelete && (
+            <>
+              {pendingDelete.label} —{' '}
+              <Money cents={pendingDelete.amount_cents} currency={settings.currency} locale={settings.locale} />.
+              Expenses it already generated are not affected.
+            </>
+          )
+        }
+        onConfirm={() => {
+          if (pendingDelete) remove.mutate(pendingDelete.id)
+          setPendingDelete(null)
+        }}
+        onCancel={() => setPendingDelete(null)}
+      />
     </section>
   )
 }

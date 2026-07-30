@@ -58,12 +58,13 @@ describe('ExpenseList', () => {
     expect(onEdit).toHaveBeenCalledWith(expenses[0])
   })
 
-  it('calls onDelete with the expense id', async () => {
+  it('calls onDelete with the expense id after confirming', async () => {
     const onDelete = vi.fn()
     const user = userEvent.setup()
     render(<ExpenseList expenses={expenses} {...props} onDelete={onDelete} />)
 
     await user.click(screen.getAllByRole('button', { name: /Delete/ })[0])
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
     expect(onDelete).toHaveBeenCalledWith('e1')
   })
 })

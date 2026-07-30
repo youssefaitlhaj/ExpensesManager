@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Button } from '@/components/Button'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Sheet } from '@/components/Sheet'
 import { EmptyState } from '@/components/EmptyState'
 import { Money } from '@/components/Money'
@@ -19,6 +20,7 @@ export function SavingsPage() {
   const remove = useDeleteSavingsEntry()
 
   const [editing, setEditing] = useState<SavingsEntry | 'new' | null>(null)
+  const [pendingDelete, setPendingDelete] = useState<SavingsEntry | null>(null)
 
   if (balanceLoading || entriesLoading || !settings || !balance) {
     return <p className="text-muted">Loading…</p>
@@ -107,7 +109,7 @@ export function SavingsPage() {
               <button
                 type="button"
                 aria-label={`Delete ${entry.note ?? 'entry'}`}
-                onClick={() => remove.mutate(entry.id)}
+                onClick={() => setPendingDelete(entry)}
                 className="text-xs text-muted hover:text-bad"
               >
                 Delete
@@ -128,6 +130,24 @@ export function SavingsPage() {
           onDone={() => setEditing(null)}
         />
       </Sheet>
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title="Delete this savings entry?"
+        description={
+          pendingDelete && (
+            <>
+              {pendingDelete.note ?? 'Manual entry'} —{' '}
+              <Money cents={pendingDelete.amount_cents} currency={currency} locale={locale} />
+            </>
+          )
+        }
+        onConfirm={() => {
+          if (pendingDelete) remove.mutate(pendingDelete.id)
+          setPendingDelete(null)
+        }}
+        onCancel={() => setPendingDelete(null)}
+      />
     </section>
   )
 }

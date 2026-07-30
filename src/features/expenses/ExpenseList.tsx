@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Money } from '@/components/Money'
 import { sumCents } from '@/lib/money'
 import type { ExpenseWithCategory } from '@/lib/types'
@@ -21,7 +23,10 @@ function groupByDay(expenses: ExpenseWithCategory[]) {
 }
 
 export function ExpenseList({ expenses, currency, locale, onEdit, onDelete }: Props) {
+  const [pendingDelete, setPendingDelete] = useState<ExpenseWithCategory | null>(null)
+
   return (
+    <>
     <div className="flex flex-col gap-4">
       {groupByDay(expenses).map(([day, items]) => (
         <section key={day} role="group" aria-label={day} className="rounded-xl border border-slate-200 bg-white">
@@ -69,7 +74,7 @@ export function ExpenseList({ expenses, currency, locale, onEdit, onDelete }: Pr
                 <button
                   type="button"
                   aria-label={`Delete ${expense.category?.name ?? 'expense'}`}
-                  onClick={() => onDelete(expense.id)}
+                  onClick={() => setPendingDelete(expense)}
                   className="text-xs text-muted hover:text-bad"
                 >
                   Delete
@@ -80,5 +85,23 @@ export function ExpenseList({ expenses, currency, locale, onEdit, onDelete }: Pr
         </section>
       ))}
     </div>
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title="Delete this expense?"
+        description={
+          pendingDelete && (
+            <>
+              {pendingDelete.category?.name ?? 'Uncategorized'} —{' '}
+              <Money cents={pendingDelete.amount_cents} currency={currency} locale={locale} />
+            </>
+          )
+        }
+        onConfirm={() => {
+          if (pendingDelete) onDelete(pendingDelete.id)
+          setPendingDelete(null)
+        }}
+        onCancel={() => setPendingDelete(null)}
+      />
+    </>
   )
 }
