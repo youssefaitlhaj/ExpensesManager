@@ -25,11 +25,15 @@ no way to back up or move data in or out of the app.
 **Scope**: `ExpenseList` (expense rows), `RecurringPage` (rule rows), `SavingsPage` (entry rows).
 Categories use archive, not delete, and budgets clear via a blank field — neither is in scope.
 
-Each delete button gets a `window.confirm()` guard naming the specific item ("Delete this
-expense? — Groceries, $42.50" / "Delete the recurring rule 'Rent'?" / "Delete this savings entry?
-— Bonus, +$1,000.00") before the existing mutation fires. No new component: this is a one-line
-guard added at each of the three call sites, consistent with how the app already favors small,
-targeted fixes over shared abstractions where the logic itself is trivial.
+A new `ConfirmDialog` component, styled like the app's existing `Sheet` (same overlay, rounded
+card, `Button` primitives) rather than the browser's native `confirm()`, is shared across all
+three call sites: `<ConfirmDialog open title description onConfirm onCancel />`, with a "Cancel"
+(secondary) and a "Delete" (danger) button. Each of the three pages holds the id of the row pending
+deletion in state; clicking "Delete" on a row opens the dialog naming that specific item ("Delete
+this expense? — Groceries, $42.50" / "Delete the recurring rule 'Rent'?" / "Delete this savings
+entry? — Bonus, +$1,000.00"); confirming fires the existing mutation and closes the dialog;
+cancelling (or the overlay click / Escape, matching `Sheet`'s existing behavior) closes it with no
+mutation.
 
 ## 2. Month persists across navigation
 
@@ -111,26 +115,17 @@ than silent.
 ## Error handling
 
 - A malformed or non-JSON file is rejected client-side (parse failure) before any network call.
-- The confirm dialogs use the browser's native `confirm()` — no new modal component, consistent
-  with treating this as a guard rather than a feature.
+- `ConfirmDialog` cancelling (button, overlay click, or Escape) leaves the mutation entirely
+  un-fired — the same guarantee a native `confirm()` would give, just styled to match the app.
 - Import failures (a rolled-back transaction) surface the database's error message inline via the
   existing `mapDbError` helper, exactly like every other mutation in the app.
 
 ## Testing
 
-- Vitest/RTL: each of the three delete guards (confirm called, mutation fires only when confirmed
-  and true is returned, mutation does NOT fire when the confirm is dismissed).
-- Vitest/RTL: nav links carry `?month=` for month-scoped routes, and omit it for `/categories`.
-- Vitest/RTL: `CategoryForm` — clicking a swatch sets the color; using the native picker sets the
-  color; the last one touched wins.
-- Domain test for `effective_salary`-equivalent logic (a small pure helper mirroring the RPC's
-  fallback rule, the same "implemented in SQL and TypeScript, pinned by a parity test" pattern
-  already used for the save/fun split), plus a pgTAP test proving the RPC itself falls back
-  correctly and that an explicit future entry becomes the new baseline for months after it.
-- pgTAP for `import_household_data`: a full round-trip (export then import into a fresh household)
-  reproduces the same categories/rules/budgets/salaries with no duplicates; importing twice does
-  not duplicate anything except expenses (documented); a deliberately malformed payload rolls back
-  cleanly with no partial rows left behind.
+No new automated tests for this work — verification is manual, by the person using the app.
+The existing suite (Vitest + pgTAP) must still pass unchanged after these changes; nothing here
+should require modifying an existing test, since none of the five items change the behavior any
+current test asserts on.
 
 ## Out of scope
 
