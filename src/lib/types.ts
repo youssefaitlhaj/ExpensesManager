@@ -12,6 +12,7 @@ export type HouseholdSettings = {
   currency: string
   locale: string
   save_percent: number
+  salary_recurring: boolean
 }
 
 export type MonthlySalary = {

@@ -10,7 +10,7 @@ const setSalary = vi.fn()
 
 vi.mock('./useSettings', () => ({
   useSettings: () => ({
-    data: { household_id: 'h-1', currency: 'USD', locale: 'en-US', save_percent: 60 },
+    data: { household_id: 'h-1', currency: 'USD', locale: 'en-US', save_percent: 60, salary_recurring: false },
     isLoading: false,
     error: null,
   }),
@@ -18,7 +18,11 @@ vi.mock('./useSettings', () => ({
 }))
 
 vi.mock('./useSalary', () => ({
-  useSalary: () => ({ data: 500000, isLoading: false, error: null }),
+  useSalary: () => ({
+    data: { amountCents: 500000, isInherited: false, sourceMonth: null },
+    isLoading: false,
+    error: null,
+  }),
   useSetSalary: () => ({ mutateAsync: setSalary, isPending: false }),
 }))
 
@@ -112,6 +116,7 @@ describe('SettingsPage', () => {
       currency: 'USD',
       locale: 'en-US',
       save_percent: 75,
+      salary_recurring: false,
     })
   })
 
@@ -165,6 +170,7 @@ describe('SettingsPage', () => {
       currency: 'USD',
       locale: 'en-US',
       save_percent: 0,
+      salary_recurring: false,
     })
   })
 
@@ -181,6 +187,7 @@ describe('SettingsPage', () => {
       currency: 'USD',
       locale: 'en-US',
       save_percent: 100,
+      salary_recurring: false,
     })
   })
 

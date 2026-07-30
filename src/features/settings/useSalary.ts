@@ -5,17 +5,29 @@ import type { MonthKey } from '@/lib/dates'
 
 export const salaryKey = (month: MonthKey) => ['salary', month] as const
 
+export type EffectiveSalary = {
+  amountCents: number
+  isInherited: boolean
+  sourceMonth: MonthKey | null
+}
+
+/**
+ * The salary this month resolves to: its own explicit entry if one exists,
+ * otherwise (when carry-forward is on) the most recent earlier month's
+ * entry, otherwise zero. See effective_salary_for_month in
+ * supabase/migrations/0007_salary_recurring.sql for the exact rule.
+ */
 export function useSalary(month: MonthKey) {
   return useQuery({
     queryKey: salaryKey(month),
-    queryFn: async (): Promise<number> => {
-      const { data, error } = await supabase
-        .from('monthly_salaries')
-        .select('amount_cents')
-        .eq('month', month)
-        .maybeSingle()
+    queryFn: async (): Promise<EffectiveSalary> => {
+      const { data, error } = await supabase.rpc('effective_salary_for_month', { p_month: month })
       if (error) throw error
-      return data?.amount_cents ?? 0
+      return {
+        amountCents: data.amount_cents,
+        isInherited: data.is_inherited,
+        sourceMonth: data.source_month,
+      }
     },
   })
 }

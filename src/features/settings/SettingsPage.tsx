@@ -10,6 +10,7 @@ import { useMonthParam } from '@/hooks/useMonthParam'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useSettings, useUpdateSettings } from './useSettings'
 import { useSalary, useSetSalary } from './useSalary'
+import { ImportExportCard } from './ImportExportCard'
 
 const CURRENCIES = ['USD', 'EUR', 'GBP', 'MAD', 'CAD', 'AUD', 'CHF', 'JPY', 'SEK', 'AED']
 
@@ -18,7 +19,7 @@ export function SettingsPage() {
   const { user, signOut } = useAuth()
 
   const { data: settings, isLoading: settingsLoading, error: settingsErr } = useSettings()
-  const { data: salaryCents, isLoading: salaryLoading, error: salaryErr } = useSalary(month)
+  const { data: effectiveSalary, isLoading: salaryLoading, error: salaryErr } = useSalary(month)
   const updateSettings = useUpdateSettings()
   const setSalary = useSetSalary()
 
@@ -28,21 +29,30 @@ export function SettingsPage() {
   const [currency, setCurrency] = useState('USD')
   const [saveInput, setSaveInput] = useState('60')
   const [saveError, setSaveError] = useState<string | null>(null)
+  const [salaryRecurring, setSalaryRecurring] = useState(false)
 
   useEffect(() => {
-    if (salaryCents !== undefined) setSalaryInput((salaryCents / 100).toFixed(2))
-  }, [salaryCents])
+    if (effectiveSalary !== undefined) {
+      setSalaryInput((effectiveSalary.amountCents / 100).toFixed(2))
+    }
+    // Depend on the primitive amountCents, not the `effectiveSalary` object
+    // itself: a fresh query response (or, in tests, a mock factory) produces
+    // a new object identity even when the value is unchanged, which would
+    // otherwise reset in-progress edits on every unrelated re-render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [effectiveSalary?.amountCents])
 
   useEffect(() => {
     if (!settings) return
     setCurrency(settings.currency)
     setSaveInput(String(settings.save_percent))
+    setSalaryRecurring(settings.salary_recurring)
     // Depend on the primitive fields, not the `settings` object itself: a
     // fresh query response (or, in tests, a mock factory) produces a new
     // object identity even when the values are unchanged, which would
     // otherwise reset in-progress edits on every unrelated re-render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settings?.currency, settings?.save_percent])
+  }, [settings?.currency, settings?.save_percent, settings?.salary_recurring])
 
   if (settingsErr || salaryErr) {
     return <p role="alert" className="text-bad">Could not load settings.</p>
@@ -71,7 +81,7 @@ export function SettingsPage() {
   } catch {
     /* keep the last valid percentage while the field is mid-edit */
   }
-  const preview = splitRemaining(salaryCents ?? 0, 0, previewPercent)
+  const preview = splitRemaining(effectiveSalary?.amountCents ?? 0, 0, previewPercent)
 
   const onSaveSalary = async () => {
     setSalaryError(null)
@@ -93,6 +103,7 @@ export function SettingsPage() {
         currency,
         locale: settings.locale,
         save_percent,
+        salary_recurring: salaryRecurring,
       })
     } catch (err) {
       setSaveError(err instanceof Error && err.message === 'Enter 0 to 100'
@@ -107,6 +118,22 @@ export function SettingsPage() {
 
       <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4">
         <h2 className="text-sm font-semibold">Income</h2>
+
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={salaryRecurring}
+            onChange={(e) => setSalaryRecurring(e.target.checked)}
+          />
+          Same salary for all months
+        </label>
+        <p className="-mt-2 text-xs text-muted">
+          When checked, a month with no salary entered yet uses the most recent month's amount
+          automatically, and the dashboard updates on its own. Entering an amount for a specific
+          month (a raise, say) always applies from that month onward — nothing already recorded
+          changes. This is saved with the settings below.
+        </p>
+
         <Input
           label={`Salary for ${monthLabel(month)}`}
           inputMode="decimal"
@@ -114,6 +141,12 @@ export function SettingsPage() {
           error={salaryError ?? undefined}
           onChange={(e) => setSalaryInput(e.target.value)}
         />
+        {effectiveSalary?.isInherited && effectiveSalary.sourceMonth && (
+          <p className="-mt-2 text-xs text-muted">
+            Carried forward from {monthLabel(effectiveSalary.sourceMonth)}. Saving here sets this
+            month's own amount and becomes what later months inherit from.
+          </p>
+        )}
         <p className="text-xs text-muted">Salary is set per month, so a raise only affects months after it.</p>
         <div>
           <Button onClick={onSaveSalary} disabled={setSalary.isPending}>
@@ -183,6 +216,8 @@ export function SettingsPage() {
         <Link to="/categories" className="text-sm text-accent">Categories</Link>
         <Link to="/recurring" className="text-sm text-accent">Recurring expenses</Link>
       </div>
+
+      <ImportExportCard />
 
       <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4">
         <h2 className="text-sm font-semibold">Account</h2>

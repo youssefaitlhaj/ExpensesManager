@@ -23,6 +23,7 @@ export function useUpdateSettings() {
       currency: string
       locale: string
       save_percent: number
+      salary_recurring: boolean
     }) => {
       const householdId = await getHouseholdId(client)
 
