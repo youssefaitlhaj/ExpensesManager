@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
+import { useMonthParam } from '@/hooks/useMonthParam'
 import { MonthSwitcher } from './MonthSwitcher'
 
 const NAV = [
@@ -19,6 +20,9 @@ const MONTH_SCOPED = ['/', '/expenses', '/budgets', '/savings', '/settings']
 export function AppShell({ children }: { children: ReactNode }) {
   const online = useOnlineStatus()
   const { pathname } = useLocation()
+  const { month } = useMonthParam()
+
+  const hrefFor = (path: string) => (MONTH_SCOPED.includes(path) ? `${path}?month=${month}` : path)
 
   return (
     <div className="min-h-screen pb-20 md:flex md:pb-0">
@@ -28,7 +32,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {NAV.map((item) => (
             <li key={item.to}>
               <NavLink
-                to={item.to}
+                to={hrefFor(item.to)}
                 end={item.to === '/'}
                 className={({ isActive }) =>
                   `block rounded-lg px-3 py-2 text-sm ${
@@ -66,7 +70,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {[...NAV.slice(0, 4), NAV[6]].map((item) => (
           <NavLink
             key={item.to}
-            to={item.to}
+            to={hrefFor(item.to)}
             end={item.to === '/'}
             className={({ isActive }) =>
               `flex-1 py-2.5 text-center text-[11px] ${isActive ? 'font-medium text-accent' : 'text-muted'}`
