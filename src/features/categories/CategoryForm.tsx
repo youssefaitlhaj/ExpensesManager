@@ -67,6 +67,16 @@ export function CategoryForm({ category, onDone }: { category?: Category; onDone
             />
           ))}
         </div>
+        <div className="flex items-center gap-3">
+          <input
+            type="color"
+            aria-label="Custom color"
+            value={color}
+            onChange={(e) => setColor(e.target.value)}
+            className="h-8 w-12 cursor-pointer rounded border border-slate-300 bg-white p-0.5"
+          />
+          <span className="text-xs text-muted">Or pick any custom color</span>
+        </div>
       </fieldset>
 
       {serverError && (
