@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
 import { useMonthParam } from '@/hooks/useMonthParam'
+import { usePullToRefresh } from '@/hooks/usePullToRefresh'
 import { MonthSwitcher } from './MonthSwitcher'
 
 const NAV = [
@@ -17,11 +18,17 @@ const NAV = [
 // The month switcher is only meaningful on month-scoped pages.
 const MONTH_SCOPED = ['/', '/expenses', '/budgets', '/savings', '/settings']
 
+// A module-level reference, not defined inside the component, so it never
+// changes identity across renders — usePullToRefresh's effect only needs to
+// re-run if this callback itself changes, which it never does.
+const reloadPage = () => window.location.reload()
+
 export function AppShell({ children }: { children: ReactNode }) {
   const online = useOnlineStatus()
   const { pathname } = useLocation()
   const { month } = useMonthParam()
   const [menuOpen, setMenuOpen] = useState(false)
+  const { pulling, distance, ready } = usePullToRefresh(reloadPage)
 
   const hrefFor = (path: string) => (MONTH_SCOPED.includes(path) ? `${path}?month=${month}` : path)
 
@@ -74,6 +81,15 @@ export function AppShell({ children }: { children: ReactNode }) {
           <span className="text-sm font-semibold md:hidden">ExpensesManager</span>
           {MONTH_SCOPED.includes(pathname) ? <MonthSwitcher /> : <span />}
         </header>
+
+        <div
+          aria-hidden={!pulling}
+          role={pulling ? 'status' : undefined}
+          style={{ height: pulling ? distance : 0 }}
+          className="flex items-center justify-center overflow-hidden text-xs text-muted transition-[height] duration-150 ease-out"
+        >
+          {pulling && (ready ? 'Release to refresh' : 'Pull to refresh')}
+        </div>
 
         <main className="mx-auto max-w-3xl p-4">{children}</main>
       </div>
