@@ -11,6 +11,7 @@ export type ImportSummary = {
   monthly_salaries_added: number
   monthly_salaries_skipped: number
   expenses_added: number
+  savings_entries_added: number
   settings_updated: boolean
 }
 

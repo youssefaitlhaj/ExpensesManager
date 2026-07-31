@@ -82,6 +82,7 @@ export function ImportExportCard() {
           <li>{summary.budgets_added} budgets added, {summary.budgets_skipped} already existed</li>
           <li>{summary.monthly_salaries_added} monthly salaries added, {summary.monthly_salaries_skipped} already existed</li>
           <li>{summary.expenses_added} expenses added</li>
+          <li>{summary.savings_entries_added} savings entries added</li>
         </ul>
       )}
     </div>
