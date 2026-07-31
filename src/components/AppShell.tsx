@@ -50,12 +50,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen pb-24 md:flex md:pb-0">
       <nav className="hidden w-56 shrink-0 bg-accent-deep p-4 md:block">
-        <p className="mb-6 flex items-center gap-2 px-3 text-sm font-semibold tracking-wide text-white">
-          {/* Mark only — the sidebar is already the brand navy, so the tile
-              background would just be a navy square on navy. */}
-          <img src="/logo-mark.svg" alt="" aria-hidden="true" className="h-7 w-7" />
-          Expenger
-        </p>
+        {/* The logo is a detailed 3D render — at the 28px it used to sit at,
+            the fanned cards and the +/× marks were unreadable. The brand area
+            grows to give it room instead. */}
+        <div className="mb-8 flex flex-col items-start gap-2.5 px-3 pt-2">
+          <img src="/logo.png" alt="" aria-hidden="true" className="h-11 w-auto" />
+          <p className="text-base font-semibold tracking-tight text-white">Expenger</p>
+        </div>
         <ul className="flex flex-col gap-1">
           {NAV.map((item) => (
             <li key={item.to}>
@@ -85,8 +86,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         )}
 
         <header className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3">
-          <span className="flex items-center gap-2 text-sm font-semibold md:hidden">
-            <img src="/logo.svg" alt="" aria-hidden="true" className="h-7 w-7 rounded-lg" />
+          <span className="flex items-center gap-2.5 text-base font-semibold tracking-tight md:hidden">
+            <img src="/logo.png" alt="" aria-hidden="true" className="h-9 w-auto" />
             Expenger
           </span>
           {MONTH_SCOPED.includes(pathname) ? <MonthSwitcher /> : <span />}
@@ -146,13 +147,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         onClick={() => setMenuOpen((open) => !open)}
         className="fixed bottom-4 right-4 z-30 flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-deep shadow-lift transition hover:bg-accent-soft md:hidden"
       >
-        {menuOpen ? (
-          // Still an ✕ once open — a logo alone gives no signal that tapping
-          // again closes the menu.
-          <span aria-hidden="true" className="text-2xl leading-none text-white">✕</span>
-        ) : (
-          <img src="/logo-mark.svg" alt="" aria-hidden="true" className="h-8 w-8" />
-        )}
+        {/* A glyph, not the logo: the artwork doesn't survive at 24px, and a
+            menu control should look like a menu control. */}
+        <span aria-hidden="true" className="text-2xl leading-none text-white">
+          {menuOpen ? '✕' : '☰'}
+        </span>
       </button>
     </div>
   )

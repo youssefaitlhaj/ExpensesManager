@@ -2,9 +2,56 @@
 @tailwind components;
 @tailwind utilities;
 
-:root { color-scheme: light; }
+/* Inter Variable (SIL OFL), latin subset, weight axis only — 48KB, served
+   from our own origin so it works offline in the installed PWA.
+   Declared by hand rather than importing @fontsource-variable/inter/wght.css:
+   that entry ships all 7 subsets (greek, cyrillic, vietnamese…), and while
+   unicode-range stops the browser downloading them, the service worker's
+   precache glob does not — it grabbed all of them, adding ~630KB to the
+   install payload for glyphs this app will never render. */
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/inter-latin-variable.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  color-scheme: light;
+}
 
 body {
-  @apply bg-slate-50 text-ink antialiased;
-  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  @apply bg-slate-50 font-sans text-ink antialiased;
+  /* Inter's disambiguated glyphs (cv11) and alternate digits — clearer at the
+     small sizes this app uses for money and metadata. */
+  font-feature-settings: 'cv11';
+}
+
+/* Staggered entrance for card stacks and lists. Capped at 6 steps so a long
+   list never cascades into a visibly slow reveal — past that, items land
+   together rather than trickling in. */
+@layer utilities {
+  .stagger-1 { animation-delay: 40ms; }
+  .stagger-2 { animation-delay: 80ms; }
+  .stagger-3 { animation-delay: 120ms; }
+  .stagger-4 { animation-delay: 160ms; }
+  .stagger-5 { animation-delay: 200ms; }
+  .stagger-6 { animation-delay: 240ms; }
+}
+
+/* Anyone who has asked their OS to reduce motion gets none of it. This must
+   beat every animation and transition in the app, hence !important. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
