@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/EmptyState'
 import { Money } from '@/components/Money'
 import { useSettings } from '@/features/settings/useSettings'
 import { useCategories } from '@/features/categories/useCategories'
+import { currentMonthKey, monthLabel } from '@/lib/dates'
 import type { RecurringRule } from '@/lib/types'
 import { useRecurringRules, useDeleteRule } from './useRecurringRules'
 import { RecurringForm } from './RecurringForm'
@@ -46,6 +47,12 @@ export function RecurringPage() {
                 </p>
                 <p className="text-xs text-muted">
                   {nameOf(rule.category_id)} · day {rule.day_of_month}
+                  {rule.end_month && (
+                    <span className={rule.end_month < currentMonthKey() ? 'text-bad' : ''}>
+                      {' '}
+                      · {rule.end_month < currentMonthKey() ? 'ended' : 'ends'} {monthLabel(rule.end_month)}
+                    </span>
+                  )}
                 </p>
               </div>
               <Money

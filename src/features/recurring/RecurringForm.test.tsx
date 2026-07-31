@@ -141,4 +141,68 @@ describe('RecurringForm', () => {
       is_active: true,
     })
   })
+
+  it('creates a rule with an end month', async () => {
+    const user = userEvent.setup()
+    renderForm({ onDone: vi.fn() })
+
+    await user.type(screen.getByLabelText('Label'), 'Rent')
+    await user.type(screen.getByLabelText('Amount'), '800')
+    await user.selectOptions(screen.getByLabelText('Category'), 'cat-rent')
+    await user.type(screen.getByLabelText('End month (optional)'), '2026-12')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(createMutate).toHaveBeenCalledWith({
+      label: 'Rent',
+      amount_cents: 80000,
+      category_id: 'cat-rent',
+      day_of_month: 1,
+      start_month: '2026-07-01',
+      end_month: '2026-12-01',
+      is_active: true,
+    })
+  })
+
+  it('prefills an existing end month for editing', () => {
+    renderForm({
+      rule: {
+        id: 'rule-1',
+        household_id: 'h-1',
+        category_id: 'cat-rent',
+        label: 'Rent',
+        amount_cents: 80000,
+        day_of_month: 1,
+        start_month: '2026-01-01',
+        end_month: '2026-12-01',
+        is_active: true,
+      },
+      onDone: vi.fn(),
+    })
+
+    expect(screen.getByLabelText('End month (optional)')).toHaveValue('2026-12')
+  })
+
+  it('rejects an end month before the start month', async () => {
+    const user = userEvent.setup()
+    renderForm({
+      rule: {
+        id: 'rule-1',
+        household_id: 'h-1',
+        category_id: 'cat-rent',
+        label: 'Rent',
+        amount_cents: 80000,
+        day_of_month: 1,
+        start_month: '2026-06-01',
+        end_month: null,
+        is_active: true,
+      },
+      onDone: vi.fn(),
+    })
+
+    await user.type(screen.getByLabelText('End month (optional)'), '2026-01')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText('End month must be on or after the start month')).toBeInTheDocument()
+    expect(updateMutate).not.toHaveBeenCalled()
+  })
 })

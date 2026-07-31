@@ -21,6 +21,11 @@ export function RecurringForm({ rule, onDone }: { rule?: RecurringRule; onDone: 
   const [categoryId, setCategoryId] = useState(rule?.category_id ?? '')
   const [day, setDay] = useState(String(rule?.day_of_month ?? 1))
   const [active, setActive] = useState(rule?.is_active ?? true)
+  // <input type="month"> works in 'YYYY-MM', one char shorter than the
+  // MonthKey ('YYYY-MM-01') the rest of the app and the database use.
+  const [endMonth, setEndMonth] = useState(rule?.end_month?.slice(0, 7) ?? '')
+
+  const startMonth = rule?.start_month ?? month
 
   const [errors, setErrors] = useState<Record<string, string>>({})
 
@@ -45,6 +50,14 @@ export function RecurringForm({ rule, onDone }: { rule?: RecurringRule; onDone: 
       next.day = 'Pick a day from 1 to 28'
     }
 
+    // The database itself requires end_month >= start_month when set — check
+    // it here too so the error reads in terms of the form's own fields
+    // rather than a raw constraint violation.
+    const endMonthValue = endMonth === '' ? null : `${endMonth}-01`
+    if (endMonthValue && endMonthValue < startMonth) {
+      next.endMonth = 'End month must be on or after the start month'
+    }
+
     setErrors(next)
     if (Object.keys(next).length > 0) return
 
@@ -54,8 +67,8 @@ export function RecurringForm({ rule, onDone }: { rule?: RecurringRule; onDone: 
       category_id: categoryId,
       day_of_month: dayNumber,
       // A new rule starts in the month you are viewing; editing never moves it.
-      start_month: rule?.start_month ?? month,
-      end_month: rule?.end_month ?? null,
+      start_month: startMonth,
+      end_month: endMonthValue,
       is_active: active,
     }
 
@@ -102,6 +115,19 @@ export function RecurringForm({ rule, onDone }: { rule?: RecurringRule; onDone: 
         onChange={(e) => setDay(e.target.value)}
       />
       <p className="-mt-2 text-xs text-muted">Days are capped at 28 so the rule lands in every month.</p>
+
+      <Input
+        label="End month (optional)"
+        type="month"
+        value={endMonth}
+        error={errors.endMonth}
+        onChange={(e) => setEndMonth(e.target.value)}
+      />
+      <p className="-mt-2 text-xs text-muted">
+        Leave blank to repeat indefinitely, or pick the last month this should still apply — it
+        stops generating expenses in any month after that on its own, no need to come back and
+        pause or delete it.
+      </p>
 
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />
