@@ -65,8 +65,13 @@ export function LoginPage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 px-6">
-      <header>
-        <h1 className="text-2xl font-semibold">ExpensesManager</h1>
+      <header className="flex flex-col items-center text-center">
+        <img
+          src="/icon-192.png"
+          alt="Expenger"
+          className="h-20 w-20 rounded-2xl shadow-lift"
+        />
+        <h1 className="mt-4 text-2xl font-semibold tracking-tight">Expenger</h1>
         <p className="mt-1 text-sm text-muted">
           {mode === 'signin' ? 'Sign in to your account.' : 'Create an account to get started.'}
         </p>

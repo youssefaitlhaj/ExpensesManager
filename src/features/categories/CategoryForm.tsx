@@ -8,7 +8,18 @@ import { mapDbError } from '@/lib/dbError'
 import type { Category } from '@/lib/types'
 import { useCreateCategory, useUpdateCategory } from './useCategories'
 
-const PALETTE = ['#3b6ef6', '#12a150', '#7c5cff', '#0ea5b7', '#d98b0b', '#d4344a', '#db2777', '#6b7280']
+// Brand navy and gold lead, then the original spread of hues. Existing
+// swatches are kept as-is so categories already using them keep their color.
+const PALETTE = [
+  '#1b2b4d',
+  '#d4a13a',
+  '#3b6ef6',
+  '#12a150',
+  '#7c5cff',
+  '#0ea5b7',
+  '#d4344a',
+  '#db2777',
+]
 
 const schema = z.object({
   name: z.string().trim().min(1, 'Enter a name').max(40, 'Keep it under 40 characters'),

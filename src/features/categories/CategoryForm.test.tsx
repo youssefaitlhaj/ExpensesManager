@@ -36,7 +36,7 @@ describe('CategoryForm', () => {
     await user.type(screen.getByLabelText('Name'), 'Coffee')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(createMutate).toHaveBeenCalledWith({ name: 'Coffee', color: '#3b6ef6' })
+    expect(createMutate).toHaveBeenCalledWith({ name: 'Coffee', color: '#1b2b4d' })
     expect(onDone).toHaveBeenCalled()
   })
 
@@ -47,7 +47,7 @@ describe('CategoryForm', () => {
     await user.type(screen.getByLabelText('Name'), '  Coffee  ')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(createMutate).toHaveBeenCalledWith({ name: 'Coffee', color: '#3b6ef6' })
+    expect(createMutate).toHaveBeenCalledWith({ name: 'Coffee', color: '#1b2b4d' })
   })
 
   it('rejects an empty name', async () => {

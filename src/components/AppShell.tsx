@@ -49,8 +49,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen pb-24 md:flex md:pb-0">
-      <nav className="hidden w-52 shrink-0 border-r border-slate-200 bg-white p-4 md:block">
-        <p className="mb-6 px-3 text-sm font-semibold">ExpensesManager</p>
+      <nav className="hidden w-56 shrink-0 bg-accent-deep p-4 md:block">
+        <p className="mb-6 flex items-center gap-2 px-3 text-sm font-semibold tracking-wide text-white">
+          <img src="/icon-192.png" alt="" aria-hidden="true" className="h-7 w-7 rounded-md" />
+          Expenger
+        </p>
         <ul className="flex flex-col gap-1">
           {NAV.map((item) => (
             <li key={item.to}>
@@ -58,8 +61,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                 to={hrefFor(item.to)}
                 end={item.to === '/'}
                 className={({ isActive }) =>
-                  `block rounded-lg px-3 py-2 text-sm ${
-                    isActive ? 'bg-accent/10 font-medium text-accent' : 'text-muted hover:bg-slate-50'
+                  `block rounded-lg px-3 py-2 text-sm transition ${
+                    isActive
+                      ? 'bg-gold font-medium text-ink'
+                      : 'text-white/70 hover:bg-accent-soft hover:text-white'
                   }`
                 }
               >
@@ -78,7 +83,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         )}
 
         <header className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3">
-          <span className="text-sm font-semibold md:hidden">ExpensesManager</span>
+          <span className="flex items-center gap-2 text-sm font-semibold md:hidden">
+            <img src="/icon-192.png" alt="" aria-hidden="true" className="h-6 w-6 rounded" />
+            Expenger
+          </span>
           {MONTH_SCOPED.includes(pathname) ? <MonthSwitcher /> : <span />}
         </header>
 
@@ -108,7 +116,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {menuOpen && (
         <nav
           aria-label="Sections"
-          className="fixed bottom-20 right-4 z-30 w-48 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg md:hidden"
+          className="fixed bottom-20 right-4 z-30 w-48 overflow-hidden rounded-xl bg-accent-deep py-1 shadow-lift md:hidden"
         >
           {NAV.map((item) => (
             <NavLink
@@ -116,8 +124,10 @@ export function AppShell({ children }: { children: ReactNode }) {
               to={hrefFor(item.to)}
               end={item.to === '/'}
               className={({ isActive }) =>
-                `block px-4 py-2.5 text-sm ${
-                  isActive ? 'bg-accent/10 font-medium text-accent' : 'text-ink hover:bg-slate-50'
+                `block px-4 py-2.5 text-sm transition ${
+                  isActive
+                    ? 'bg-gold font-medium text-ink'
+                    : 'text-white/80 hover:bg-accent-soft hover:text-white'
                 }`
               }
             >
@@ -132,7 +142,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         aria-label={menuOpen ? 'Close sections menu' : 'Open sections menu'}
         aria-expanded={menuOpen}
         onClick={() => setMenuOpen((open) => !open)}
-        className="fixed bottom-4 right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-white shadow-lg md:hidden"
+        className="fixed bottom-4 right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-gold text-ink shadow-lift transition hover:bg-gold-bright md:hidden"
       >
         <span aria-hidden="true" className="text-2xl leading-none">{menuOpen ? '✕' : '☰'}</span>
       </button>
