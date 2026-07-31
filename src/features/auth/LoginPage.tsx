@@ -39,7 +39,19 @@ export function LoginPage() {
     const { error } =
       mode === 'signin'
         ? await supabase.auth.signInWithPassword({ email, password })
-        : await supabase.auth.signUp({ email, password })
+        : // Without emailRedirectTo, Supabase falls back to the project's
+          // dashboard "Site URL" for the confirmation link — which stays
+          // whatever it was last set to (often a local dev address) even
+          // once the app is deployed. Using the ORIGIN THE SIGNUP ACTUALLY
+          // HAPPENED FROM means the link always points at whichever
+          // deployment sent the email. This still requires that origin to
+          // be added to the project's Auth → URL Configuration →
+          // Redirect URLs allow-list, or Supabase rejects it.
+          await supabase.auth.signUp({
+            email,
+            password,
+            options: { emailRedirectTo: window.location.origin },
+          })
 
     if (error) {
       setServerError(error.message)

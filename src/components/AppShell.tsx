@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
 import { useMonthParam } from '@/hooks/useMonthParam'
@@ -21,11 +21,27 @@ export function AppShell({ children }: { children: ReactNode }) {
   const online = useOnlineStatus()
   const { pathname } = useLocation()
   const { month } = useMonthParam()
+  const [menuOpen, setMenuOpen] = useState(false)
 
   const hrefFor = (path: string) => (MONTH_SCOPED.includes(path) ? `${path}?month=${month}` : path)
 
+  // Close on Escape and whenever the route changes, so the menu never stays
+  // open pointing at a page you've already left.
+  useEffect(() => {
+    if (!menuOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [menuOpen])
+
+  useEffect(() => {
+    setMenuOpen(false)
+  }, [pathname])
+
   return (
-    <div className="min-h-screen pb-20 md:flex md:pb-0">
+    <div className="min-h-screen pb-24 md:flex md:pb-0">
       <nav className="hidden w-52 shrink-0 border-r border-slate-200 bg-white p-4 md:block">
         <p className="mb-6 px-3 text-sm font-semibold">ExpensesManager</p>
         <ul className="flex flex-col gap-1">
@@ -62,24 +78,48 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main className="mx-auto max-w-3xl p-4">{children}</main>
       </div>
 
-      <nav className="fixed inset-x-0 bottom-0 z-10 flex border-t border-slate-200 bg-white md:hidden">
-        {/* Seven nav entries can't all fit the mobile tab bar (5 max), so this
-            keeps Settings reachable on mobile — dropping it was a known gap
-            from an earlier task — at the cost of Categories/Recurring, which
-            are linked from the Settings page's Manage card instead. */}
-        {[...NAV.slice(0, 4), NAV[6]].map((item) => (
-          <NavLink
-            key={item.to}
-            to={hrefFor(item.to)}
-            end={item.to === '/'}
-            className={({ isActive }) =>
-              `flex-1 py-2.5 text-center text-[11px] ${isActive ? 'font-medium text-accent' : 'text-muted'}`
-            }
-          >
-            {item.label}
-          </NavLink>
-        ))}
-      </nav>
+      {menuOpen && (
+        <div
+          className="fixed inset-0 z-20 bg-black/40 md:hidden"
+          onClick={() => setMenuOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      {/* All seven sections, in one menu — replaces an earlier bottom tab
+          bar that could only fit five and had to drop two behind a Settings
+          sub-link as a workaround. */}
+      {menuOpen && (
+        <nav
+          aria-label="Sections"
+          className="fixed bottom-20 right-4 z-30 w-48 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg md:hidden"
+        >
+          {NAV.map((item) => (
+            <NavLink
+              key={item.to}
+              to={hrefFor(item.to)}
+              end={item.to === '/'}
+              className={({ isActive }) =>
+                `block px-4 py-2.5 text-sm ${
+                  isActive ? 'bg-accent/10 font-medium text-accent' : 'text-ink hover:bg-slate-50'
+                }`
+              }
+            >
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
+      )}
+
+      <button
+        type="button"
+        aria-label={menuOpen ? 'Close sections menu' : 'Open sections menu'}
+        aria-expanded={menuOpen}
+        onClick={() => setMenuOpen((open) => !open)}
+        className="fixed bottom-4 right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-white shadow-lg md:hidden"
+      >
+        <span aria-hidden="true" className="text-2xl leading-none">{menuOpen ? '✕' : '☰'}</span>
+      </button>
     </div>
   )
 }

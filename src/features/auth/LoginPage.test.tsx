@@ -79,6 +79,7 @@ describe('LoginPage', () => {
     expect(signUp).toHaveBeenCalledWith({
       email: 'bob@test.dev',
       password: 'hunter2hunter2',
+      options: { emailRedirectTo: window.location.origin },
     })
     expect(signInWithPassword).not.toHaveBeenCalled()
   })
