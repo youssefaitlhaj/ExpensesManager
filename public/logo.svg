@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Expenger">
+  <!-- Full brand tile: navy rounded square with the gold wallet mark, for
+       use on light surfaces (login page, mobile header). -->
+  <rect width="512" height="512" rx="112" fill="#0f1b33"/>
+  <rect x="104" y="152" width="304" height="208" rx="44" fill="#d4a13a"/>
+  <circle cx="344" cy="256" r="28" fill="#0f1b33"/>
+</svg>
