@@ -16,6 +16,7 @@ export const PULL_THRESHOLD = 70
  */
 export function usePullToRefresh(onRefresh: () => void) {
   const [distance, setDistance] = useState(0)
+  const [refreshing, setRefreshing] = useState(false)
   const startY = useRef<number | null>(null)
   const currentDistance = useRef(0)
 
@@ -37,11 +38,20 @@ export function usePullToRefresh(onRefresh: () => void) {
     }
 
     const onTouchEnd = () => {
-      if (currentDistance.current >= PULL_THRESHOLD) {
-        onRefresh()
-      }
+      const triggered = currentDistance.current >= PULL_THRESHOLD
       startY.current = null
       currentDistance.current = 0
+
+      if (triggered) {
+        // Hold the indicator open at the threshold instead of snapping shut.
+        // A reload takes a beat; collapsing first would make the gesture look
+        // like it did nothing, then reload for no visible reason.
+        setDistance(PULL_THRESHOLD)
+        setRefreshing(true)
+        onRefresh()
+        return
+      }
+
       setDistance(0)
     }
 
@@ -56,5 +66,10 @@ export function usePullToRefresh(onRefresh: () => void) {
     }
   }, [onRefresh])
 
-  return { pulling: distance > 0, distance, ready: distance >= PULL_THRESHOLD }
+  return {
+    pulling: distance > 0,
+    distance,
+    ready: distance >= PULL_THRESHOLD,
+    refreshing,
+  }
 }

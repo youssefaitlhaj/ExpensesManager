@@ -90,7 +90,7 @@ describe('usePullToRefresh', () => {
     expect(onRefresh).not.toHaveBeenCalled()
   })
 
-  it('fires onRefresh on release past the threshold, then resets', () => {
+  it('fires onRefresh on release past the threshold, holding the indicator open', () => {
     const onRefresh = vi.fn()
     const { result } = renderHook(() => usePullToRefresh(onRefresh))
 
@@ -101,8 +101,12 @@ describe('usePullToRefresh', () => {
     })
 
     expect(onRefresh).toHaveBeenCalledTimes(1)
-    expect(result.current.pulling).toBe(false)
-    expect(result.current.distance).toBe(0)
+    // The indicator stays open at the threshold for the length of the reload
+    // rather than snapping shut — collapsing first would make the gesture look
+    // like it did nothing, then reload for no visible reason.
+    expect(result.current.refreshing).toBe(true)
+    expect(result.current.pulling).toBe(true)
+    expect(result.current.distance).toBe(PULL_THRESHOLD)
   })
 
   it('does not fire onRefresh on release before the threshold', () => {

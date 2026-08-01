@@ -93,6 +93,17 @@ export default {
         shimmer: {
           '100%': { transform: 'translateX(100%)' },
         },
+        // The pull-to-refresh logo, once the release has fired: it keeps
+        // turning until the page swaps out from under it.
+        'logo-spin': {
+          from: { transform: 'rotate(0deg)' },
+          to: { transform: 'rotate(360deg)' },
+        },
+        // Held at the threshold — a breath that says "let go now".
+        'logo-ready': {
+          '0%, 100%': { transform: 'scale(1)' },
+          '50%': { transform: 'scale(1.12)' },
+        },
       },
 
       animation: {
@@ -104,6 +115,8 @@ export default {
         'scale-out': 'scale-out 150ms ease-in both',
         'rise-in': 'rise-in 320ms cubic-bezier(0.16, 1, 0.3, 1) both',
         shimmer: 'shimmer 1.6s infinite',
+        'logo-spin': 'logo-spin 700ms linear infinite',
+        'logo-ready': 'logo-ready 900ms ease-in-out infinite',
       },
     },
   },

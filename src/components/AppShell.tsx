@@ -33,7 +33,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { month } = useMonthParam()
   const [menuOpen, setMenuOpen] = useState(false)
   const { mounted: menuMounted } = useMountTransition(menuOpen, MENU_EXIT_MS)
-  const { pulling, distance, ready } = usePullToRefresh(reloadPage)
+  const { pulling, distance, ready, refreshing } = usePullToRefresh(reloadPage)
 
   const hrefFor = (path: string) => (MONTH_SCOPED.includes(path) ? `${path}?month=${month}` : path)
 
@@ -104,15 +104,18 @@ export function AppShell({ children }: { children: ReactNode }) {
         >
           {pulling && (
             <>
-              {/* The logo swings upright and grows as you pull; upright and
-                  full-size means releasing will refresh. The gesture drives it
-                  frame by frame, so this passes `progress`, not a boolean. */}
+              {/* Three beats: the logo turns and grows as you pull (the
+                  gesture drives it frame by frame, so this passes `progress`,
+                  not a boolean), breathes once it's far enough that releasing
+                  will refresh, then spins until the reload lands. */}
               <LogoMark
                 progress={Math.min(1, distance / PULL_THRESHOLD)}
+                ready={ready && !refreshing}
+                spinning={refreshing}
                 className="h-9 w-auto"
               />
               <span role="status" className="sr-only">
-                {ready ? 'Release to refresh' : 'Pull to refresh'}
+                {refreshing ? 'Refreshing' : ready ? 'Release to refresh' : 'Pull to refresh'}
               </span>
             </>
           )}
