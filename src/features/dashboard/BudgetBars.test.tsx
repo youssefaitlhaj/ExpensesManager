@@ -16,6 +16,7 @@ const data: DashboardPayload = {
   remaining_cents: 400000,
   save_cents: 240000,
   fun_cents: 160000,
+  fun_budget_cents: null,
   categories: [
     { category_id: 'c1', name: 'Groceries', color: '#12a150', spent_cents: 30000, budget_cents: 40000 },
     { category_id: 'c2', name: 'Dining', color: '#d98b0b', spent_cents: 36000, budget_cents: 40000 },

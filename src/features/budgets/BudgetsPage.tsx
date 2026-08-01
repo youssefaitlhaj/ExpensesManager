@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/Button'
+import { Input } from '@/components/Input'
 import { Money } from '@/components/Money'
 import { PageHeader } from '@/components/PageHeader'
 import { PageSkeleton } from '@/components/Skeleton'
-import { Card } from '@/components/Card'
+import { Card, CardTitle } from '@/components/Card'
 import { parseAmount, sumCents } from '@/lib/money'
 import { addMonths, monthLabel } from '@/lib/dates'
 import { mapDbError } from '@/lib/dbError'
@@ -11,18 +12,23 @@ import { useMonthParam } from '@/hooks/useMonthParam'
 import { useCategories } from '@/features/categories/useCategories'
 import { useSettings } from '@/features/settings/useSettings'
 import { useBudgets, useSetBudget, useCopyBudgets } from './useBudgets'
+import { useFunBudget, useSetFunBudget } from './useFunBudget'
 
 export function BudgetsPage() {
   const { month } = useMonthParam()
   const { data: categories } = useCategories()
   const { data: settings } = useSettings()
   const { data: budgets, isLoading, error } = useBudgets(month)
+  const { data: funBudget } = useFunBudget(month)
   const setBudget = useSetBudget()
+  const setFunBudget = useSetFunBudget()
   const copyBudgets = useCopyBudgets()
 
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [notice, setNotice] = useState<string | null>(null)
+  const [funBudgetDraft, setFunBudgetDraft] = useState('')
+  const [funBudgetError, setFunBudgetError] = useState('')
 
   // Fun-flagged categories are budgeted collectively by the Monthly Fun
   // allowance shown on the dashboard, not by an amount set here per category.
@@ -48,6 +54,10 @@ export function BudgetsPage() {
     setDrafts(next)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [month, budgetsSignature, categoriesSignature])
+
+  useEffect(() => {
+    setFunBudgetDraft(funBudget != null ? (funBudget / 100).toFixed(2) : '')
+  }, [month, funBudget])
 
   if (isLoading || !settings || !categories) return <PageSkeleton rows={2} />
   if (error) return <p role="alert" className="text-bad">Could not load budgets.</p>
@@ -89,6 +99,34 @@ export function BudgetsPage() {
     }
   }
 
+  // Overrides the auto-computed Monthly Fun allowance shown on the
+  // dashboard; blank or zero clears the override back to the recommended
+  // split, the same "absence means default" convention as per-category
+  // budgets above.
+  const commitFunBudget = async () => {
+    const raw = funBudgetDraft.trim()
+    setFunBudgetError('')
+
+    let cents = 0
+    if (raw !== '') {
+      try {
+        cents = parseAmount(raw, settings.currency)
+      } catch (err) {
+        setFunBudgetError((err as Error).message)
+        return
+      }
+    }
+
+    const unchanged = (funBudget ?? 0) === cents
+    if (unchanged) return
+
+    try {
+      await setFunBudget.mutateAsync({ month, amountCents: cents })
+    } catch (err) {
+      setFunBudgetError(mapDbError(err))
+    }
+  }
+
   const onCopy = async () => {
     setNotice(null)
     const copied = await copyBudgets.mutateAsync({ from: previous, to: month })
@@ -119,6 +157,23 @@ export function BudgetsPage() {
       />
 
       {notice && <p role="status" className="text-sm text-muted">{notice}</p>}
+
+      <Card stagger={1}>
+        <CardTitle>Fun budget</CardTitle>
+        <p className="text-sm text-muted">
+          Overrides the recommended Monthly Fun allowance shown on the dashboard. Leave blank to
+          use the recommended split instead.
+        </p>
+        <Input
+          label="Amount"
+          inputMode="decimal"
+          placeholder="Recommended split"
+          value={funBudgetDraft}
+          error={funBudgetError || undefined}
+          onChange={(e) => setFunBudgetDraft(e.target.value)}
+          onBlur={commitFunBudget}
+        />
+      </Card>
 
       <Card variant="flush">
         <ul className="divide-y divide-slate-200">

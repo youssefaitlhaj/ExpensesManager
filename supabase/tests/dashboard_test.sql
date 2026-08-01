@@ -1,5 +1,5 @@
 begin;
-select plan(16);
+select plan(19);
 
 insert into auth.users (id, email, instance_id, aud, role)
 values ('11111111-1111-1111-1111-111111111111', 'alice@test.dev',
@@ -108,6 +108,29 @@ select is(
   jsonb_array_length(public.month_dashboard('2026-07-01') -> 'fun_categories'),
   0,
   'fun_categories is empty when no categories are flagged fun'
+);
+
+select is(
+  public.month_dashboard('2026-07-01') -> 'fun_budget_cents',
+  'null'::jsonb,
+  'fun_budget_cents is null when no override is set'
+);
+
+-- A manual fun budget override for July.
+insert into fun_budgets (household_id, month, amount_cents)
+select household_id, '2026-07-01', 50000 from household_members
+where user_id = '11111111-1111-1111-1111-111111111111';
+
+select is(
+  (public.month_dashboard('2026-07-01') ->> 'fun_budget_cents')::bigint,
+  50000::bigint,
+  'fun_budget_cents reports the manual override once set'
+);
+
+select is(
+  (public.month_dashboard('2026-08-01') -> 'fun_budget_cents'),
+  'null'::jsonb,
+  'fun_budget_cents does not leak into a different month'
 );
 
 -- Flag Dining as fun spending and add an expense to it.

@@ -80,6 +80,7 @@ export type DashboardPayload = {
   remaining_cents: number
   save_cents: number
   fun_cents: number
+  fun_budget_cents: number | null
   categories: DashboardCategory[]
   fun_categories: DashboardCategory[]
 }

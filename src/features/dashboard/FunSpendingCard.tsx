@@ -11,15 +11,17 @@ const BAR_COLOR = {
 } as const
 
 /**
- * Fun spending is tracked against the Monthly Fun allowance (fun_cents,
- * already computed from the save/fun split), not a manually set budget --
- * fun-flagged categories never appear in BudgetBars, so this is the only
+ * Fun spending is tracked against the Monthly Fun allowance -- your own
+ * fun_budget_cents override if you've set one on the Budgets page, else the
+ * auto-computed recommendation (fun_cents) from the save/fun split.
+ * Fun-flagged categories never appear in BudgetBars, so this is the only
  * place their spending is visible in aggregate. Reuses budgetLevel/
  * budgetPercent (spend vs. a cap) since the allowance plays exactly that
  * role here.
  */
 export function FunSpendingCard({ data }: { data: DashboardPayload }) {
-  const { currency, locale, fun_spent_cents: spent, fun_cents: allowance } = data
+  const { currency, locale, fun_spent_cents: spent, fun_cents: recommended, fun_budget_cents } = data
+  const allowance = fun_budget_cents ?? recommended
   const level = budgetLevel(spent, allowance)
   const pct = Math.round(budgetPercent(spent, allowance))
 
@@ -29,7 +31,7 @@ export function FunSpendingCard({ data }: { data: DashboardPayload }) {
 
       <div className="flex flex-col gap-1">
         <div className="flex justify-between text-sm">
-          <span>This month</span>
+          <span>{fun_budget_cents != null ? 'This month (your budget)' : 'This month (recommended)'}</span>
           <span className="tabular-nums text-muted">
             <Money cents={spent} currency={currency} locale={locale} />
             {' / '}

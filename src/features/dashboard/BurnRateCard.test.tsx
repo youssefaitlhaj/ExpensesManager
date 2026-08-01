@@ -16,6 +16,7 @@ const data: DashboardPayload = {
   remaining_cents: 900000,
   save_cents: 540000,
   fun_cents: 360000,
+  fun_budget_cents: null,
   categories: [],
   fun_categories: [],
 }

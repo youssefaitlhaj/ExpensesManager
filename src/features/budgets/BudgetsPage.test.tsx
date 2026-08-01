@@ -7,6 +7,8 @@ import { BudgetsPage } from './BudgetsPage'
 
 const setBudget = vi.fn()
 const copyBudgets = vi.fn()
+const setFunBudget = vi.fn()
+let funBudgetResult: { data: number | null; isLoading: boolean }
 
 vi.mock('./useBudgets', () => ({
   useBudgets: () => ({
@@ -17,6 +19,11 @@ vi.mock('./useBudgets', () => ({
   }),
   useSetBudget: () => ({ mutateAsync: setBudget, isPending: false }),
   useCopyBudgets: () => ({ mutateAsync: copyBudgets, isPending: false }),
+}))
+
+vi.mock('./useFunBudget', () => ({
+  useFunBudget: () => funBudgetResult,
+  useSetFunBudget: () => ({ mutateAsync: setFunBudget, isPending: false }),
 }))
 
 vi.mock('@/features/categories/useCategories', () => ({
@@ -52,6 +59,8 @@ beforeEach(() => {
   vi.clearAllMocks()
   setBudget.mockResolvedValue(undefined)
   copyBudgets.mockResolvedValue(1)
+  setFunBudget.mockResolvedValue(undefined)
+  funBudgetResult = { data: null, isLoading: false }
 })
 
 describe('BudgetsPage', () => {
@@ -114,5 +123,39 @@ describe('BudgetsPage', () => {
   it('shows the total budgeted', () => {
     renderPage()
     expect(screen.getByTestId('budget-total')).toHaveTextContent('$400.00')
+  })
+
+  it('leaves the fun budget blank when no override is set', () => {
+    renderPage()
+    expect(screen.getByLabelText('Amount')).toHaveValue('')
+  })
+
+  it('prefills an existing fun budget override in major units', () => {
+    funBudgetResult = { data: 50000, isLoading: false }
+    renderPage()
+    expect(screen.getByLabelText('Amount')).toHaveValue('500.00')
+  })
+
+  it('saves a fun budget override as integer cents', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    const field = screen.getByLabelText('Amount')
+    await user.type(field, '500')
+    await user.tab()
+
+    expect(setFunBudget).toHaveBeenCalledWith({ month: '2026-07-01', amountCents: 50000 })
+  })
+
+  it('clearing the fun budget removes the override', async () => {
+    funBudgetResult = { data: 50000, isLoading: false }
+    const user = userEvent.setup()
+    renderPage()
+
+    const field = screen.getByLabelText('Amount')
+    await user.clear(field)
+    await user.tab()
+
+    expect(setFunBudget).toHaveBeenCalledWith({ month: '2026-07-01', amountCents: 0 })
   })
 })
