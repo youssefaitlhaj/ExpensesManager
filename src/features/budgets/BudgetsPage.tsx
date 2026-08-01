@@ -24,6 +24,10 @@ export function BudgetsPage() {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [notice, setNotice] = useState<string | null>(null)
 
+  // Fun-flagged categories are budgeted collectively by the Monthly Fun
+  // allowance shown on the dashboard, not by an amount set here per category.
+  const budgetableCategories = categories?.filter((c) => !c.is_fun) ?? []
+
   // Effect deps must be primitives, not the raw arrays: useBudgets/useCategories
   // can return a fresh array reference on every render (e.g. under test mocks,
   // or a query that revalidates without changing content), and depending on
@@ -32,12 +36,12 @@ export function BudgetsPage() {
   const budgetsSignature = budgets
     ? budgets.map((b) => `${b.category_id}:${b.amount_cents}`).join(',')
     : ''
-  const categoriesSignature = categories ? categories.map((c) => c.id).join(',') : ''
+  const categoriesSignature = budgetableCategories.map((c) => c.id).join(',')
 
   useEffect(() => {
     if (!budgets || !categories) return
     const next: Record<string, string> = {}
-    for (const category of categories) {
+    for (const category of budgetableCategories) {
       const existing = budgets.find((b) => b.category_id === category.id)
       next[category.id] = existing ? (existing.amount_cents / 100).toFixed(2) : ''
     }
@@ -53,10 +57,11 @@ export function BudgetsPage() {
   // Archiving a category hides it from this list (it comes from useCategories,
   // which filters to live categories) but does not delete its budget row —
   // there is no "unarchive" yet, so the row is left in place rather than
-  // destroyed in case that changes. Exclude it here too so the total stays
-  // in sync with what's actually shown/editable below.
-  const liveCategoryIds = new Set(categories.map((c) => c.id))
-  const visibleBudgets = (budgets ?? []).filter((b) => liveCategoryIds.has(b.category_id))
+  // destroyed in case that changes. Excluding fun categories the same way
+  // covers a category flagged fun after already having a budget row: the row
+  // is left in place but never shown or totaled.
+  const budgetableCategoryIds = new Set(budgetableCategories.map((c) => c.id))
+  const visibleBudgets = (budgets ?? []).filter((b) => budgetableCategoryIds.has(b.category_id))
 
   // Budgets save on blur so a whole month can be filled in without hunting for a button.
   const commit = async (categoryId: string) => {
@@ -117,7 +122,7 @@ export function BudgetsPage() {
 
       <Card variant="flush">
         <ul className="divide-y divide-slate-200">
-          {categories.map((category) => (
+          {budgetableCategories.map((category) => (
             <li key={category.id} className="flex items-center gap-3 px-4 py-3">
               <span
                 className="h-2.5 w-2.5 shrink-0 rounded-full"

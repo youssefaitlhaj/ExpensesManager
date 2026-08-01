@@ -24,6 +24,7 @@ vi.mock('@/features/categories/useCategories', () => ({
     data: [
       { id: 'cat-groceries', name: 'Groceries', color: '#12a150' },
       { id: 'cat-rent', name: 'Rent', color: '#3b6ef6' },
+      { id: 'cat-dining', name: 'Dining', color: '#d98b0b', is_fun: true },
     ],
     isLoading: false,
   }),
@@ -54,10 +55,11 @@ beforeEach(() => {
 })
 
 describe('BudgetsPage', () => {
-  it('lists every live category', () => {
+  it('lists every live category, excluding fun-flagged ones', () => {
     renderPage()
     expect(screen.getByLabelText('Groceries budget')).toBeInTheDocument()
     expect(screen.getByLabelText('Rent budget')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Dining budget')).not.toBeInTheDocument()
   })
 
   it('prefills the existing budget in major units', () => {
