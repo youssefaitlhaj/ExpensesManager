@@ -5,7 +5,7 @@ import { useMonthParam } from '@/hooks/useMonthParam'
 import { usePullToRefresh, PULL_THRESHOLD } from '@/hooks/usePullToRefresh'
 import { useMountTransition } from '@/hooks/useMountTransition'
 import { MonthSwitcher } from './MonthSwitcher'
-import { WalletIcon } from './WalletIcon'
+import { LogoMark } from './LogoMark'
 
 const MENU_EXIT_MS = 150
 
@@ -104,12 +104,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         >
           {pulling && (
             <>
-              {/* The wallet opens as you pull — fully open means releasing
-                  will refresh. The gesture drives it frame by frame, so this
-                  passes `progress` rather than a boolean. */}
-              <WalletIcon
+              {/* The logo swings upright and grows as you pull; upright and
+                  full-size means releasing will refresh. The gesture drives it
+                  frame by frame, so this passes `progress`, not a boolean. */}
+              <LogoMark
                 progress={Math.min(1, distance / PULL_THRESHOLD)}
-                className={`h-7 w-7 transition-colors ${ready ? 'text-accent' : 'text-slate-400'}`}
+                className="h-9 w-auto"
               />
               <span role="status" className="sr-only">
                 {ready ? 'Release to refresh' : 'Pull to refresh'}
@@ -168,11 +168,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         aria-label={menuOpen ? 'Close sections menu' : 'Open sections menu'}
         aria-expanded={menuOpen}
         onClick={() => setMenuOpen((open) => !open)}
-        className="fixed bottom-4 right-4 z-30 flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-deep shadow-lift transition hover:bg-accent-soft md:hidden"
+        // White rather than navy: the logo is itself mostly navy, so on a dark
+        // button its body would disappear and only the gold would read.
+        className="fixed bottom-4 right-4 z-30 flex h-14 w-14 items-center justify-center rounded-2xl border border-slate-200 bg-white shadow-lift transition hover:bg-slate-50 md:hidden"
       >
-        {/* The wallet opens when the menu does. Not the logo PNG — that 3D
-            artwork can't animate and doesn't read at this size. */}
-        <WalletIcon open={menuOpen} className="h-7 w-7 text-gold" />
+        <LogoMark open={menuOpen} className="h-9 w-auto" />
       </button>
     </div>
   )
