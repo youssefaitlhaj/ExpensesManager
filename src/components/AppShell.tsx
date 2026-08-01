@@ -16,6 +16,7 @@ const NAV = [
   { to: '/savings', label: 'Savings' },
   { to: '/recurring', label: 'Recurring' },
   { to: '/loans', label: 'Loans' },
+  { to: '/forecast', label: 'Forecast' },
   { to: '/categories', label: 'Categories' },
   { to: '/settings', label: 'Settings' },
 ]

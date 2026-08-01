@@ -28,14 +28,24 @@ describe('AppShell mobile sections menu', () => {
     expect(screen.queryByRole('navigation', { name: 'Sections' })).not.toBeInTheDocument()
   })
 
-  it('opens to show all eight sections', async () => {
+  it('opens to show all nine sections', async () => {
     const user = userEvent.setup()
     renderAt('/?month=2026-07-01')
 
     await user.click(screen.getByRole('button', { name: 'Open sections menu' }))
 
     const menu = screen.getByRole('navigation', { name: 'Sections' })
-    for (const label of ['Dashboard', 'Expenses', 'Budgets', 'Savings', 'Recurring', 'Loans', 'Categories', 'Settings']) {
+    for (const label of [
+      'Dashboard',
+      'Expenses',
+      'Budgets',
+      'Savings',
+      'Recurring',
+      'Loans',
+      'Forecast',
+      'Categories',
+      'Settings',
+    ]) {
       expect(within(menu).getByRole('link', { name: label })).toBeInTheDocument()
     }
   })
