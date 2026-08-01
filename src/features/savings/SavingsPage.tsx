@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
 import { Button } from '@/components/Button'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Sheet } from '@/components/Sheet'
@@ -6,9 +7,13 @@ import { EmptyState } from '@/components/EmptyState'
 import { PageHeader } from '@/components/PageHeader'
 import { PageSkeleton } from '@/components/Skeleton'
 import { RowAction } from '@/components/RowAction'
-import { Card, CardLabel } from '@/components/Card'
+import { Card, CardTitle, CardLabel } from '@/components/Card'
 import { Money } from '@/components/Money'
+import { MonthsSlider } from '@/components/MonthsSlider'
+import { CHART_TOOLTIP_STYLE, CHART_TOOLTIP_ITEM_STYLE } from '@/lib/chartTooltip'
+import { formatMoney } from '@/lib/money'
 import { todayISO, monthLabel } from '@/lib/dates'
+import { projectSavings } from '@/domain/projection'
 import { useMonthParam } from '@/hooks/useMonthParam'
 import { useSettings } from '@/features/settings/useSettings'
 import type { SavingsEntry } from '@/lib/types'
@@ -25,6 +30,7 @@ export function SavingsPage() {
 
   const [editing, setEditing] = useState<SavingsEntry | 'new' | null>(null)
   const [pendingDelete, setPendingDelete] = useState<SavingsEntry | null>(null)
+  const [projectionMonths, setProjectionMonths] = useState(12)
 
   if (balanceLoading || entriesLoading || !settings || !balance) {
     return <PageSkeleton rows={2} />
@@ -34,6 +40,10 @@ export function SavingsPage() {
   }
 
   const { currency, locale } = settings
+
+  const projection = projectSavings(balance.total_cents, balance.avg_monthly_save_cents, projectionMonths)
+  const projectedCents = projection[projection.length - 1].balanceCents
+  const chartData = [{ month: 0, balanceCents: balance.total_cents }, ...projection]
 
   return (
     <section className="flex flex-col gap-4">
@@ -74,6 +84,43 @@ export function SavingsPage() {
             this month.
           </p>
         )}
+      </Card>
+
+      <Card stagger={2}>
+        <CardTitle>Projection</CardTitle>
+        <p className="text-sm text-muted">
+          At your average pace of{' '}
+          <Money
+            cents={balance.avg_monthly_save_cents}
+            currency={currency}
+            locale={locale}
+            className="font-medium text-ink"
+          />{' '}
+          a month.
+        </p>
+
+        <MonthsSlider id="projection-months" months={projectionMonths} onChange={setProjectionMonths} />
+
+        <p data-testid="projection-headline" className="text-2xl font-semibold tabular-nums">
+          In {projectionMonths} {projectionMonths === 1 ? 'month' : 'months'}:{' '}
+          <Money cents={projectedCents} currency={currency} locale={locale} animate />
+        </p>
+
+        <div className="h-40">
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={chartData}>
+              <XAxis dataKey="month" hide />
+              <YAxis hide domain={['dataMin', 'dataMax']} />
+              <Tooltip
+                contentStyle={CHART_TOOLTIP_STYLE}
+                itemStyle={CHART_TOOLTIP_ITEM_STYLE}
+                labelFormatter={(label) => `Month ${label}`}
+                formatter={(value) => [formatMoney(Number(value ?? 0), currency, locale), 'Balance']}
+              />
+              <Line type="monotone" dataKey="balanceCents" stroke="#1e3a5f" strokeWidth={2} dot={false} />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
       </Card>
 
       <h2 className="text-base font-semibold tracking-tight">Manual entries</h2>

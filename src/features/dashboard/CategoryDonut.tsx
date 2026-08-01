@@ -1,19 +1,8 @@
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts'
 import { Card, CardTitle } from '@/components/Card'
 import { formatMoney, percentOf } from '@/lib/money'
+import { CHART_TOOLTIP_STYLE, CHART_TOOLTIP_ITEM_STYLE } from '@/lib/chartTooltip'
 import type { DashboardPayload } from '@/lib/types'
-
-/** Recharts' default tooltip is a white box with a grey border, which reads as
- *  a browser artifact next to the app's own surfaces. These pull it onto the
- *  navy chrome instead. */
-const TOOLTIP_STYLE = {
-  backgroundColor: '#0d1b2e',
-  border: 'none',
-  borderRadius: '0.5rem',
-  padding: '0.5rem 0.75rem',
-  fontSize: '0.8125rem',
-  boxShadow: '0 8px 24px -8px rgb(13 27 46 / 0.5)',
-}
 
 export function CategoryDonut({ data }: { data: DashboardPayload }) {
   const slices = data.categories.filter((c) => c.spent_cents > 0)
@@ -52,8 +41,8 @@ export function CategoryDonut({ data }: { data: DashboardPayload }) {
             </Pie>
             <Tooltip
               cursor={false}
-              contentStyle={TOOLTIP_STYLE}
-              itemStyle={{ color: '#ffffff' }}
+              contentStyle={CHART_TOOLTIP_STYLE}
+              itemStyle={CHART_TOOLTIP_ITEM_STYLE}
               formatter={(value, name) => [
                 formatMoney(Number(value ?? 0), data.currency, data.locale),
                 String(name ?? ''),

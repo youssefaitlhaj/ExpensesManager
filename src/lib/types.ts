@@ -98,4 +98,5 @@ export type SavingsBalance = {
   manual_cents: number
   total_cents: number
   current_month_cents: number
+  avg_monthly_save_cents: number
 }
