@@ -1,5 +1,5 @@
 begin;
-select plan(10);
+select plan(16);
 
 insert into auth.users (id, email, instance_id, aud, role)
 values ('11111111-1111-1111-1111-111111111111', 'alice@test.dev',
@@ -96,6 +96,58 @@ select is(
   (public.month_dashboard('2026-08-01') ->> 'spent_cents')::bigint,
   0::bigint,
   'reports an empty month as zero rather than null'
+);
+
+select is(
+  (public.month_dashboard('2026-07-01') ->> 'fun_spent_cents')::bigint,
+  0::bigint,
+  'fun spending is zero when no categories are flagged fun'
+);
+
+select is(
+  jsonb_array_length(public.month_dashboard('2026-07-01') -> 'fun_categories'),
+  0,
+  'fun_categories is empty when no categories are flagged fun'
+);
+
+-- Flag Dining as fun spending and add an expense to it.
+update categories set is_fun = true
+where household_id = (
+  select household_id from household_members
+  where user_id = '11111111-1111-1111-1111-111111111111'
+)
+and name = 'Dining';
+
+insert into expenses (household_id, category_id, amount_cents, occurred_on)
+select hm.household_id, c.id, 25000, '2026-07-15'
+from household_members hm
+join categories c on c.household_id = hm.household_id and c.name = 'Dining'
+where hm.user_id = '11111111-1111-1111-1111-111111111111';
+
+select is(
+  (public.month_dashboard('2026-07-01') ->> 'spent_cents')::bigint,
+  200000::bigint,
+  'excludes fun-category spending from spent_cents'
+);
+
+select is(
+  (public.month_dashboard('2026-07-01') ->> 'fun_spent_cents')::bigint,
+  25000::bigint,
+  'sums fun-category spending separately'
+);
+
+select is(
+  jsonb_array_length(public.month_dashboard('2026-07-01') -> 'categories'),
+  2,
+  'excludes fun categories from the category breakdown'
+);
+
+select is(
+  (select (c ->> 'spent_cents')::bigint
+   from jsonb_array_elements(public.month_dashboard('2026-07-01') -> 'fun_categories') c
+   where c ->> 'name' = 'Dining'),
+  25000::bigint,
+  'lists fun-category spending in fun_categories'
 );
 
 select * from finish();
