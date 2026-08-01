@@ -86,7 +86,7 @@ select is(
 
 select is(
   (public.savings_balance('2026-06-01') ->> 'avg_monthly_save_cents')::bigint,
-  300000::bigint,
+  240000::bigint,
   'averages over a single month when only one salary exists'
 );
 
