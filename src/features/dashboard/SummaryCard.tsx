@@ -1,5 +1,8 @@
 import { Money } from '@/components/Money'
+import { Card, CardLabel } from '@/components/Card'
 import type { DashboardPayload } from '@/lib/types'
+
+type FigureSize = 'hero' | 'md'
 
 function Figure({
   label,
@@ -8,6 +11,7 @@ function Figure({
   locale,
   testId,
   tone,
+  size = 'md',
 }: {
   label: string
   cents: number
@@ -15,13 +19,22 @@ function Figure({
   locale: string
   testId: string
   tone?: 'good' | 'bad'
+  size?: FigureSize
 }) {
   const toneClass = tone === 'bad' ? 'text-bad' : tone === 'good' ? 'text-good' : 'text-ink'
+  const sizeClass = size === 'hero' ? 'text-4xl' : 'text-lg'
+
   return (
-    <div>
-      <p className="text-xs uppercase tracking-wide text-muted">{label}</p>
-      <p data-testid={testId} className={`text-lg font-semibold tabular-nums ${toneClass}`}>
-        <Money cents={cents} currency={currency} locale={locale} />
+    // Full height with the value pushed to the bottom, so a label that wraps
+    // to two lines ("Monthly Saving (60%)" at 375px) doesn't drop its figure
+    // below its neighbour's.
+    <div className="flex h-full flex-col">
+      <CardLabel>{label}</CardLabel>
+      <p
+        data-testid={testId}
+        className={`mt-auto pt-0.5 font-semibold tabular-nums ${sizeClass} ${toneClass}`}
+      >
+        <Money cents={cents} currency={currency} locale={locale} animate />
       </p>
     </div>
   )
@@ -33,18 +46,24 @@ export function SummaryCard({ data }: { data: DashboardPayload }) {
   const hasSplit = data.remaining_cents > 0
 
   return (
-    <section className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4">
-      <div className="grid grid-cols-3 gap-4">
+    <Card stagger={1} className="gap-4">
+      {/* Remaining leads. All six figures used to be text-lg, so the card had
+          no answer to "what am I looking at" — and what's left is the number
+          you open the app for. Salary and Spent are its inputs, so they sit
+          beneath it as supporting detail. */}
+      <Figure
+        label="Remaining"
+        cents={data.remaining_cents}
+        currency={currency}
+        locale={locale}
+        testId="summary-remaining"
+        tone={data.remaining_cents < 0 ? 'bad' : undefined}
+        size="hero"
+      />
+
+      <div className="grid grid-cols-2 gap-4 border-t border-slate-100 pt-4">
         <Figure label="Salary" cents={data.salary_cents} currency={currency} locale={locale} testId="summary-salary" />
         <Figure label="Spent" cents={data.spent_cents} currency={currency} locale={locale} testId="summary-spent" />
-        <Figure
-          label="Remaining"
-          cents={data.remaining_cents}
-          currency={currency}
-          locale={locale}
-          testId="summary-remaining"
-          tone={data.remaining_cents < 0 ? 'bad' : undefined}
-        />
       </div>
 
       <div className="grid grid-cols-2 gap-4 border-t border-slate-100 pt-4">
@@ -71,8 +90,16 @@ export function SummaryCard({ data }: { data: DashboardPayload }) {
           aria-label={`Split of what remains: ${savePercent}% saving, ${funPercent}% fun`}
           className="flex h-2 overflow-hidden rounded-full"
         >
-          <div className="bg-good" style={{ width: `${savePercent}%` }} />
-          <div className="bg-accent" style={{ width: `${funPercent}%` }} />
+          {/* The widths change when the split is retuned in settings, so they
+              ease rather than jump. */}
+          <div
+            className="bg-good transition-[width] duration-500 ease-out"
+            style={{ width: `${savePercent}%` }}
+          />
+          <div
+            className="bg-accent transition-[width] duration-500 ease-out"
+            style={{ width: `${funPercent}%` }}
+          />
         </div>
       )}
 
@@ -94,6 +121,6 @@ export function SummaryCard({ data }: { data: DashboardPayload }) {
           </span>
         </span>
       </div>
-    </section>
+    </Card>
   )
 }

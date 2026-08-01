@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Money } from '@/components/Money'
+import { Card, CardTitle } from '@/components/Card'
 import { monthLabel, type MonthKey } from '@/lib/dates'
 import { useSavingsBalance } from '@/features/savings/useSavingsBalance'
 
@@ -15,16 +16,22 @@ export function SavingsBalanceCard({ month, currency, locale }: Props) {
   if (isLoading || !balance) return null
 
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4">
-      <div className="flex items-baseline justify-between">
-        <h2 className="text-sm font-semibold">Savings balance</h2>
-        <Link to={`/savings?month=${month}`} className="text-xs text-accent">
-          Manage
-        </Link>
-      </div>
+    <Card stagger={3}>
+      <CardTitle
+        action={
+          <Link
+            to={`/savings?month=${month}`}
+            className="text-xs font-medium text-accent transition hover:text-accent-soft"
+          >
+            Manage
+          </Link>
+        }
+      >
+        Savings balance
+      </CardTitle>
 
-      <p data-testid="dash-balance-total" className="text-2xl font-semibold tabular-nums text-good">
-        <Money cents={balance.total_cents} currency={currency} locale={locale} />
+      <p data-testid="dash-balance-total" className="text-3xl font-semibold tabular-nums text-good">
+        <Money cents={balance.total_cents} currency={currency} locale={locale} animate />
       </p>
 
       <div className="flex gap-6 text-xs text-muted">
@@ -54,6 +61,6 @@ export function SavingsBalanceCard({ month, currency, locale }: Props) {
           from {monthLabel(month, locale)} — still moving as you spend.
         </p>
       )}
-    </section>
+    </Card>
   )
 }

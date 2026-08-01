@@ -43,6 +43,10 @@ export function CardTitle({ children, action }: { children: ReactNode; action?: 
  * The small uppercase label above a figure. Used in 7 places with slightly
  * different class strings before this.
  */
-export function CardLabel({ children }: { children: ReactNode }) {
-  return <p className="text-xs uppercase tracking-wide text-muted">{children}</p>
+export function CardLabel({ children, title }: { children: ReactNode; title?: string }) {
+  return (
+    <p title={title} className="text-xs uppercase tracking-wide text-muted">
+      {children}
+    </p>
+  )
 }

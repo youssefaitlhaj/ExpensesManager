@@ -1,4 +1,5 @@
 import { Money } from '@/components/Money'
+import { Card, CardTitle } from '@/components/Card'
 import { budgetLevel, budgetPercent } from '@/domain/budgetStatus'
 import type { DashboardPayload } from '@/lib/types'
 
@@ -15,8 +16,8 @@ export function BudgetBars({ data }: { data: DashboardPayload }) {
   const unbudgeted = data.categories.filter((c) => !c.budget_cents || c.budget_cents <= 0)
 
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4">
-      <h2 className="text-sm font-semibold">Budgets</h2>
+    <Card stagger={5}>
+      <CardTitle>Budgets</CardTitle>
 
       {budgeted.length === 0 ? (
         <p className="text-sm text-muted">No budgets set for this month.</p>
@@ -45,8 +46,11 @@ export function BudgetBars({ data }: { data: DashboardPayload }) {
                   data-level={level}
                   className="h-2 overflow-hidden rounded-full bg-slate-100"
                 >
+                  {/* Grows into place on load and eases whenever spending
+                      moves it, so a budget filling up is something you see
+                      happen rather than something you notice changed. */}
                   <div
-                    className={`h-full rounded-full ${BAR_COLOR[level]}`}
+                    className={`h-full rounded-full transition-[width] duration-700 ease-out ${BAR_COLOR[level]}`}
                     style={{ width: `${Math.min(100, pct)}%` }}
                   />
                 </div>
@@ -61,6 +65,6 @@ export function BudgetBars({ data }: { data: DashboardPayload }) {
           No budget: {unbudgeted.map((c) => c.name).join(', ')}
         </p>
       )}
-    </section>
+    </Card>
   )
 }

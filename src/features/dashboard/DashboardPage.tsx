@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { EmptyState } from '@/components/EmptyState'
+import { PageSkeleton } from '@/components/Skeleton'
 import { useMonthParam } from '@/hooks/useMonthParam'
 import { useMonthDashboard } from './useMonthDashboard'
 import { SummaryCard } from './SummaryCard'
@@ -12,7 +13,7 @@ export function DashboardPage() {
   const { month } = useMonthParam()
   const { data, isLoading, error } = useMonthDashboard(month)
 
-  if (isLoading) return <p role="status" className="text-muted">Loading…</p>
+  if (isLoading) return <PageSkeleton rows={4} />
   if (error || !data) {
     return <p role="alert" className="text-bad">Could not load the dashboard.</p>
   }
@@ -25,7 +26,7 @@ export function DashboardPage() {
         action={
           <Link
             to={`/settings?month=${month}`}
-            className="rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-white"
+            className="rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-white shadow-card transition hover:bg-accent-soft active:scale-[0.97]"
           >
             Go to settings
           </Link>

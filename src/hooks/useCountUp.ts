@@ -8,6 +8,10 @@ const easeOut = (t: number) => 1 - Math.pow(1 - t, 3)
 /**
  * Animates a number toward `target` on mount and whenever it changes.
  *
+ * It starts from zero rather than from `target`, because the figures it drives
+ * arrive already-final from the query cache — starting at the target would
+ * mean the entrance, the one moment worth animating, never animated at all.
+ *
  * Honours `prefers-reduced-motion` directly rather than relying on the global
  * CSS override, since this animates in JavaScript where that CSS can't reach.
  *
@@ -15,8 +19,8 @@ const easeOut = (t: number) => 1 - Math.pow(1 - t, 3)
  * rounded — a fractional cent must never reach the formatter.
  */
 export function useCountUp(target: number): number {
-  const [value, setValue] = useState(target)
-  const fromRef = useRef(target)
+  const [value, setValue] = useState(0)
+  const fromRef = useRef(0)
   const frameRef = useRef<number | undefined>(undefined)
 
   useEffect(() => {

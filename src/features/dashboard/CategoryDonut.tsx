@@ -1,24 +1,39 @@
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts'
+import { Card, CardTitle } from '@/components/Card'
 import { formatMoney, percentOf } from '@/lib/money'
 import type { DashboardPayload } from '@/lib/types'
+
+/** Recharts' default tooltip is a white box with a grey border, which reads as
+ *  a browser artifact next to the app's own surfaces. These pull it onto the
+ *  navy chrome instead. */
+const TOOLTIP_STYLE = {
+  backgroundColor: '#0d1b2e',
+  border: 'none',
+  borderRadius: '0.5rem',
+  padding: '0.5rem 0.75rem',
+  fontSize: '0.8125rem',
+  boxShadow: '0 8px 24px -8px rgb(13 27 46 / 0.5)',
+}
 
 export function CategoryDonut({ data }: { data: DashboardPayload }) {
   const slices = data.categories.filter((c) => c.spent_cents > 0)
 
   if (slices.length === 0) {
     return (
-      <section className="rounded-xl border border-slate-200 bg-white p-4">
-        <h2 className="text-sm font-semibold">By category</h2>
-        <p className="mt-2 text-sm text-muted">No spending recorded this month yet.</p>
-      </section>
+      <Card stagger={4}>
+        <CardTitle>By category</CardTitle>
+        <p className="text-sm text-muted">No spending recorded this month yet.</p>
+      </Card>
     )
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4">
-      <h2 className="text-sm font-semibold">By category</h2>
+    <Card stagger={4}>
+      <CardTitle>By category</CardTitle>
 
-      <div className="h-56">
+      {/* The donut's 58% inner radius was a literal hole. The month's total
+          belongs in it: it's what every slice is a share of. */}
+      <div className="relative h-56">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie
@@ -29,12 +44,16 @@ export function CategoryDonut({ data }: { data: DashboardPayload }) {
               outerRadius="88%"
               paddingAngle={2}
               stroke="none"
+              animationDuration={600}
             >
               {slices.map((slice) => (
                 <Cell key={slice.category_id} fill={slice.color} />
               ))}
             </Pie>
             <Tooltip
+              cursor={false}
+              contentStyle={TOOLTIP_STYLE}
+              itemStyle={{ color: '#ffffff' }}
               formatter={(value, name) => [
                 formatMoney(Number(value ?? 0), data.currency, data.locale),
                 String(name ?? ''),
@@ -42,6 +61,19 @@ export function CategoryDonut({ data }: { data: DashboardPayload }) {
             />
           </PieChart>
         </ResponsiveContainer>
+
+        {/* Hidden from screen readers: the table below states the same total
+            in a form they can actually navigate. Pointer-events off so it
+            never blocks a slice's hover. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center"
+        >
+          <p className="text-xs uppercase tracking-wide text-muted">Total</p>
+          <p className="text-xl font-semibold tabular-nums">
+            {formatMoney(data.spent_cents, data.currency, data.locale)}
+          </p>
+        </div>
       </div>
 
       {/* Also a table so the breakdown is readable by screen readers and without color. */}
@@ -68,6 +100,6 @@ export function CategoryDonut({ data }: { data: DashboardPayload }) {
           ))}
         </tbody>
       </table>
-    </section>
+    </Card>
   )
 }
