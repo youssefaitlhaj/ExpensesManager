@@ -33,7 +33,7 @@ export function useCreateCategory() {
   const client = useQueryClient()
   const invalidate = useInvalidate()
   return useMutation({
-    mutationFn: async (input: { name: string; color: string }) => {
+    mutationFn: async (input: { name: string; color: string; is_fun: boolean }) => {
       const { error } = await supabase
         .from('categories')
         .insert({ ...input, household_id: await getHouseholdId(client) })
@@ -46,7 +46,7 @@ export function useCreateCategory() {
 export function useUpdateCategory() {
   const invalidate = useInvalidate()
   return useMutation({
-    mutationFn: async (input: { id: string; name: string; color: string }) => {
+    mutationFn: async (input: { id: string; name: string; color: string; is_fun: boolean }) => {
       const { id, ...changes } = input
       const { error } = await supabase.from('categories').update(changes).eq('id', id)
       if (error) throw error

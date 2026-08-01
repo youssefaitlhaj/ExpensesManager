@@ -36,7 +36,7 @@ describe('CategoryForm', () => {
     await user.type(screen.getByLabelText('Name'), 'Coffee')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(createMutate).toHaveBeenCalledWith({ name: 'Coffee', color: '#1b2b4d' })
+    expect(createMutate).toHaveBeenCalledWith({ name: 'Coffee', color: '#1b2b4d', is_fun: false })
     expect(onDone).toHaveBeenCalled()
   })
 
@@ -47,7 +47,7 @@ describe('CategoryForm', () => {
     await user.type(screen.getByLabelText('Name'), '  Coffee  ')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(createMutate).toHaveBeenCalledWith({ name: 'Coffee', color: '#1b2b4d' })
+    expect(createMutate).toHaveBeenCalledWith({ name: 'Coffee', color: '#1b2b4d', is_fun: false })
   })
 
   it('rejects an empty name', async () => {
@@ -70,6 +70,7 @@ describe('CategoryForm', () => {
         color: '#12a150',
         icon: null,
         archived_at: null,
+        is_fun: false,
       },
       onDone: vi.fn(),
     })
@@ -79,7 +80,7 @@ describe('CategoryForm', () => {
     await user.type(name, 'Cafe')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(updateMutate).toHaveBeenCalledWith({ id: 'cat-1', name: 'Cafe', color: '#12a150' })
+    expect(updateMutate).toHaveBeenCalledWith({ id: 'cat-1', name: 'Cafe', color: '#12a150', is_fun: false })
     expect(createMutate).not.toHaveBeenCalled()
   })
 
@@ -92,5 +93,16 @@ describe('CategoryForm', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('A category with that name already exists')
+  })
+
+  it('creates a category flagged as fun spending', async () => {
+    const user = userEvent.setup()
+    renderForm({ onDone: vi.fn() })
+
+    await user.type(screen.getByLabelText('Name'), 'Dining out')
+    await user.click(screen.getByLabelText('This is fun spending'))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(createMutate).toHaveBeenCalledWith({ name: 'Dining out', color: '#1b2b4d', is_fun: true })
   })
 })

@@ -29,6 +29,7 @@ type FormValues = z.infer<typeof schema>
 
 export function CategoryForm({ category, onDone }: { category?: Category; onDone: () => void }) {
   const [color, setColor] = useState(category?.color ?? PALETTE[0])
+  const [isFun, setIsFun] = useState(category?.is_fun ?? false)
   const [serverError, setServerError] = useState<string | null>(null)
 
   const create = useCreateCategory()
@@ -47,9 +48,9 @@ export function CategoryForm({ category, onDone }: { category?: Category; onDone
     setServerError(null)
     try {
       if (category) {
-        await update.mutateAsync({ id: category.id, name: name.trim(), color })
+        await update.mutateAsync({ id: category.id, name: name.trim(), color, is_fun: isFun })
       } else {
-        await create.mutateAsync({ name: name.trim(), color })
+        await create.mutateAsync({ name: name.trim(), color, is_fun: isFun })
       }
       onDone()
     } catch (err) {
@@ -89,6 +90,15 @@ export function CategoryForm({ category, onDone }: { category?: Category; onDone
           <span className="text-xs text-muted">Or pick any custom color</span>
         </div>
       </fieldset>
+
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={isFun} onChange={(e) => setIsFun(e.target.checked)} />
+        This is fun spending
+      </label>
+      <p className="-mt-2 text-xs text-muted">
+        Expenses in this category count against your Monthly Fun allowance instead of your
+        regular budgets and spending totals.
+      </p>
 
       {serverError && (
         <p role="alert" className="rounded-lg bg-bad/10 px-3 py-2 text-sm text-bad">

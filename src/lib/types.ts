@@ -5,6 +5,7 @@ export type Category = {
   color: string
   icon: string | null
   archived_at: string | null
+  is_fun: boolean
 }
 
 export type HouseholdSettings = {

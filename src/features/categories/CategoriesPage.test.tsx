@@ -20,6 +20,7 @@ function category(overrides: Partial<Category>): Category {
     color: '#12a150',
     icon: null,
     archived_at: null,
+    is_fun: false,
     ...overrides,
   }
 }
