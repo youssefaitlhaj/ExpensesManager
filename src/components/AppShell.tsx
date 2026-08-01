@@ -2,8 +2,12 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
 import { useMonthParam } from '@/hooks/useMonthParam'
-import { usePullToRefresh } from '@/hooks/usePullToRefresh'
+import { usePullToRefresh, PULL_THRESHOLD } from '@/hooks/usePullToRefresh'
+import { useMountTransition } from '@/hooks/useMountTransition'
 import { MonthSwitcher } from './MonthSwitcher'
+import { WalletIcon } from './WalletIcon'
+
+const MENU_EXIT_MS = 150
 
 const NAV = [
   { to: '/', label: 'Dashboard' },
@@ -28,6 +32,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
   const { month } = useMonthParam()
   const [menuOpen, setMenuOpen] = useState(false)
+  const { mounted: menuMounted } = useMountTransition(menuOpen, MENU_EXIT_MS)
   const { pulling, distance, ready } = usePullToRefresh(reloadPage)
 
   const hrefFor = (path: string) => (MONTH_SCOPED.includes(path) ? `${path}?month=${month}` : path)
@@ -94,20 +99,33 @@ export function AppShell({ children }: { children: ReactNode }) {
         </header>
 
         <div
-          aria-hidden={!pulling}
-          role={pulling ? 'status' : undefined}
           style={{ height: pulling ? distance : 0 }}
-          className="flex items-center justify-center overflow-hidden text-xs text-muted transition-[height] duration-150 ease-out"
+          className="flex items-center justify-center overflow-hidden transition-[height] duration-150 ease-out"
         >
-          {pulling && (ready ? 'Release to refresh' : 'Pull to refresh')}
+          {pulling && (
+            <>
+              {/* The wallet opens as you pull — fully open means releasing
+                  will refresh. The gesture drives it frame by frame, so this
+                  passes `progress` rather than a boolean. */}
+              <WalletIcon
+                progress={Math.min(1, distance / PULL_THRESHOLD)}
+                className={`h-7 w-7 transition-colors ${ready ? 'text-accent' : 'text-slate-400'}`}
+              />
+              <span role="status" className="sr-only">
+                {ready ? 'Release to refresh' : 'Pull to refresh'}
+              </span>
+            </>
+          )}
         </div>
 
         <main className="mx-auto max-w-3xl p-4">{children}</main>
       </div>
 
-      {menuOpen && (
+      {menuMounted && (
         <div
-          className="fixed inset-0 z-20 bg-black/40 md:hidden"
+          className={`fixed inset-0 z-20 bg-black/40 md:hidden ${
+            menuOpen ? 'animate-fade-in' : 'animate-fade-out'
+          }`}
           onClick={() => setMenuOpen(false)}
           aria-hidden="true"
         />
@@ -116,10 +134,15 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* All seven sections, in one menu — replaces an earlier bottom tab
           bar that could only fit five and had to drop two behind a Settings
           sub-link as a workaround. */}
-      {menuOpen && (
+      {menuMounted && (
         <nav
           aria-label="Sections"
-          className="fixed bottom-20 right-4 z-30 w-48 overflow-hidden rounded-xl bg-accent-deep py-1 shadow-lift md:hidden"
+          // Origin at the button it springs from, so it reads as expanding
+          // out of the control rather than appearing over it.
+          style={{ transformOrigin: 'bottom right' }}
+          className={`fixed bottom-20 right-4 z-30 w-48 overflow-hidden rounded-xl bg-accent-deep py-1 shadow-overlay md:hidden ${
+            menuOpen ? 'animate-scale-in' : 'animate-scale-out'
+          }`}
         >
           {NAV.map((item) => (
             <NavLink
@@ -147,11 +170,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         onClick={() => setMenuOpen((open) => !open)}
         className="fixed bottom-4 right-4 z-30 flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-deep shadow-lift transition hover:bg-accent-soft md:hidden"
       >
-        {/* A glyph, not the logo: the artwork doesn't survive at 24px, and a
-            menu control should look like a menu control. */}
-        <span aria-hidden="true" className="text-2xl leading-none text-white">
-          {menuOpen ? '✕' : '☰'}
-        </span>
+        {/* The wallet opens when the menu does. Not the logo PNG — that 3D
+            artwork can't animate and doesn't read at this size. */}
+        <WalletIcon open={menuOpen} className="h-7 w-7 text-gold" />
       </button>
     </div>
   )

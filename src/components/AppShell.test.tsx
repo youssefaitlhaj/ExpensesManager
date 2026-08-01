@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, within, waitForElementToBeRemoved } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { AppShell } from './AppShell'
@@ -48,7 +48,9 @@ describe('AppShell mobile sections menu', () => {
     const menu = screen.getByRole('navigation', { name: 'Sections' })
     await user.click(within(menu).getByRole('link', { name: 'Categories' }))
 
-    expect(screen.queryByRole('navigation', { name: 'Sections' })).not.toBeInTheDocument()
+    // The menu now animates out, so it lingers in the tree for the length of
+    // the exit keyframe before unmounting.
+    await waitForElementToBeRemoved(() => screen.queryByRole('navigation', { name: 'Sections' }))
     expect(screen.getByRole('button', { name: 'Open sections menu' })).toBeInTheDocument()
   })
 
@@ -59,7 +61,7 @@ describe('AppShell mobile sections menu', () => {
     await user.click(screen.getByRole('button', { name: 'Open sections menu' }))
     await user.click(document.querySelector('[aria-hidden="true"].bg-black\\/40')!)
 
-    expect(screen.queryByRole('navigation', { name: 'Sections' })).not.toBeInTheDocument()
+    await waitForElementToBeRemoved(() => screen.queryByRole('navigation', { name: 'Sections' }))
     expect(screen.getByText('page content')).toBeInTheDocument()
   })
 
@@ -70,7 +72,7 @@ describe('AppShell mobile sections menu', () => {
     await user.click(screen.getByRole('button', { name: 'Open sections menu' }))
     await user.keyboard('{Escape}')
 
-    expect(screen.queryByRole('navigation', { name: 'Sections' })).not.toBeInTheDocument()
+    await waitForElementToBeRemoved(() => screen.queryByRole('navigation', { name: 'Sections' }))
   })
 
   it('carries the current month into a month-scoped section link', async () => {

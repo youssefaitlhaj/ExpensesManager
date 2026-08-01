@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { Button } from './Button'
+import { useMountTransition } from '@/hooks/useMountTransition'
 
 type Props = {
   open: boolean
@@ -9,6 +10,8 @@ type Props = {
   onConfirm: () => void
   onCancel: () => void
 }
+
+const EXIT_MS = 200
 
 /**
  * Styled like Sheet (same overlay/card treatment) rather than the browser's
@@ -24,6 +27,8 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: Props) {
+  const { mounted, entering } = useMountTransition(open, EXIT_MS)
+
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
@@ -33,18 +38,27 @@ export function ConfirmDialog({
     return () => window.removeEventListener('keydown', onKey)
   }, [open, onCancel])
 
-  if (!open) return null
+  if (!mounted) return null
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
-      <div className="absolute inset-0 bg-black/40" onClick={onCancel} aria-hidden="true" />
+      <div
+        className={`absolute inset-0 bg-black/40 ${entering ? 'animate-fade-in' : 'animate-fade-out'}`}
+        onClick={onCancel}
+        aria-hidden="true"
+      />
       <div
         role="alertdialog"
         aria-modal="true"
         aria-label={title}
-        className="relative w-full max-w-sm rounded-t-2xl bg-white p-5 sm:rounded-2xl"
+        // Rises from the bottom edge on mobile, scales in place on desktop.
+        className={`relative w-full max-w-sm rounded-t-2xl bg-white p-5 shadow-overlay sm:rounded-2xl ${
+          entering
+            ? 'animate-slide-up sm:animate-scale-in'
+            : 'animate-slide-down sm:animate-scale-out'
+        }`}
       >
-        <h2 className="text-base font-semibold">{title}</h2>
+        <h2 className="text-base font-semibold tracking-tight">{title}</h2>
         <p className="mt-2 text-sm text-muted">{description}</p>
         <div className="mt-5 flex justify-end gap-2">
           <Button type="button" variant="secondary" onClick={onCancel}>
