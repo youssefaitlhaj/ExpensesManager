@@ -8,6 +8,7 @@ import { CategoriesPage } from '@/features/categories/CategoriesPage'
 import { ExpensesPage } from '@/features/expenses/ExpensesPage'
 import { BudgetsPage } from '@/features/budgets/BudgetsPage'
 import { RecurringPage } from '@/features/recurring/RecurringPage'
+import { LoansPage } from '@/features/loans/LoansPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
 import { SavingsPage } from '@/features/savings/SavingsPage'
 
@@ -30,6 +31,7 @@ export default function App() {
         <Route path="/budgets" element={<BudgetsPage />} />
         <Route path="/savings" element={<SavingsPage />} />
         <Route path="/recurring" element={<RecurringPage />} />
+        <Route path="/loans" element={<LoansPage />} />
         <Route path="/categories" element={<CategoriesPage />} />
         <Route path="/settings" element={<SettingsPage />} />
       </Route>

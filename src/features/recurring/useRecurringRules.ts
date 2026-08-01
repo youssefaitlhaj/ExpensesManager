@@ -27,6 +27,7 @@ export type RuleInput = {
   start_month: string
   end_month: string | null
   is_active: boolean
+  is_loan: boolean
 }
 
 function useInvalidateRules() {

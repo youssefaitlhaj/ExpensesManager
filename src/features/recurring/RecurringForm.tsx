@@ -10,7 +10,15 @@ import { useSettings } from '@/features/settings/useSettings'
 import type { RecurringRule } from '@/lib/types'
 import { useCreateRule, useUpdateRule } from './useRecurringRules'
 
-export function RecurringForm({ rule, onDone }: { rule?: RecurringRule; onDone: () => void }) {
+export function RecurringForm({
+  rule,
+  onDone,
+  defaultIsLoan = false,
+}: {
+  rule?: RecurringRule
+  onDone: () => void
+  defaultIsLoan?: boolean
+}) {
   const { month } = useMonthParam()
   const { data: categories } = useCategories()
   const { data: settings } = useSettings()
@@ -22,6 +30,7 @@ export function RecurringForm({ rule, onDone }: { rule?: RecurringRule; onDone: 
   const [categoryId, setCategoryId] = useState(rule?.category_id ?? '')
   const [day, setDay] = useState(String(rule?.day_of_month ?? 1))
   const [active, setActive] = useState(rule?.is_active ?? true)
+  const [isLoan, setIsLoan] = useState(rule?.is_loan ?? defaultIsLoan)
   // <input type="month"> works in 'YYYY-MM', one char shorter than the
   // MonthKey ('YYYY-MM-01') the rest of the app and the database use.
   const [endMonth, setEndMonth] = useState(rule?.end_month?.slice(0, 7) ?? '')
@@ -71,6 +80,7 @@ export function RecurringForm({ rule, onDone }: { rule?: RecurringRule; onDone: 
       start_month: startMonth,
       end_month: endMonthValue,
       is_active: active,
+      is_loan: isLoan,
     }
 
     try {
@@ -132,6 +142,11 @@ export function RecurringForm({ rule, onDone }: { rule?: RecurringRule; onDone: 
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />
         Active
+      </label>
+
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={isLoan} onChange={(e) => setIsLoan(e.target.checked)} />
+        This is a loan or credit payment
       </label>
 
       {errors.server && (

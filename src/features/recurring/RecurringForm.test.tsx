@@ -64,6 +64,7 @@ describe('RecurringForm', () => {
       start_month: '2026-07-01',
       end_month: null,
       is_active: true,
+      is_loan: false,
     })
   })
 
@@ -121,6 +122,7 @@ describe('RecurringForm', () => {
         start_month: '2026-01-01',
         end_month: null,
         is_active: true,
+        is_loan: false,
       },
       onDone: vi.fn(),
     })
@@ -139,6 +141,7 @@ describe('RecurringForm', () => {
       start_month: '2026-01-01',
       end_month: null,
       is_active: true,
+      is_loan: false,
     })
   })
 
@@ -160,6 +163,7 @@ describe('RecurringForm', () => {
       start_month: '2026-07-01',
       end_month: '2026-12-01',
       is_active: true,
+      is_loan: false,
     })
   })
 
@@ -175,6 +179,7 @@ describe('RecurringForm', () => {
         start_month: '2026-01-01',
         end_month: '2026-12-01',
         is_active: true,
+        is_loan: false,
       },
       onDone: vi.fn(),
     })
@@ -195,6 +200,7 @@ describe('RecurringForm', () => {
         start_month: '2026-06-01',
         end_month: null,
         is_active: true,
+        is_loan: false,
       },
       onDone: vi.fn(),
     })
@@ -204,5 +210,26 @@ describe('RecurringForm', () => {
 
     expect(await screen.findByText('End month must be on or after the start month')).toBeInTheDocument()
     expect(updateMutate).not.toHaveBeenCalled()
+  })
+
+  it('defaults the loan flag to true when the caller sets defaultIsLoan', async () => {
+    const user = userEvent.setup()
+    renderForm({ onDone: vi.fn(), defaultIsLoan: true })
+
+    await user.type(screen.getByLabelText('Label'), 'Car loan')
+    await user.type(screen.getByLabelText('Amount'), '350')
+    await user.selectOptions(screen.getByLabelText('Category'), 'cat-rent')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(createMutate).toHaveBeenCalledWith({
+      label: 'Car loan',
+      amount_cents: 35000,
+      category_id: 'cat-rent',
+      day_of_month: 1,
+      start_month: '2026-07-01',
+      end_month: null,
+      is_active: true,
+      is_loan: true,
+    })
   })
 })
