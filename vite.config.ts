@@ -1,4 +1,4 @@
-import { defineConfig } from 'vitest/config'
+import { defineConfig, configDefaults } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import path from 'node:path'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -55,5 +55,10 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./vitest.setup.ts'],
+    // Vitest's file discovery doesn't consult .gitignore, so a linked git
+    // worktree checked out under .claude/worktrees/ (a full nested copy of
+    // this same repo, own node_modules included) would otherwise be crawled
+    // too -- doubling every test file and colliding on two copies of React.
+    exclude: [...configDefaults.exclude, '.claude/**'],
   },
 })
