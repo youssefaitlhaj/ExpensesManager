@@ -11,11 +11,13 @@ const data: DashboardPayload = {
   spent_cents: 100000,
   fixed_cents: 0,
   variable_cents: 100000,
+  fun_spent_cents: 0,
   save_percent: 60,
   remaining_cents: 900000,
   save_cents: 540000,
   fun_cents: 360000,
   categories: [],
+  fun_categories: [],
 }
 
 describe('BurnRateCard — current month', () => {
