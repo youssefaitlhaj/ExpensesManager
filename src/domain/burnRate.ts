@@ -9,6 +9,16 @@ export type BurnRateInput = {
   salaryCents: number
   spentCents: number
   savePercent: number
+  /**
+   * Overrides the fun-money split driving safePerDayCents. The dashboard's
+   * own fun_cents anticipates budgeted-but-not-yet-spent essential
+   * categories as already committed (see month_dashboard), which this
+   * function has no way to derive from spentCents alone -- passing it
+   * through keeps "Safe per day" consistent with the Monthly Fun figure
+   * shown elsewhere on the same dashboard. Falls back to splitRemaining's
+   * own (actual-spend-only) figure when omitted.
+   */
+  funCentsOverride?: number
 }
 
 export type BurnRate = {
@@ -37,7 +47,7 @@ function phaseOf(month: MonthKey, today: Date): MonthPhase {
  * runs past the salary itself — the month ends in the red.
  */
 export function computeBurnRate(input: BurnRateInput): BurnRate {
-  const { month, today, salaryCents, spentCents, savePercent } = input
+  const { month, today, salaryCents, spentCents, savePercent, funCentsOverride } = input
 
   const phase = phaseOf(month, today)
   const total = daysInMonth(month)
@@ -50,7 +60,7 @@ export function computeBurnRate(input: BurnRateInput): BurnRate {
   const projectedTotalCents =
     phase === 'current' ? dailyBurnCents * total : phase === 'past' ? spentCents : 0
 
-  const { funCents } = splitRemaining(salaryCents, spentCents, savePercent)
+  const funCents = funCentsOverride ?? splitRemaining(salaryCents, spentCents, savePercent).funCents
   const safePerDayCents = daysRemaining > 0 ? Math.floor(funCents / daysRemaining) : 0
 
   const isOverPace = phase === 'future' ? false : projectedTotalCents > salaryCents

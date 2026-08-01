@@ -105,6 +105,8 @@ export function SummaryCard({ data }: { data: DashboardPayload }) {
 
       <p className="text-xs text-muted">
         These are recommendations over what is left, not caps — both shrink as you spend.
+        Remaining also treats each budgeted category's full budget as already committed until
+        you actually spend past it, so it can be lower than Salary minus Spent.
       </p>
 
       <div className="flex gap-6 border-t border-slate-100 pt-3 text-xs text-muted">

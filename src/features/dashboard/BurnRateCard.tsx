@@ -12,6 +12,10 @@ export function BurnRateCard({ data, today = new Date() }: { data: DashboardPayl
     salaryCents: data.salary_cents,
     spentCents: data.spent_cents,
     savePercent: data.save_percent,
+    // Keeps "Safe per day" consistent with the dashboard's own Monthly Fun
+    // figure, which anticipates budgeted-but-unspent essential categories
+    // rather than recomputing a split from actual spend alone.
+    funCentsOverride: data.fun_cents,
   })
 
   return (
