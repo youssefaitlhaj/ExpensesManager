@@ -74,11 +74,13 @@ export type DashboardPayload = {
   spent_cents: number
   fixed_cents: number
   variable_cents: number
+  fun_spent_cents: number
   save_percent: number
   remaining_cents: number
   save_cents: number
   fun_cents: number
   categories: DashboardCategory[]
+  fun_categories: DashboardCategory[]
 }
 
 export type SavingsEntry = {

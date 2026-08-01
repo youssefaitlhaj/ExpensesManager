@@ -8,6 +8,7 @@ import { BurnRateCard } from './BurnRateCard'
 import { CategoryDonut } from './CategoryDonut'
 import { BudgetBars } from './BudgetBars'
 import { SavingsBalanceCard } from './SavingsBalanceCard'
+import { FunSpendingCard } from './FunSpendingCard'
 
 export function DashboardPage() {
   const { month } = useMonthParam()
@@ -42,6 +43,7 @@ export function DashboardPage() {
       <SavingsBalanceCard month={month} currency={data.currency} locale={data.locale} />
       <CategoryDonut data={data} />
       <BudgetBars data={data} />
+      <FunSpendingCard data={data} />
     </div>
   )
 }

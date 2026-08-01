@@ -13,11 +13,13 @@ const empty: DashboardPayload = {
   spent_cents: 0,
   fixed_cents: 0,
   variable_cents: 0,
+  fun_spent_cents: 0,
   save_percent: 60,
   remaining_cents: 0,
   save_cents: 0,
   fun_cents: 0,
   categories: [],
+  fun_categories: [],
 }
 
 const populated: DashboardPayload = {
@@ -26,11 +28,15 @@ const populated: DashboardPayload = {
   spent_cents: 120000,
   fixed_cents: 80000,
   variable_cents: 40000,
+  fun_spent_cents: 15000,
   remaining_cents: 380000,
   save_cents: 228000,
   fun_cents: 152000,
   categories: [
     { category_id: 'c1', name: 'Groceries', color: '#12a150', spent_cents: 40000, budget_cents: 50000 },
+  ],
+  fun_categories: [
+    { category_id: 'c2', name: 'Dining', color: '#d98b0b', spent_cents: 15000, budget_cents: null },
   ],
 }
 
@@ -99,6 +105,13 @@ describe('DashboardPage', () => {
     state.data = populated
     renderPage()
     expect(screen.getByTestId('dash-balance-total')).toHaveTextContent('$2,780.00')
+  })
+
+  it('renders the fun spending card once there is data', () => {
+    state.data = populated
+    renderPage()
+    expect(screen.getByText('Fun spending')).toBeInTheDocument()
+    expect(screen.getByText('Dining')).toBeInTheDocument()
   })
 
   it('shows a loading state', () => {

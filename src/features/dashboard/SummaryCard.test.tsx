@@ -11,11 +11,13 @@ const data: DashboardPayload = {
   spent_cents: 200000,
   fixed_cents: 150000,
   variable_cents: 50000,
+  fun_spent_cents: 0,
   save_percent: 60,
   remaining_cents: 300000,
   save_cents: 180000,
   fun_cents: 120000,
   categories: [],
+  fun_categories: [],
 }
 
 describe('SummaryCard', () => {

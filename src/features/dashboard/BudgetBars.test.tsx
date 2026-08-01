@@ -11,6 +11,7 @@ const data: DashboardPayload = {
   spent_cents: 100000,
   fixed_cents: 0,
   variable_cents: 100000,
+  fun_spent_cents: 0,
   save_percent: 60,
   remaining_cents: 400000,
   save_cents: 240000,
@@ -21,6 +22,7 @@ const data: DashboardPayload = {
     { category_id: 'c3', name: 'Rent', color: '#3b6ef6', spent_cents: 50000, budget_cents: 40000 },
     { category_id: 'c4', name: 'Health', color: '#d4344a', spent_cents: 10000, budget_cents: null },
   ],
+  fun_categories: [],
 }
 
 describe('BudgetBars', () => {
