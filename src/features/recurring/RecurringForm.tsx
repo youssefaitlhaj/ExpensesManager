@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/Button'
 import { Input } from '@/components/Input'
+import { Select } from '@/components/Select'
 import { parseAmount } from '@/lib/money'
 import { mapDbError } from '@/lib/dbError'
 import { useMonthParam } from '@/hooks/useMonthParam'
@@ -89,21 +90,20 @@ export function RecurringForm({ rule, onDone }: { rule?: RecurringRule; onDone: 
       <Input label="Label" autoFocus value={label} error={errors.label} onChange={(e) => setLabel(e.target.value)} />
       <Input label="Amount" inputMode="decimal" value={amount} error={errors.amount} onChange={(e) => setAmount(e.target.value)} />
 
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="rule-category" className="text-sm font-medium">Category</label>
-        <select
-          id="rule-category"
-          value={categoryId}
-          onChange={(e) => setCategoryId(e.target.value)}
-          className="rounded-lg border border-slate-300 px-3 py-2.5"
-        >
-          <option value="">Select…</option>
-          {categories?.map((c) => (
-            <option key={c.id} value={c.id}>{c.name}</option>
-          ))}
-        </select>
-        {errors.category && <p role="alert" className="text-sm text-bad">{errors.category}</p>}
-      </div>
+      <Select
+        id="rule-category"
+        label="Category"
+        value={categoryId}
+        error={errors.category}
+        onChange={(e) => setCategoryId(e.target.value)}
+      >
+        <option value="">Select…</option>
+        {categories?.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.name}
+          </option>
+        ))}
+      </Select>
 
       <Input
         label="Day of month"
@@ -135,7 +135,7 @@ export function RecurringForm({ rule, onDone }: { rule?: RecurringRule; onDone: 
       </label>
 
       {errors.server && (
-        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-bad">{errors.server}</p>
+        <p role="alert" className="rounded-lg bg-bad/10 px-3 py-2 text-sm text-bad">{errors.server}</p>
       )}
 
       <div className="flex justify-end gap-2">

@@ -2,6 +2,10 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/Button'
 import { Input } from '@/components/Input'
+import { Select } from '@/components/Select'
+import { PageHeader } from '@/components/PageHeader'
+import { PageSkeleton } from '@/components/Skeleton'
+import { Card, CardTitle } from '@/components/Card'
 import { parseAmount, formatMoney } from '@/lib/money'
 import { monthLabel } from '@/lib/dates'
 import { mapDbError } from '@/lib/dbError'
@@ -57,7 +61,7 @@ export function SettingsPage() {
   if (settingsErr || salaryErr) {
     return <p role="alert" className="text-bad">Could not load settings.</p>
   }
-  if (settingsLoading || salaryLoading || !settings) return <p className="text-muted">Loading…</p>
+  if (settingsLoading || salaryLoading || !settings) return <PageSkeleton rows={3} />
 
   const parsePercent = () => {
     // Order matters: `Number('')` is 0, not NaN, so the blank-check must come
@@ -114,10 +118,10 @@ export function SettingsPage() {
 
   return (
     <section className="flex flex-col gap-6">
-      <h1 className="text-lg font-semibold">Settings</h1>
+      <PageHeader title="Settings" />
 
-      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4">
-        <h2 className="text-sm font-semibold">Income</h2>
+      <Card stagger={1}>
+        <CardTitle>Income</CardTitle>
 
         <label className="flex items-center gap-2 text-sm">
           <input
@@ -153,24 +157,23 @@ export function SettingsPage() {
             Save salary
           </Button>
         </div>
-      </div>
+      </Card>
 
-      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4">
-        <h2 className="text-sm font-semibold">Preferences</h2>
+      <Card stagger={2}>
+        <CardTitle>Preferences</CardTitle>
 
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="currency" className="text-sm font-medium">Currency</label>
-          <select
-            id="currency"
-            value={currency}
-            onChange={(e) => setCurrency(e.target.value)}
-            className="rounded-lg border border-slate-300 px-3 py-2.5"
-          >
-            {CURRENCIES.map((code) => (
-              <option key={code} value={code}>{code}</option>
-            ))}
-          </select>
-        </div>
+        <Select
+          id="currency"
+          label="Currency"
+          value={currency}
+          onChange={(e) => setCurrency(e.target.value)}
+        >
+          {CURRENCIES.map((code) => (
+            <option key={code} value={code}>
+              {code}
+            </option>
+          ))}
+        </Select>
 
         <Input
           label="Save percentage"
@@ -209,23 +212,27 @@ export function SettingsPage() {
             Save settings
           </Button>
         </div>
-      </div>
+      </Card>
 
-      <div className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-4">
-        <h2 className="text-sm font-semibold">Manage</h2>
-        <Link to="/categories" className="text-sm text-accent">Categories</Link>
-        <Link to="/recurring" className="text-sm text-accent">Recurring expenses</Link>
-      </div>
+      <Card stagger={3} className="gap-2">
+        <CardTitle>Manage</CardTitle>
+        <Link to="/categories" className="text-sm text-accent transition hover:text-accent-soft">
+          Categories
+        </Link>
+        <Link to="/recurring" className="text-sm text-accent transition hover:text-accent-soft">
+          Recurring expenses
+        </Link>
+      </Card>
 
       <ImportExportCard />
 
-      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4">
-        <h2 className="text-sm font-semibold">Account</h2>
+      <Card stagger={5}>
+        <CardTitle>Account</CardTitle>
         <p className="text-sm text-muted">{user?.email}</p>
         <div>
           <Button variant="secondary" onClick={signOut}>Sign out</Button>
         </div>
-      </div>
+      </Card>
     </section>
   )
 }

@@ -3,6 +3,10 @@ import { Button } from '@/components/Button'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Sheet } from '@/components/Sheet'
 import { EmptyState } from '@/components/EmptyState'
+import { PageHeader } from '@/components/PageHeader'
+import { PageSkeleton } from '@/components/Skeleton'
+import { RowAction } from '@/components/RowAction'
+import { Card } from '@/components/Card'
 import { Money } from '@/components/Money'
 import { useSettings } from '@/features/settings/useSettings'
 import { useCategories } from '@/features/categories/useCategories'
@@ -12,23 +16,24 @@ import { useRecurringRules, useDeleteRule } from './useRecurringRules'
 import { RecurringForm } from './RecurringForm'
 
 export function RecurringPage() {
-  const { data: rules, isLoading } = useRecurringRules()
+  const { data: rules, isLoading, error } = useRecurringRules()
   const { data: settings } = useSettings()
   const { data: categories } = useCategories()
   const remove = useDeleteRule()
   const [editing, setEditing] = useState<RecurringRule | 'new' | null>(null)
   const [pendingDelete, setPendingDelete] = useState<RecurringRule | null>(null)
 
-  if (isLoading || !settings) return <p className="text-muted">Loading…</p>
+  if (isLoading || !settings) return <PageSkeleton rows={2} />
+  if (error) return <p role="alert" className="text-bad">Could not load recurring expenses.</p>
 
   const nameOf = (id: string) => categories?.find((c) => c.id === id)?.name ?? 'Unknown'
 
   return (
     <section className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-lg font-semibold">Recurring expenses</h1>
-        <Button onClick={() => setEditing('new')}>Add rule</Button>
-      </div>
+      <PageHeader
+        title="Recurring expenses"
+        action={<Button onClick={() => setEditing('new')}>Add rule</Button>}
+      />
 
       {rules?.length === 0 ? (
         <EmptyState
@@ -37,41 +42,39 @@ export function RecurringPage() {
           action={<Button onClick={() => setEditing('new')}>Add rule</Button>}
         />
       ) : (
-        <ul className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white">
-          {rules?.map((rule) => (
-            <li key={rule.id} className="flex items-center gap-3 px-4 py-3">
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm">
-                  {rule.label}
-                  {!rule.is_active && <span className="ml-2 text-xs text-muted">(paused)</span>}
-                </p>
-                <p className="text-xs text-muted">
-                  {nameOf(rule.category_id)} · day {rule.day_of_month}
-                  {rule.end_month && (
-                    <span className={rule.end_month < currentMonthKey() ? 'text-bad' : ''}>
-                      {' '}
-                      · {rule.end_month < currentMonthKey() ? 'ended' : 'ends'} {monthLabel(rule.end_month)}
-                    </span>
-                  )}
-                </p>
-              </div>
-              <Money
-                cents={rule.amount_cents}
-                currency={settings.currency}
-                locale={settings.locale}
-                className="text-sm font-medium tabular-nums"
-              />
-              <button type="button" onClick={() => setEditing(rule)} className="text-xs text-accent">Edit</button>
-              <button
-                type="button"
-                onClick={() => setPendingDelete(rule)}
-                className="text-xs text-muted hover:text-bad"
-              >
-                Delete
-              </button>
-            </li>
-          ))}
-        </ul>
+        <Card variant="flush">
+          <ul className="divide-y divide-slate-200">
+            {rules?.map((rule) => (
+              <li key={rule.id} className="flex items-center gap-3 px-4 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm">
+                    {rule.label}
+                    {!rule.is_active && <span className="ml-2 text-xs text-muted">(paused)</span>}
+                  </p>
+                  <p className="text-xs text-muted">
+                    {nameOf(rule.category_id)} · day {rule.day_of_month}
+                    {rule.end_month && (
+                      <span className={rule.end_month < currentMonthKey() ? 'text-bad' : ''}>
+                        {' '}
+                        · {rule.end_month < currentMonthKey() ? 'ended' : 'ends'} {monthLabel(rule.end_month)}
+                      </span>
+                    )}
+                  </p>
+                </div>
+                <Money
+                  cents={rule.amount_cents}
+                  currency={settings.currency}
+                  locale={settings.locale}
+                  className="text-sm font-medium tabular-nums"
+                />
+                <RowAction onClick={() => setEditing(rule)}>Edit</RowAction>
+                <RowAction tone="destructive" onClick={() => setPendingDelete(rule)}>
+                  Delete
+                </RowAction>
+              </li>
+            ))}
+          </ul>
+        </Card>
       )}
 
       <p className="text-xs text-muted">

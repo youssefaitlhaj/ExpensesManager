@@ -108,7 +108,7 @@ export function SavingsEntryForm({ entry, defaultDate, onDone }: Props) {
       />
 
       {serverError && (
-        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-bad">{serverError}</p>
+        <p role="alert" className="rounded-lg bg-bad/10 px-3 py-2 text-sm text-bad">{serverError}</p>
       )}
 
       <div className="flex justify-end gap-2">

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/Button'
 import { Input } from '@/components/Input'
+import { Select } from '@/components/Select'
 import { parseAmount } from '@/lib/money'
 import { mapDbError } from '@/lib/dbError'
 import type { ExpenseWithCategory } from '@/lib/types'
@@ -83,22 +84,20 @@ export function ExpenseForm({ expense, defaultDate, onDone }: Props) {
         onChange={(e) => setAmount(e.target.value)}
       />
 
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="category" className="text-sm font-medium">Category</label>
-        <select
-          id="category"
-          value={categoryId}
-          onChange={(e) => setCategoryId(e.target.value)}
-          aria-invalid={categoryError ? true : undefined}
-          className="rounded-lg border border-slate-300 px-3 py-2.5"
-        >
-          <option value="">Select…</option>
-          {categories?.map((category) => (
-            <option key={category.id} value={category.id}>{category.name}</option>
-          ))}
-        </select>
-        {categoryError && <p role="alert" className="text-sm text-bad">{categoryError}</p>}
-      </div>
+      <Select
+        id="category"
+        label="Category"
+        value={categoryId}
+        error={categoryError ?? undefined}
+        onChange={(e) => setCategoryId(e.target.value)}
+      >
+        <option value="">Select…</option>
+        {categories?.map((category) => (
+          <option key={category.id} value={category.id}>
+            {category.name}
+          </option>
+        ))}
+      </Select>
 
       <Input label="Date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
       <Input
@@ -109,7 +108,7 @@ export function ExpenseForm({ expense, defaultDate, onDone }: Props) {
       />
 
       {serverError && (
-        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-bad">{serverError}</p>
+        <p role="alert" className="rounded-lg bg-bad/10 px-3 py-2 text-sm text-bad">{serverError}</p>
       )}
 
       <div className="flex justify-end gap-2">

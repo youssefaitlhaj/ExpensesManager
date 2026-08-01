@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/Button'
 import { Money } from '@/components/Money'
+import { PageHeader } from '@/components/PageHeader'
+import { PageSkeleton } from '@/components/Skeleton'
+import { Card } from '@/components/Card'
 import { parseAmount, sumCents } from '@/lib/money'
 import { addMonths, monthLabel } from '@/lib/dates'
 import { mapDbError } from '@/lib/dbError'
@@ -13,7 +16,7 @@ export function BudgetsPage() {
   const { month } = useMonthParam()
   const { data: categories } = useCategories()
   const { data: settings } = useSettings()
-  const { data: budgets, isLoading } = useBudgets(month)
+  const { data: budgets, isLoading, error } = useBudgets(month)
   const setBudget = useSetBudget()
   const copyBudgets = useCopyBudgets()
 
@@ -42,7 +45,8 @@ export function BudgetsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [month, budgetsSignature, categoriesSignature])
 
-  if (isLoading || !settings || !categories) return <p className="text-muted">Loading…</p>
+  if (isLoading || !settings || !categories) return <PageSkeleton rows={2} />
+  if (error) return <p role="alert" className="text-bad">Could not load budgets.</p>
 
   const previous = addMonths(month, -1)
 
@@ -88,10 +92,10 @@ export function BudgetsPage() {
 
   return (
     <section className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-lg font-semibold">Budgets</h1>
-          <p className="text-sm text-muted">
+      <PageHeader
+        title="Budgets"
+        subtitle={
+          <>
             Total budgeted{' '}
             <span data-testid="budget-total" className="font-medium text-ink">
               <Money
@@ -100,44 +104,48 @@ export function BudgetsPage() {
                 locale={settings.locale}
               />
             </span>
-          </p>
-        </div>
-        <Button variant="secondary" onClick={onCopy} disabled={copyBudgets.isPending}>
-          Copy from {monthLabel(previous)}
-        </Button>
-      </div>
+          </>
+        }
+        action={
+          <Button variant="secondary" onClick={onCopy} disabled={copyBudgets.isPending}>
+            Copy from {monthLabel(previous)}
+          </Button>
+        }
+      />
 
       {notice && <p role="status" className="text-sm text-muted">{notice}</p>}
 
-      <ul className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white">
-        {categories.map((category) => (
-          <li key={category.id} className="flex items-center gap-3 px-4 py-3">
-            <span
-              className="h-2.5 w-2.5 shrink-0 rounded-full"
-              style={{ backgroundColor: category.color }}
-              aria-hidden="true"
-            />
-            <label htmlFor={`budget-${category.id}`} className="flex-1 text-sm">
-              {category.name}
-            </label>
-            <div className="flex flex-col items-end">
-              <input
-                id={`budget-${category.id}`}
-                aria-label={`${category.name} budget`}
-                inputMode="decimal"
-                placeholder="—"
-                value={drafts[category.id] ?? ''}
-                onChange={(e) => setDrafts((d) => ({ ...d, [category.id]: e.target.value }))}
-                onBlur={() => commit(category.id)}
-                className="w-28 rounded-lg border border-slate-300 px-3 py-1.5 text-right text-sm tabular-nums"
+      <Card variant="flush">
+        <ul className="divide-y divide-slate-200">
+          {categories.map((category) => (
+            <li key={category.id} className="flex items-center gap-3 px-4 py-3">
+              <span
+                className="h-2.5 w-2.5 shrink-0 rounded-full"
+                style={{ backgroundColor: category.color }}
+                aria-hidden="true"
               />
-              {errors[category.id] && (
-                <span role="alert" className="text-xs text-bad">{errors[category.id]}</span>
-              )}
-            </div>
-          </li>
-        ))}
-      </ul>
+              <label htmlFor={`budget-${category.id}`} className="flex-1 text-sm">
+                {category.name}
+              </label>
+              <div className="flex flex-col items-end">
+                <input
+                  id={`budget-${category.id}`}
+                  aria-label={`${category.name} budget`}
+                  inputMode="decimal"
+                  placeholder="—"
+                  value={drafts[category.id] ?? ''}
+                  onChange={(e) => setDrafts((d) => ({ ...d, [category.id]: e.target.value }))}
+                  onBlur={() => commit(category.id)}
+                  className="w-28 rounded-lg border border-slate-300 px-3 py-1.5 text-right text-sm tabular-nums"
+                />
+                {errors[category.id] && (
+                  <span role="alert" className="text-xs text-bad">{errors[category.id]}</span>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </Card>
 
       <p className="text-xs text-muted">Budgets are per month. Leave a category blank for no cap.</p>
     </section>

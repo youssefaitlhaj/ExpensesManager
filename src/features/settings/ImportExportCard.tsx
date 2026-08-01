@@ -1,5 +1,6 @@
 import { useRef, useState, type ChangeEvent } from 'react'
 import { Button } from '@/components/Button'
+import { Card, CardTitle } from '@/components/Card'
 import { mapDbError } from '@/lib/dbError'
 import { exportHouseholdData } from './useHouseholdExport'
 import { useImportHouseholdData, type ImportSummary } from './useHouseholdImport'
@@ -45,8 +46,8 @@ export function ImportExportCard() {
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4">
-      <h2 className="text-sm font-semibold">Backup</h2>
+    <Card stagger={4}>
+      <CardTitle>Backup</CardTitle>
 
       <div className="flex gap-2">
         <Button variant="secondary" onClick={onExport}>Export as JSON</Button>
@@ -85,6 +86,6 @@ export function ImportExportCard() {
           <li>{summary.savings_entries_added} savings entries added</li>
         </ul>
       )}
-    </div>
+    </Card>
   )
 }

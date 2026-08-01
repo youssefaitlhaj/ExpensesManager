@@ -3,6 +3,10 @@ import { Button } from '@/components/Button'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Sheet } from '@/components/Sheet'
 import { EmptyState } from '@/components/EmptyState'
+import { PageHeader } from '@/components/PageHeader'
+import { PageSkeleton } from '@/components/Skeleton'
+import { RowAction } from '@/components/RowAction'
+import { Card, CardLabel } from '@/components/Card'
 import { Money } from '@/components/Money'
 import { todayISO, monthLabel } from '@/lib/dates'
 import { useMonthParam } from '@/hooks/useMonthParam'
@@ -15,32 +19,33 @@ import { SavingsEntryForm } from './SavingsEntryForm'
 export function SavingsPage() {
   const { month } = useMonthParam()
   const { data: settings } = useSettings()
-  const { data: balance, isLoading: balanceLoading } = useSavingsBalance(month)
-  const { data: entries, isLoading: entriesLoading } = useSavingsEntries()
+  const { data: balance, isLoading: balanceLoading, error: balanceError } = useSavingsBalance(month)
+  const { data: entries, isLoading: entriesLoading, error: entriesError } = useSavingsEntries()
   const remove = useDeleteSavingsEntry()
 
   const [editing, setEditing] = useState<SavingsEntry | 'new' | null>(null)
   const [pendingDelete, setPendingDelete] = useState<SavingsEntry | null>(null)
 
   if (balanceLoading || entriesLoading || !settings || !balance) {
-    return <p className="text-muted">Loading…</p>
+    return <PageSkeleton rows={2} />
+  }
+  if (balanceError || entriesError) {
+    return <p role="alert" className="text-bad">Could not load your savings.</p>
   }
 
   const { currency, locale } = settings
 
   return (
     <section className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-lg font-semibold">Savings</h1>
-        <Button onClick={() => setEditing('new')}>Add entry</Button>
-      </div>
+      <PageHeader
+        title="Savings"
+        action={<Button onClick={() => setEditing('new')}>Add entry</Button>}
+      />
 
-      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4">
-        <p className="text-xs uppercase tracking-wide text-muted">
-          Balance as of {monthLabel(month, locale)}
-        </p>
-        <p data-testid="balance-total" className="text-3xl font-semibold tabular-nums">
-          <Money cents={balance.total_cents} currency={currency} locale={locale} />
+      <Card stagger={1}>
+        <CardLabel>Balance as of {monthLabel(month, locale)}</CardLabel>
+        <p data-testid="balance-total" className="text-4xl font-semibold tabular-nums">
+          <Money cents={balance.total_cents} currency={currency} locale={locale} animate />
         </p>
         <div className="flex gap-6 border-t border-slate-100 pt-3 text-xs text-muted">
           <span>
@@ -69,9 +74,9 @@ export function SavingsPage() {
             this month.
           </p>
         )}
-      </div>
+      </Card>
 
-      <h2 className="text-sm font-semibold">Manual entries</h2>
+      <h2 className="text-base font-semibold tracking-tight">Manual entries</h2>
 
       {entries?.length === 0 ? (
         <EmptyState
@@ -80,43 +85,42 @@ export function SavingsPage() {
           action={<Button onClick={() => setEditing('new')}>Add entry</Button>}
         />
       ) : (
-        <ul className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white">
-          {entries?.map((entry) => (
-            <li key={entry.id} className="flex items-center gap-3 px-4 py-3">
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm">{entry.note ?? 'Manual entry'}</p>
-                <p className="text-xs text-muted">
-                  {new Intl.DateTimeFormat(locale, { dateStyle: 'medium' })
-                    .format(new Date(`${entry.occurred_on}T00:00:00`))}
-                </p>
-              </div>
-              <Money
-                cents={entry.amount_cents}
-                currency={currency}
-                locale={locale}
-                className={`text-sm font-medium tabular-nums ${
-                  entry.amount_cents < 0 ? 'text-bad' : 'text-good'
-                }`}
-              />
-              <button
-                type="button"
-                aria-label={`Edit ${entry.note ?? 'entry'}`}
-                onClick={() => setEditing(entry)}
-                className="text-xs text-accent"
-              >
-                Edit
-              </button>
-              <button
-                type="button"
-                aria-label={`Delete ${entry.note ?? 'entry'}`}
-                onClick={() => setPendingDelete(entry)}
-                className="text-xs text-muted hover:text-bad"
-              >
-                Delete
-              </button>
-            </li>
-          ))}
-        </ul>
+        <Card variant="flush">
+          <ul className="divide-y divide-slate-200">
+            {entries?.map((entry) => (
+              <li key={entry.id} className="flex items-center gap-3 px-4 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm">{entry.note ?? 'Manual entry'}</p>
+                  <p className="text-xs text-muted">
+                    {new Intl.DateTimeFormat(locale, { dateStyle: 'medium' })
+                      .format(new Date(`${entry.occurred_on}T00:00:00`))}
+                  </p>
+                </div>
+                <Money
+                  cents={entry.amount_cents}
+                  currency={currency}
+                  locale={locale}
+                  className={`text-sm font-medium tabular-nums ${
+                    entry.amount_cents < 0 ? 'text-bad' : 'text-good'
+                  }`}
+                />
+                <RowAction
+                  aria-label={`Edit ${entry.note ?? 'entry'}`}
+                  onClick={() => setEditing(entry)}
+                >
+                  Edit
+                </RowAction>
+                <RowAction
+                  tone="destructive"
+                  aria-label={`Delete ${entry.note ?? 'entry'}`}
+                  onClick={() => setPendingDelete(entry)}
+                >
+                  Delete
+                </RowAction>
+              </li>
+            ))}
+          </ul>
+        </Card>
       )}
 
       <Sheet

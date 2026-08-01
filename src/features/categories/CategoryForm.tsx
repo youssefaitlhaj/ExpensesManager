@@ -91,7 +91,7 @@ export function CategoryForm({ category, onDone }: { category?: Category; onDone
       </fieldset>
 
       {serverError && (
-        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-bad">
+        <p role="alert" className="rounded-lg bg-bad/10 px-3 py-2 text-sm text-bad">
           {serverError}
         </p>
       )}

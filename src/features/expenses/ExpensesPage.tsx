@@ -2,6 +2,9 @@ import { useMemo, useState } from 'react'
 import { Button } from '@/components/Button'
 import { Sheet } from '@/components/Sheet'
 import { EmptyState } from '@/components/EmptyState'
+import { PageHeader } from '@/components/PageHeader'
+import { PageSkeleton } from '@/components/Skeleton'
+import { Select } from '@/components/Select'
 import { Money } from '@/components/Money'
 import { sumCents } from '@/lib/money'
 import { todayISO, isSameMonth } from '@/lib/dates'
@@ -28,7 +31,7 @@ export function ExpensesPage() {
     [expenses, filter],
   )
 
-  if (isLoading || !settings) return <p className="text-muted">Loading…</p>
+  if (isLoading || !settings) return <PageSkeleton rows={3} />
   if (error) return <p role="alert" className="text-bad">Could not load expenses.</p>
 
   // Adding to a past or future month should default to that month's 1st, not today.
@@ -36,10 +39,10 @@ export function ExpensesPage() {
 
   return (
     <section className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-lg font-semibold">Expenses</h1>
-          <p className="text-sm text-muted">
+      <PageHeader
+        title="Expenses"
+        subtitle={
+          <>
             Total{' '}
             <Money
               cents={sumCents(visible.map((e) => e.amount_cents))}
@@ -47,25 +50,24 @@ export function ExpensesPage() {
               locale={settings.locale}
               className="font-medium text-ink"
             />
-          </p>
-        </div>
-        <Button onClick={() => setEditing('new')}>Add expense</Button>
-      </div>
+          </>
+        }
+        action={<Button onClick={() => setEditing('new')}>Add expense</Button>}
+      />
 
-      <label className="flex flex-col gap-1.5">
-        <span className="sr-only">Filter by category</span>
-        <select
-          aria-label="Filter by category"
-          value={filter}
-          onChange={(e) => setFilter(e.target.value)}
-          className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-        >
-          <option value="">All categories</option>
-          {categories?.map((c) => (
-            <option key={c.id} value={c.id}>{c.name}</option>
-          ))}
-        </select>
-      </label>
+      <Select
+        label="Filter by category"
+        hideLabel
+        value={filter}
+        onChange={(e) => setFilter(e.target.value)}
+      >
+        <option value="">All categories</option>
+        {categories?.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.name}
+          </option>
+        ))}
+      </Select>
 
       {visible.length === 0 ? (
         <EmptyState
