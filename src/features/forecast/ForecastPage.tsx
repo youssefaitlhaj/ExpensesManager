@@ -43,14 +43,17 @@ export function ForecastPage() {
   // SettingsPage uses for its own salary field.
   useEffect(() => {
     if (salary) setSalaryInput(toMajorUnits(salary.amountCents))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [salary?.amountCents])
 
   useEffect(() => {
     if (dashboard) setExpensesInput(toMajorUnits(dashboard.spent_cents))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dashboard?.spent_cents])
 
   useEffect(() => {
     if (settings) setSavePercentInput(String(settings.save_percent))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings?.save_percent])
 
   const loading =
