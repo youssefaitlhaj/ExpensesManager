@@ -3,6 +3,7 @@ import { Button } from '@/components/Button'
 import { Input } from '@/components/Input'
 import { parseAmount } from '@/lib/money'
 import { mapDbError } from '@/lib/dbError'
+import { useTranslation, type TranslationKey } from '@/lib/i18n'
 import type { SavingsEntry } from '@/lib/types'
 import { useSettings } from '@/features/settings/useSettings'
 import { useCreateSavingsEntry, useUpdateSavingsEntry } from './useSavingsEntries'
@@ -16,6 +17,7 @@ type Props = {
 type Direction = 'deposit' | 'withdrawal'
 
 export function SavingsEntryForm({ entry, defaultDate, onDone }: Props) {
+  const { t } = useTranslation()
   const { data: settings } = useSettings()
   const create = useCreateSavingsEntry()
   const update = useUpdateSavingsEntry()
@@ -46,7 +48,7 @@ export function SavingsEntryForm({ entry, defaultDate, onDone }: Props) {
       return
     }
     if (cents <= 0) {
-      setAmountError('Amount must be more than zero')
+      setAmountError('errors.amountMoreThanZero')
       return
     }
 
@@ -71,11 +73,11 @@ export function SavingsEntryForm({ entry, defaultDate, onDone }: Props) {
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
       <fieldset className="flex gap-4">
-        <legend className="mb-1.5 text-sm font-medium">Direction</legend>
+        <legend className="mb-1.5 text-sm font-medium">{t('savings.direction')}</legend>
         {(
           [
-            { value: 'deposit', label: 'Deposit' },
-            { value: 'withdrawal', label: 'Withdrawal' },
+            { value: 'deposit', label: t('savings.deposit') },
+            { value: 'withdrawal', label: t('savings.withdrawal') },
           ] as const
         ).map((option) => (
           <label key={option.value} className="flex items-center gap-2 text-sm">
@@ -92,28 +94,28 @@ export function SavingsEntryForm({ entry, defaultDate, onDone }: Props) {
       </fieldset>
 
       <Input
-        label="Amount"
+        label={t('expenses.amount')}
         inputMode="decimal"
         autoFocus
         value={amount}
-        error={amountError ?? undefined}
+        error={amountError ? t(amountError as TranslationKey) : undefined}
         onChange={(e) => setAmount(e.target.value)}
       />
-      <Input label="Date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+      <Input label={t('expenses.date')} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
       <Input
-        label="Note (optional)"
+        label={t('expenses.noteOptional')}
         maxLength={200}
         value={note}
         onChange={(e) => setNote(e.target.value)}
       />
 
       {serverError && (
-        <p role="alert" className="rounded-lg bg-bad/10 px-3 py-2 text-sm text-bad">{serverError}</p>
+        <p role="alert" className="rounded-lg bg-bad/10 px-3 py-2 text-sm text-bad">{t(serverError as TranslationKey)}</p>
       )}
 
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="secondary" onClick={onDone}>Cancel</Button>
-        <Button type="submit" disabled={create.isPending || update.isPending}>Save</Button>
+        <Button type="button" variant="secondary" onClick={onDone}>{t('common.cancel')}</Button>
+        <Button type="submit" disabled={create.isPending || update.isPending}>{t('common.save')}</Button>
       </div>
     </form>
   )

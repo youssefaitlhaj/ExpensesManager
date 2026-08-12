@@ -74,6 +74,19 @@ describe('computeBurnRate — current month', () => {
     expect(allSave.funCents).toBe(0)
     expect(allSave.safePerDayCents).toBe(0)
   })
+
+  it('uses funCentsOverride for the split instead of recomputing from spentCents', () => {
+    const result = computeBurnRate({
+      ...base,
+      today: july10,
+      spentCents: 100_000,
+      funCentsOverride: 210_000,
+    })
+    // Without the override this would be 360_000 (see the earlier test) —
+    // the override wins, and safePerDayCents is spread from it.
+    expect(result.funCents).toBe(210_000)
+    expect(result.safePerDayCents).toBe(Math.floor(210_000 / 21))
+  })
 })
 
 describe('computeBurnRate — past month', () => {

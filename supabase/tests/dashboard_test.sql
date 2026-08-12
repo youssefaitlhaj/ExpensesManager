@@ -1,5 +1,5 @@
 begin;
-select plan(19);
+select plan(21);
 
 insert into auth.users (id, email, instance_id, aud, role)
 values ('11111111-1111-1111-1111-111111111111', 'alice@test.dev',
@@ -62,19 +62,19 @@ select is(
 
 select is(
   (public.month_dashboard('2026-07-01') ->> 'remaining_cents')::bigint,
-  300000::bigint,
-  'reports what is left of the salary'
+  290000::bigint,
+  'reports what is left after treating the Groceries budget (600.00, above its 500.00 actual) as already committed'
 );
 
 select is(
   (public.month_dashboard('2026-07-01') ->> 'save_cents')::bigint,
-  180000::bigint,
-  'sends 60 percent of the remainder to saving'
+  174000::bigint,
+  'sends 60 percent of the projected remainder to saving'
 );
 
 select is(
   (public.month_dashboard('2026-07-01') ->> 'fun_cents')::bigint,
-  120000::bigint,
+  116000::bigint,
   'leaves the rest as fun money'
 );
 
@@ -171,6 +171,32 @@ select is(
    where c ->> 'name' = 'Dining'),
   25000::bigint,
   'lists fun-category spending in fun_categories'
+);
+
+-- A Transport budget with nothing spent against it yet.
+insert into budgets (household_id, category_id, month, amount_cents)
+select hm.household_id, c.id, '2026-07-01', 100000
+from household_members hm
+join categories c on c.household_id = hm.household_id and c.name = 'Transport'
+where hm.user_id = '11111111-1111-1111-1111-111111111111';
+
+select is(
+  (public.month_dashboard('2026-07-01') ->> 'remaining_cents')::bigint,
+  190000::bigint,
+  'anticipates a budgeted-but-unspent category as already committed (290000 - 100000)'
+);
+
+-- Transport spending now exceeds its own budget.
+insert into expenses (household_id, category_id, amount_cents, occurred_on)
+select hm.household_id, c.id, 150000, '2026-07-20'
+from household_members hm
+join categories c on c.household_id = hm.household_id and c.name = 'Transport'
+where hm.user_id = '11111111-1111-1111-1111-111111111111';
+
+select is(
+  (public.month_dashboard('2026-07-01') ->> 'remaining_cents')::bigint,
+  140000::bigint,
+  'uses actual spend once it exceeds the budgeted amount (290000 - 150000)'
 );
 
 select * from finish();

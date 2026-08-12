@@ -8,6 +8,7 @@ import { Card, CardTitle } from '@/components/Card'
 import { parseAmount, sumCents } from '@/lib/money'
 import { addMonths, monthLabel } from '@/lib/dates'
 import { mapDbError } from '@/lib/dbError'
+import { useTranslation, type TranslationKey } from '@/lib/i18n'
 import { useMonthParam } from '@/hooks/useMonthParam'
 import { useCategories } from '@/features/categories/useCategories'
 import { useSettings } from '@/features/settings/useSettings'
@@ -15,6 +16,7 @@ import { useBudgets, useSetBudget, useCopyBudgets } from './useBudgets'
 import { useFunBudget, useSetFunBudget } from './useFunBudget'
 
 export function BudgetsPage() {
+  const { t } = useTranslation()
   const { month } = useMonthParam()
   const { data: categories } = useCategories()
   const { data: settings } = useSettings()
@@ -60,7 +62,7 @@ export function BudgetsPage() {
   }, [month, funBudget])
 
   if (isLoading || !settings || !categories) return <PageSkeleton rows={2} />
-  if (error) return <p role="alert" className="text-bad">Could not load budgets.</p>
+  if (error) return <p role="alert" className="text-bad">{t('budgets.loadError')}</p>
 
   const previous = addMonths(month, -1)
 
@@ -130,16 +132,20 @@ export function BudgetsPage() {
   const onCopy = async () => {
     setNotice(null)
     const copied = await copyBudgets.mutateAsync({ from: previous, to: month })
-    setNotice(copied === 0 ? `No budgets set in ${monthLabel(previous)}.` : `Copied ${copied} budgets.`)
+    setNotice(
+      copied === 0
+        ? t('budgets.noneCopied', { month: monthLabel(previous, settings.locale) })
+        : t('budgets.copiedCount', { count: copied }),
+    )
   }
 
   return (
     <section className="flex flex-col gap-4">
       <PageHeader
-        title="Budgets"
+        title={t('budgets.title')}
         subtitle={
           <>
-            Total budgeted{' '}
+            {t('budgets.totalBudgeted')}{' '}
             <span data-testid="budget-total" className="font-medium text-ink">
               <Money
                 cents={sumCents(visibleBudgets.map((b) => b.amount_cents))}
@@ -151,7 +157,7 @@ export function BudgetsPage() {
         }
         action={
           <Button variant="secondary" onClick={onCopy} disabled={copyBudgets.isPending}>
-            Copy from {monthLabel(previous)}
+            {t('budgets.copyFrom', { month: monthLabel(previous, settings.locale) })}
           </Button>
         }
       />
@@ -159,17 +165,14 @@ export function BudgetsPage() {
       {notice && <p role="status" className="text-sm text-muted">{notice}</p>}
 
       <Card stagger={1}>
-        <CardTitle>Fun budget</CardTitle>
-        <p className="text-sm text-muted">
-          Overrides the recommended Monthly Fun allowance shown on the dashboard. Leave blank to
-          use the recommended split instead.
-        </p>
+        <CardTitle>{t('budgets.funBudget')}</CardTitle>
+        <p className="text-sm text-muted">{t('budgets.funBudgetHint')}</p>
         <Input
-          label="Amount"
+          label={t('expenses.amount')}
           inputMode="decimal"
-          placeholder="Recommended split"
+          placeholder={t('budgets.recommendedSplit')}
           value={funBudgetDraft}
-          error={funBudgetError || undefined}
+          error={funBudgetError ? t(funBudgetError as TranslationKey) : undefined}
           onChange={(e) => setFunBudgetDraft(e.target.value)}
           onBlur={commitFunBudget}
         />
@@ -190,7 +193,7 @@ export function BudgetsPage() {
               <div className="flex flex-col items-end">
                 <input
                   id={`budget-${category.id}`}
-                  aria-label={`${category.name} budget`}
+                  aria-label={t('budgets.categoryBudget', { name: category.name })}
                   inputMode="decimal"
                   placeholder="—"
                   value={drafts[category.id] ?? ''}
@@ -199,7 +202,7 @@ export function BudgetsPage() {
                   className="w-28 rounded-lg border border-slate-300 px-3 py-1.5 text-right text-sm tabular-nums"
                 />
                 {errors[category.id] && (
-                  <span role="alert" className="text-xs text-bad">{errors[category.id]}</span>
+                  <span role="alert" className="text-xs text-bad">{t(errors[category.id] as TranslationKey)}</span>
                 )}
               </div>
             </li>
@@ -207,7 +210,7 @@ export function BudgetsPage() {
         </ul>
       </Card>
 
-      <p className="text-xs text-muted">Budgets are per month. Leave a category blank for no cap.</p>
+      <p className="text-xs text-muted">{t('budgets.perMonthHint')}</p>
     </section>
   )
 }

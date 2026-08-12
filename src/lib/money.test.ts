@@ -48,19 +48,19 @@ describe('parseAmount', () => {
   })
 
   it('rejects empty input', () => {
-    expect(() => parseAmount('')).toThrow('Enter an amount')
+    expect(() => parseAmount('')).toThrow('errors.enterAmount')
   })
 
   it('rejects non-numeric input', () => {
-    expect(() => parseAmount('abc')).toThrow('Enter a valid amount')
-    expect(() => parseAmount('1e2')).toThrow('Enter a valid amount')
-    expect(() => parseAmount('+5')).toThrow('Enter a valid amount')
-    expect(() => parseAmount('1.2.3')).toThrow('Enter a valid amount')
-    expect(() => parseAmount('5.')).toThrow('Enter a valid amount')
+    expect(() => parseAmount('abc')).toThrow('errors.invalidAmount')
+    expect(() => parseAmount('1e2')).toThrow('errors.invalidAmount')
+    expect(() => parseAmount('+5')).toThrow('errors.invalidAmount')
+    expect(() => parseAmount('1.2.3')).toThrow('errors.invalidAmount')
+    expect(() => parseAmount('5.')).toThrow('errors.invalidAmount')
   })
 
   it('rejects negative amounts', () => {
-    expect(() => parseAmount('-5')).toThrow('Amount must be positive')
+    expect(() => parseAmount('-5')).toThrow('errors.positiveAmount')
   })
 
   it('parses JPY (0 decimal places) without multiplying by 100', () => {

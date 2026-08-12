@@ -5,7 +5,7 @@ import type { HouseholdSettings } from '@/lib/types'
 
 export const settingsKey = ['settings'] as const
 
-export function useSettings() {
+export function useSettings(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: settingsKey,
     queryFn: async (): Promise<HouseholdSettings> => {
@@ -13,6 +13,7 @@ export function useSettings() {
       if (error) throw error
       return data
     },
+    enabled: options?.enabled,
   })
 }
 

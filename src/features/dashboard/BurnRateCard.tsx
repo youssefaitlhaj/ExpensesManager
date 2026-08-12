@@ -1,9 +1,11 @@
 import { Money } from '@/components/Money'
 import { Card, CardTitle, CardLabel } from '@/components/Card'
 import { computeBurnRate } from '@/domain/burnRate'
+import { useTranslation } from '@/lib/i18n'
 import type { DashboardPayload } from '@/lib/types'
 
 export function BurnRateCard({ data, today = new Date() }: { data: DashboardPayload; today?: Date }) {
+  const { t } = useTranslation()
   const { currency, locale } = data
 
   const burn = computeBurnRate({
@@ -12,15 +14,19 @@ export function BurnRateCard({ data, today = new Date() }: { data: DashboardPayl
     salaryCents: data.salary_cents,
     spentCents: data.spent_cents,
     savePercent: data.save_percent,
+    // Keeps "Safe per day" consistent with the dashboard's own Monthly Fun
+    // figure, which anticipates budgeted-but-unspent essential categories
+    // rather than recomputing a split from actual spend alone.
+    funCentsOverride: data.fun_cents,
   })
 
   return (
     <Card stagger={2}>
-      <CardTitle>Pace</CardTitle>
+      <CardTitle>{t('dashboard.pace')}</CardTitle>
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <div>
-          <CardLabel>Per day so far</CardLabel>
+          <CardLabel>{t('dashboard.perDaySoFar')}</CardLabel>
           <p data-testid="daily-burn" className="text-base font-semibold tabular-nums">
             <Money cents={burn.dailyBurnCents} currency={currency} locale={locale} />
           </p>
@@ -28,7 +34,7 @@ export function BurnRateCard({ data, today = new Date() }: { data: DashboardPayl
 
         {burn.phase !== 'past' && (
           <div>
-            <CardLabel title="Your fun money spread over the days left">Safe per day</CardLabel>
+            <CardLabel title={t('dashboard.safePerDayHint')}>{t('dashboard.safePerDay')}</CardLabel>
             <p
               data-testid="safe-per-day"
               className={`text-base font-semibold tabular-nums ${
@@ -42,7 +48,7 @@ export function BurnRateCard({ data, today = new Date() }: { data: DashboardPayl
 
         {burn.phase !== 'future' && (
           <div>
-            <CardLabel>{burn.phase === 'past' ? 'Month total' : 'Projected'}</CardLabel>
+            <CardLabel>{burn.phase === 'past' ? t('dashboard.monthTotal') : t('dashboard.projected')}</CardLabel>
             <p
               data-testid="projected"
               className={`text-base font-semibold tabular-nums ${burn.isOverPace ? 'text-bad' : 'text-ink'}`}
@@ -53,7 +59,7 @@ export function BurnRateCard({ data, today = new Date() }: { data: DashboardPayl
         )}
 
         <div>
-          <CardLabel>Days left</CardLabel>
+          <CardLabel>{t('dashboard.daysLeft')}</CardLabel>
           <p data-testid="days-remaining" className="text-base font-semibold tabular-nums">
             {burn.daysRemaining}
           </p>
@@ -62,14 +68,14 @@ export function BurnRateCard({ data, today = new Date() }: { data: DashboardPayl
 
       {burn.isOverPace && (
         <p role="status" className="rounded-lg bg-bad/10 px-3 py-2 text-sm text-bad">
-          At this pace you finish the month over budget by{' '}
+          {t('dashboard.overPacePrefix')}{' '}
           <Money
             cents={burn.projectedTotalCents - data.salary_cents}
             currency={currency}
             locale={locale}
             className="font-medium"
           />
-          , leaving nothing to save.
+          {t('dashboard.overPaceSuffix')}
         </p>
       )}
     </Card>

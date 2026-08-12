@@ -12,6 +12,14 @@ import { mapDbError } from '@/lib/dbError'
 import { splitRemaining } from '@/domain/savings'
 import { useMonthParam } from '@/hooks/useMonthParam'
 import { useAuth } from '@/features/auth/AuthProvider'
+import {
+  useTranslation,
+  languageFromLocale,
+  localeForLanguage,
+  storeLanguage,
+  type Language,
+  type TranslationKey,
+} from '@/lib/i18n'
 import { useSettings, useUpdateSettings } from './useSettings'
 import { useSalary, useSetSalary } from './useSalary'
 import { ImportExportCard } from './ImportExportCard'
@@ -19,6 +27,7 @@ import { ImportExportCard } from './ImportExportCard'
 const CURRENCIES = ['USD', 'EUR', 'GBP', 'MAD', 'CAD', 'AUD', 'CHF', 'JPY', 'SEK', 'AED']
 
 export function SettingsPage() {
+  const { t } = useTranslation()
   const { month } = useMonthParam()
   const { user, signOut } = useAuth()
 
@@ -31,6 +40,7 @@ export function SettingsPage() {
   const [salaryError, setSalaryError] = useState<string | null>(null)
 
   const [currency, setCurrency] = useState('USD')
+  const [language, setLanguage] = useState<Language>('en')
   const [saveInput, setSaveInput] = useState('60')
   const [saveError, setSaveError] = useState<string | null>(null)
   const [salaryRecurring, setSalaryRecurring] = useState(false)
@@ -49,6 +59,7 @@ export function SettingsPage() {
   useEffect(() => {
     if (!settings) return
     setCurrency(settings.currency)
+    setLanguage(languageFromLocale(settings.locale))
     setSaveInput(String(settings.save_percent))
     setSalaryRecurring(settings.salary_recurring)
     // Depend on the primitive fields, not the `settings` object itself: a
@@ -56,10 +67,10 @@ export function SettingsPage() {
     // object identity even when the values are unchanged, which would
     // otherwise reset in-progress edits on every unrelated re-render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settings?.currency, settings?.save_percent, settings?.salary_recurring])
+  }, [settings?.currency, settings?.locale, settings?.save_percent, settings?.salary_recurring])
 
   if (settingsErr || salaryErr) {
-    return <p role="alert" className="text-bad">Could not load settings.</p>
+    return <p role="alert" className="text-bad">{t('settings.loadError')}</p>
   }
   if (settingsLoading || salaryLoading || !settings) return <PageSkeleton rows={3} />
 
@@ -68,12 +79,12 @@ export function SettingsPage() {
     // before the numeric check — otherwise a cleared field silently validates
     // as a legitimate 0% and would save with no error shown.
     const raw = saveInput.trim()
-    if (raw === '') throw new Error('Enter 0 to 100')
+    if (raw === '') throw new Error('errors.enterPercent')
     const pct = Number(raw)
-    if (!Number.isFinite(pct) || pct < 0 || pct > 100) throw new Error('Enter 0 to 100')
+    if (!Number.isFinite(pct) || pct < 0 || pct > 100) throw new Error('errors.enterPercent')
     // The column is an integer; round silently instead of rejecting would
     // change what the user typed without telling them, so reject instead.
-    if (!Number.isInteger(pct)) throw new Error('Use a whole number')
+    if (!Number.isInteger(pct)) throw new Error('errors.wholeNumber')
     return pct
   }
 
@@ -87,13 +98,15 @@ export function SettingsPage() {
   }
   const preview = splitRemaining(effectiveSalary?.amountCents ?? 0, 0, previewPercent)
 
+  // `salaryError`/`saveError` hold translation keys, never English text --
+  // translated only where they're rendered.
   const onSaveSalary = async () => {
     setSalaryError(null)
     try {
       const amountCents = parseAmount(salaryInput, currency)
       await setSalary.mutateAsync({ month, amountCents })
     } catch (err) {
-      setSalaryError(err instanceof Error && err.message === 'Enter a valid amount'
+      setSalaryError(err instanceof Error && err.message === 'errors.invalidAmount'
         ? err.message
         : mapDbError(err))
     }
@@ -105,12 +118,13 @@ export function SettingsPage() {
       const save_percent = parsePercent()
       await updateSettings.mutateAsync({
         currency,
-        locale: settings.locale,
+        locale: localeForLanguage(language),
         save_percent,
         salary_recurring: salaryRecurring,
       })
+      storeLanguage(language)
     } catch (err) {
-      setSaveError(err instanceof Error && err.message === 'Enter 0 to 100'
+      setSaveError(err instanceof Error && err.message === 'errors.enterPercent'
         ? err.message
         : mapDbError(err))
     }
@@ -118,10 +132,10 @@ export function SettingsPage() {
 
   return (
     <section className="flex flex-col gap-6">
-      <PageHeader title="Settings" />
+      <PageHeader title={t('settings.title')} />
 
       <Card stagger={1}>
-        <CardTitle>Income</CardTitle>
+        <CardTitle>{t('settings.income')}</CardTitle>
 
         <label className="flex items-center gap-2 text-sm">
           <input
@@ -129,42 +143,36 @@ export function SettingsPage() {
             checked={salaryRecurring}
             onChange={(e) => setSalaryRecurring(e.target.checked)}
           />
-          Same salary for all months
+          {t('settings.sameSalary')}
         </label>
-        <p className="-mt-2 text-xs text-muted">
-          When checked, a month with no salary entered yet uses the most recent month's amount
-          automatically, and the dashboard updates on its own. Entering an amount for a specific
-          month (a raise, say) always applies from that month onward — nothing already recorded
-          changes. This is saved with the settings below.
-        </p>
+        <p className="-mt-2 text-xs text-muted">{t('settings.sameSalaryHint')}</p>
 
         <Input
-          label={`Salary for ${monthLabel(month)}`}
+          label={t('settings.salaryFor', { month: monthLabel(month, settings.locale) })}
           inputMode="decimal"
           value={salaryInput}
-          error={salaryError ?? undefined}
+          error={salaryError ? t(salaryError as TranslationKey) : undefined}
           onChange={(e) => setSalaryInput(e.target.value)}
         />
         {effectiveSalary?.isInherited && effectiveSalary.sourceMonth && (
           <p className="-mt-2 text-xs text-muted">
-            Carried forward from {monthLabel(effectiveSalary.sourceMonth)}. Saving here sets this
-            month's own amount and becomes what later months inherit from.
+            {t('settings.carriedForward', { month: monthLabel(effectiveSalary.sourceMonth, settings.locale) })}
           </p>
         )}
-        <p className="text-xs text-muted">Salary is set per month, so a raise only affects months after it.</p>
+        <p className="text-xs text-muted">{t('settings.salaryPerMonthHint')}</p>
         <div>
           <Button onClick={onSaveSalary} disabled={setSalary.isPending}>
-            Save salary
+            {t('settings.saveSalary')}
           </Button>
         </div>
       </Card>
 
       <Card stagger={2}>
-        <CardTitle>Preferences</CardTitle>
+        <CardTitle>{t('settings.preferences')}</CardTitle>
 
         <Select
           id="currency"
-          label="Currency"
+          label={t('settings.currency')}
           value={currency}
           onChange={(e) => setCurrency(e.target.value)}
         >
@@ -175,62 +183,71 @@ export function SettingsPage() {
           ))}
         </Select>
 
+        <Select
+          id="language"
+          label={t('app.language')}
+          value={language}
+          onChange={(e) => setLanguage(e.target.value as Language)}
+        >
+          <option value="en">{t('app.languageEnglish')}</option>
+          <option value="fr">{t('app.languageFrench')}</option>
+        </Select>
+
         <Input
-          label="Save percentage"
+          label={t('settings.savePercentage')}
           type="number"
           min={0}
           max={100}
           value={saveInput}
-          error={saveError ?? undefined}
+          error={saveError ? t(saveError as TranslationKey) : undefined}
           onChange={(e) => setSaveInput(e.target.value)}
         />
         <p className="-mt-2 text-xs text-muted">
-          Of whatever is left each month, this share is earmarked for saving. Fun money gets the
-          remaining <span data-testid="fun-percent">{100 - previewPercent}</span>%.
+          {t('settings.saveHintPrefix')}{' '}
+          <span data-testid="fun-percent">{100 - previewPercent}</span>
+          {t('settings.saveHintSuffix')}
         </p>
 
         <div className="flex gap-6 rounded-lg bg-slate-50 px-3 py-2.5 text-sm">
           <span>
-            Saving{' '}
+            {t('settings.saving')}{' '}
             <span data-testid="save-preview" className="font-medium text-good">
               {formatMoney(preview.saveCents, currency, settings.locale)}
             </span>
           </span>
           <span>
-            Fun{' '}
+            {t('settings.fun')}{' '}
             <span data-testid="fun-preview" className="font-medium text-accent">
               {formatMoney(preview.funCents, currency, settings.locale)}
             </span>
           </span>
         </div>
-        <p className="-mt-1 text-xs text-muted">
-          Based on this month's salary before any spending. The dashboard shows the live split.
-        </p>
+        <p className="-mt-1 text-xs text-muted">{t('settings.previewHint')}</p>
 
         <div>
           <Button onClick={onSaveSettings} disabled={updateSettings.isPending}>
-            Save settings
+            {t('settings.saveSettings')}
           </Button>
         </div>
       </Card>
 
       <Card stagger={3} className="gap-2">
-        <CardTitle>Manage</CardTitle>
+        <CardTitle>{t('settings.manage')}</CardTitle>
         <Link to="/categories" className="text-sm text-accent transition hover:text-accent-soft">
-          Categories
+          {t('nav.categories')}
         </Link>
         <Link to="/recurring" className="text-sm text-accent transition hover:text-accent-soft">
-          Recurring expenses
+          {t('settings.manageRecurring')}
         </Link>
       </Card>
 
       <ImportExportCard />
 
       <Card stagger={5}>
-        <CardTitle>Account</CardTitle>
+        <CardTitle>{t('settings.account')}</CardTitle>
         <p className="text-sm text-muted">{user?.email}</p>
         <div>
-          <Button variant="secondary" onClick={signOut}>Sign out</Button>
+          <Button variant="secondary" onClick={signOut}>{t('settings.signOut')}</Button>
         </div>
       </Card>
     </section>

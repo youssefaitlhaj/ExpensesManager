@@ -2,10 +2,12 @@ import { useRef, useState, type ChangeEvent } from 'react'
 import { Button } from '@/components/Button'
 import { Card, CardTitle } from '@/components/Card'
 import { mapDbError } from '@/lib/dbError'
+import { useTranslation, type TranslationKey } from '@/lib/i18n'
 import { exportHouseholdData } from './useHouseholdExport'
 import { useImportHouseholdData, type ImportSummary } from './useHouseholdImport'
 
 export function ImportExportCard() {
+  const { t } = useTranslation()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const importData = useImportHouseholdData()
   const [importError, setImportError] = useState<string | null>(null)
@@ -33,7 +35,7 @@ export function ImportExportCard() {
     try {
       payload = JSON.parse(await file.text())
     } catch {
-      setImportError('That file is not valid JSON.')
+      setImportError('settings.invalidJson')
       return
     }
 
@@ -47,16 +49,16 @@ export function ImportExportCard() {
 
   return (
     <Card stagger={4}>
-      <CardTitle>Backup</CardTitle>
+      <CardTitle>{t('settings.backup')}</CardTitle>
 
       <div className="flex gap-2">
-        <Button variant="secondary" onClick={onExport}>Export as JSON</Button>
+        <Button variant="secondary" onClick={onExport}>{t('settings.exportJson')}</Button>
         <Button
           variant="secondary"
           onClick={() => fileInputRef.current?.click()}
           disabled={importData.isPending}
         >
-          Import from JSON
+          {t('settings.importJson')}
         </Button>
         <input
           ref={fileInputRef}
@@ -67,23 +69,19 @@ export function ImportExportCard() {
         />
       </div>
 
-      <p className="text-xs text-muted">
-        Importing adds anything new from the file and skips categories, recurring rules, budgets,
-        and salaries that already match what you have. Expenses have no way to detect a duplicate,
-        so importing the same backup twice adds its expenses twice.
-      </p>
+      <p className="text-xs text-muted">{t('settings.importHint')}</p>
 
-      {exportError && <p role="alert" className="text-sm text-bad">{exportError}</p>}
-      {importError && <p role="alert" className="text-sm text-bad">{importError}</p>}
+      {exportError && <p role="alert" className="text-sm text-bad">{t(exportError as TranslationKey)}</p>}
+      {importError && <p role="alert" className="text-sm text-bad">{t(importError as TranslationKey)}</p>}
 
       {summary && (
         <ul className="text-xs text-muted">
-          <li>{summary.categories_added} categories added, {summary.categories_skipped} already existed</li>
-          <li>{summary.recurring_rules_added} recurring rules added, {summary.recurring_rules_skipped} already existed</li>
-          <li>{summary.budgets_added} budgets added, {summary.budgets_skipped} already existed</li>
-          <li>{summary.monthly_salaries_added} monthly salaries added, {summary.monthly_salaries_skipped} already existed</li>
-          <li>{summary.expenses_added} expenses added</li>
-          <li>{summary.savings_entries_added} savings entries added</li>
+          <li>{t('settings.summaryCategories', { added: summary.categories_added, skipped: summary.categories_skipped })}</li>
+          <li>{t('settings.summaryRecurring', { added: summary.recurring_rules_added, skipped: summary.recurring_rules_skipped })}</li>
+          <li>{t('settings.summaryBudgets', { added: summary.budgets_added, skipped: summary.budgets_skipped })}</li>
+          <li>{t('settings.summarySalaries', { added: summary.monthly_salaries_added, skipped: summary.monthly_salaries_skipped })}</li>
+          <li>{t('settings.summaryExpenses', { added: summary.expenses_added })}</li>
+          <li>{t('settings.summarySavingsEntries', { added: summary.savings_entries_added })}</li>
         </ul>
       )}
     </Card>

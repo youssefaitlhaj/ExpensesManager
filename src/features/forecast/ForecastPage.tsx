@@ -8,7 +8,8 @@ import { Money } from '@/components/Money'
 import { MonthsSlider } from '@/components/MonthsSlider'
 import { CHART_TOOLTIP_STYLE, CHART_TOOLTIP_ITEM_STYLE } from '@/lib/chartTooltip'
 import { formatMoney } from '@/lib/money'
-import { currentMonthKey } from '@/lib/dates'
+import { currentMonthKey, monthLabel } from '@/lib/dates'
+import { useTranslation } from '@/lib/i18n'
 import { splitRemaining } from '@/domain/savings'
 import { projectSavings } from '@/domain/projection'
 import { useSettings } from '@/features/settings/useSettings'
@@ -27,6 +28,7 @@ const toCents = (input: string) => {
 }
 
 export function ForecastPage() {
+  const { t } = useTranslation()
   const month = currentMonthKey()
   const { data: settings, isLoading: settingsLoading } = useSettings()
   const { data: salary, isLoading: salaryLoading } = useSalary(month)
@@ -59,7 +61,7 @@ export function ForecastPage() {
   const loading =
     settingsLoading || salaryLoading || dashboardLoading || balanceLoading || !settings || !balance
   if (loading) return <PageSkeleton rows={2} />
-  if (error) return <p role="alert" className="text-bad">Could not load your forecast.</p>
+  if (error) return <p role="alert" className="text-bad">{t('forecast.loadError')}</p>
 
   const { currency, locale } = settings
   const savePercent = Math.min(100, Math.max(0, Number(savePercentInput) || 0))
@@ -78,28 +80,25 @@ export function ForecastPage() {
 
   return (
     <section className="flex flex-col gap-4">
-      <PageHeader
-        title="Forecast"
-        subtitle="Try different numbers and see how they'd change your savings. Nothing here is saved."
-      />
+      <PageHeader title={t('forecast.title')} subtitle={t('forecast.subtitle')} />
 
       <Card stagger={1}>
-        <CardTitle>Your numbers</CardTitle>
+        <CardTitle>{t('forecast.yourNumbers')}</CardTitle>
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
           <Input
-            label="Monthly salary"
+            label={t('forecast.monthlySalary')}
             inputMode="decimal"
             value={salaryInput}
             onChange={(e) => setSalaryInput(e.target.value)}
           />
           <Input
-            label="Monthly expenses"
+            label={t('forecast.monthlyExpenses')}
             inputMode="decimal"
             value={expensesInput}
             onChange={(e) => setExpensesInput(e.target.value)}
           />
           <Input
-            label="Save %"
+            label={t('forecast.savePercent')}
             type="number"
             min={0}
             max={100}
@@ -110,19 +109,25 @@ export function ForecastPage() {
       </Card>
 
       <Card stagger={2}>
-        <CardTitle>Projection</CardTitle>
+        <CardTitle>{t('forecast.projection')}</CardTitle>
 
         <MonthsSlider id="forecast-months" months={months} onChange={setMonths} />
 
         <div className="grid grid-cols-2 gap-4 border-t border-slate-100 pt-3">
           <div>
-            <CardLabel>At your real pace</CardLabel>
+            <CardLabel>
+              <span className="mr-1.5 inline-block h-2 w-2 rounded-full align-middle" style={{ backgroundColor: '#1e3a5f' }} />
+              {t('forecast.atYourRealPace')}
+            </CardLabel>
             <p className="text-lg font-semibold tabular-nums">
               <Money cents={realLine[realLine.length - 1].balanceCents} currency={currency} locale={locale} />
             </p>
           </div>
           <div>
-            <CardLabel>With these numbers</CardLabel>
+            <CardLabel>
+              <span className="mr-1.5 inline-block h-2 w-2 rounded-full align-middle" style={{ backgroundColor: '#d8b878' }} />
+              {t('forecast.withTheseNumbers')}
+            </CardLabel>
             <p data-testid="forecast-whatif" className="text-lg font-semibold tabular-nums text-accent">
               <Money cents={whatIfLine[whatIfLine.length - 1].balanceCents} currency={currency} locale={locale} />
             </p>
@@ -132,15 +137,22 @@ export function ForecastPage() {
         <div className="h-40">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={chartData}>
-              <XAxis dataKey="month" hide />
+              <XAxis
+                dataKey="month"
+                tickLine={false}
+                axisLine={false}
+                tick={{ fontSize: 11, fill: '#94a3b8' }}
+                ticks={[0, months]}
+                tickFormatter={(m) => (m === 0 ? t('forecast.now') : t('forecast.monthN', { month: m }))}
+              />
               <YAxis hide domain={['dataMin', 'dataMax']} />
               <Tooltip
                 contentStyle={CHART_TOOLTIP_STYLE}
                 itemStyle={CHART_TOOLTIP_ITEM_STYLE}
-                labelFormatter={(label) => `Month ${label}`}
+                labelFormatter={(label) => t('forecast.monthN', { month: String(label ?? '') })}
                 formatter={(value, name) => [
                   formatMoney(Number(value ?? 0), currency, locale),
-                  name === 'real' ? 'Real pace' : 'What-if',
+                  name === 'real' ? t('forecast.realPace') : t('forecast.whatIf'),
                 ]}
               />
               <Line type="monotone" dataKey="real" stroke="#1e3a5f" strokeWidth={2} dot={false} />
@@ -148,6 +160,19 @@ export function ForecastPage() {
             </LineChart>
           </ResponsiveContainer>
         </div>
+
+        {balance.current_month_cents > 0 && (
+          <p className="text-xs text-muted">
+            {t('forecast.realPaceIncludesPrefix')}{' '}
+            <Money
+              cents={balance.current_month_cents}
+              currency={currency}
+              locale={locale}
+              className="font-medium text-ink"
+            />{' '}
+            {t('forecast.realPaceIncludesSuffix', { month: monthLabel(month, locale) })}
+          </p>
+        )}
       </Card>
     </section>
   )

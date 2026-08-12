@@ -11,11 +11,13 @@ import { Money } from '@/components/Money'
 import { useSettings } from '@/features/settings/useSettings'
 import { useCategories } from '@/features/categories/useCategories'
 import { currentMonthKey, monthLabel } from '@/lib/dates'
+import { useTranslation } from '@/lib/i18n'
 import type { RecurringRule } from '@/lib/types'
 import { useRecurringRules, useDeleteRule } from './useRecurringRules'
 import { RecurringForm } from './RecurringForm'
 
 export function RecurringPage() {
+  const { t } = useTranslation()
   const { data: rules, isLoading, error } = useRecurringRules()
   const { data: settings } = useSettings()
   const { data: categories } = useCategories()
@@ -24,22 +26,22 @@ export function RecurringPage() {
   const [pendingDelete, setPendingDelete] = useState<RecurringRule | null>(null)
 
   if (isLoading || !settings) return <PageSkeleton rows={2} />
-  if (error) return <p role="alert" className="text-bad">Could not load recurring expenses.</p>
+  if (error) return <p role="alert" className="text-bad">{t('recurring.loadError')}</p>
 
-  const nameOf = (id: string) => categories?.find((c) => c.id === id)?.name ?? 'Unknown'
+  const nameOf = (id: string) => categories?.find((c) => c.id === id)?.name ?? t('recurring.unknown')
 
   return (
     <section className="flex flex-col gap-4">
       <PageHeader
-        title="Recurring expenses"
-        action={<Button onClick={() => setEditing('new')}>Add rule</Button>}
+        title={t('recurring.pageTitle')}
+        action={<Button onClick={() => setEditing('new')}>{t('recurring.addRule')}</Button>}
       />
 
       {rules?.length === 0 ? (
         <EmptyState
-          title="No recurring expenses"
-          description="Add rent, subscriptions, or loan payments once and they appear automatically each month."
-          action={<Button onClick={() => setEditing('new')}>Add rule</Button>}
+          title={t('recurring.noRules')}
+          description={t('recurring.noRulesDescription')}
+          action={<Button onClick={() => setEditing('new')}>{t('recurring.addRule')}</Button>}
         />
       ) : (
         <Card variant="flush">
@@ -49,14 +51,15 @@ export function RecurringPage() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm">
                     {rule.label}
-                    {!rule.is_active && <span className="ml-2 text-xs text-muted">(paused)</span>}
+                    {!rule.is_active && <span className="ml-2 text-xs text-muted">{t('recurring.paused')}</span>}
                   </p>
                   <p className="text-xs text-muted">
-                    {nameOf(rule.category_id)} · day {rule.day_of_month}
+                    {nameOf(rule.category_id)} · {t('recurring.day', { day: rule.day_of_month })}
                     {rule.end_month && (
                       <span className={rule.end_month < currentMonthKey() ? 'text-bad' : ''}>
                         {' '}
-                        · {rule.end_month < currentMonthKey() ? 'ended' : 'ends'} {monthLabel(rule.end_month)}
+                        · {rule.end_month < currentMonthKey() ? t('recurring.ended') : t('recurring.ends')}{' '}
+                        {monthLabel(rule.end_month, settings.locale)}
                       </span>
                     )}
                   </p>
@@ -67,9 +70,9 @@ export function RecurringPage() {
                   locale={settings.locale}
                   className="text-sm font-medium tabular-nums"
                 />
-                <RowAction onClick={() => setEditing(rule)}>Edit</RowAction>
+                <RowAction onClick={() => setEditing(rule)}>{t('common.edit')}</RowAction>
                 <RowAction tone="destructive" onClick={() => setPendingDelete(rule)}>
-                  Delete
+                  {t('common.delete')}
                 </RowAction>
               </li>
             ))}
@@ -77,14 +80,11 @@ export function RecurringPage() {
         </Card>
       )}
 
-      <p className="text-xs text-muted">
-        Deleting a rule stops future months. Expenses it already generated stay put — edit or delete
-        those from the Expenses page.
-      </p>
+      <p className="text-xs text-muted">{t('recurring.deleteHint')}</p>
 
       <Sheet
         open={editing !== null}
-        title={editing === 'new' ? 'New recurring expense' : 'Edit recurring expense'}
+        title={editing === 'new' ? t('recurring.newRule') : t('recurring.editRule')}
         onClose={() => setEditing(null)}
       >
         <RecurringForm rule={editing && editing !== 'new' ? editing : undefined} onDone={() => setEditing(null)} />
@@ -92,13 +92,13 @@ export function RecurringPage() {
 
       <ConfirmDialog
         open={pendingDelete !== null}
-        title="Delete this recurring rule?"
+        title={t('recurring.deleteConfirmTitle')}
         description={
           pendingDelete && (
             <>
               {pendingDelete.label} —{' '}
-              <Money cents={pendingDelete.amount_cents} currency={settings.currency} locale={settings.locale} />.
-              Expenses it already generated are not affected.
+              <Money cents={pendingDelete.amount_cents} currency={settings.currency} locale={settings.locale} />.{' '}
+              {t('recurring.deleteConfirmDescription')}
             </>
           )
         }

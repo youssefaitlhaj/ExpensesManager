@@ -3,15 +3,21 @@ type PostgrestLikeError = {
   message?: string
 }
 
-/** Generic, code-keyed messages for the Postgres errors this app can hit. */
+/**
+ * Generic, code-keyed messages for the Postgres errors this app can hit.
+ * Values are translation keys (see src/lib/i18n), not English text --
+ * `overrides` passed by callers must be keys too. The one exception is an
+ * *unrecognized* code, which falls back to the raw DB message below: that's
+ * arbitrary server text with no key to translate, so it stays untranslated.
+ */
 const DEFAULT_MESSAGES: Record<string, string> = {
-  '23505': 'That already exists.',
-  '23503': 'This action conflicts with related data and cannot be completed.',
-  '23514': 'That value is not allowed.',
-  '42501': 'You do not have permission to do that.',
+  '23505': 'errors.alreadyExists',
+  '23503': 'errors.conflict',
+  '23514': 'errors.notAllowed',
+  '42501': 'errors.noPermission',
 }
 
-const FALLBACK_MESSAGE = 'Something went wrong. Please try again.'
+const FALLBACK_MESSAGE = 'errors.generic'
 
 /**
  * Map a Supabase/Postgres error to a user-facing message.

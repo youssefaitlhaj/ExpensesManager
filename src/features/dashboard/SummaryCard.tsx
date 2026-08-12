@@ -1,5 +1,6 @@
 import { Money } from '@/components/Money'
 import { Card, CardLabel } from '@/components/Card'
+import { useTranslation } from '@/lib/i18n'
 import type { DashboardPayload } from '@/lib/types'
 
 type FigureSize = 'hero' | 'md'
@@ -41,6 +42,7 @@ function Figure({
 }
 
 export function SummaryCard({ data }: { data: DashboardPayload }) {
+  const { t } = useTranslation()
   const { currency, locale, save_percent: savePercent } = data
   const funPercent = 100 - savePercent
   const hasSplit = data.remaining_cents > 0
@@ -52,7 +54,7 @@ export function SummaryCard({ data }: { data: DashboardPayload }) {
           you open the app for. Salary and Spent are its inputs, so they sit
           beneath it as supporting detail. */}
       <Figure
-        label="Remaining"
+        label={t('dashboard.remaining')}
         cents={data.remaining_cents}
         currency={currency}
         locale={locale}
@@ -62,13 +64,13 @@ export function SummaryCard({ data }: { data: DashboardPayload }) {
       />
 
       <div className="grid grid-cols-2 gap-4 border-t border-slate-100 pt-4">
-        <Figure label="Salary" cents={data.salary_cents} currency={currency} locale={locale} testId="summary-salary" />
-        <Figure label="Spent" cents={data.spent_cents} currency={currency} locale={locale} testId="summary-spent" />
+        <Figure label={t('dashboard.salary')} cents={data.salary_cents} currency={currency} locale={locale} testId="summary-salary" />
+        <Figure label={t('dashboard.spent')} cents={data.spent_cents} currency={currency} locale={locale} testId="summary-spent" />
       </div>
 
       <div className="grid grid-cols-2 gap-4 border-t border-slate-100 pt-4">
         <Figure
-          label={`Monthly Saving (${savePercent}%)`}
+          label={t('dashboard.monthlySaving', { percent: savePercent })}
           cents={data.save_cents}
           currency={currency}
           locale={locale}
@@ -76,7 +78,7 @@ export function SummaryCard({ data }: { data: DashboardPayload }) {
           tone="good"
         />
         <Figure
-          label={`Monthly Fun (${funPercent}%)`}
+          label={t('dashboard.monthlyFun', { percent: funPercent })}
           cents={data.fun_cents}
           currency={currency}
           locale={locale}
@@ -87,7 +89,7 @@ export function SummaryCard({ data }: { data: DashboardPayload }) {
       {hasSplit && (
         <div
           role="img"
-          aria-label={`Split of what remains: ${savePercent}% saving, ${funPercent}% fun`}
+          aria-label={t('dashboard.splitLabel', { save: savePercent, fun: funPercent })}
           className="flex h-2 overflow-hidden rounded-full"
         >
           {/* The widths change when the split is retuned in settings, so they
@@ -103,19 +105,17 @@ export function SummaryCard({ data }: { data: DashboardPayload }) {
         </div>
       )}
 
-      <p className="text-xs text-muted">
-        These are recommendations over what is left, not caps — both shrink as you spend.
-      </p>
+      <p className="text-xs text-muted">{t('dashboard.recommendationsHint')}</p>
 
       <div className="flex gap-6 border-t border-slate-100 pt-3 text-xs text-muted">
         <span>
-          Fixed{' '}
+          {t('dashboard.fixed')}{' '}
           <span data-testid="summary-fixed" className="font-medium text-ink">
             <Money cents={data.fixed_cents} currency={currency} locale={locale} />
           </span>
         </span>
         <span>
-          Variable{' '}
+          {t('dashboard.variable')}{' '}
           <span data-testid="summary-variable" className="font-medium text-ink">
             <Money cents={data.variable_cents} currency={currency} locale={locale} />
           </span>
