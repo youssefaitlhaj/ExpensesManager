@@ -14,6 +14,7 @@ import { CHART_TOOLTIP_STYLE, CHART_TOOLTIP_ITEM_STYLE } from '@/lib/chartToolti
 import { formatMoney } from '@/lib/money'
 import { todayISO, monthLabel } from '@/lib/dates'
 import { projectSavings } from '@/domain/projection'
+import { useTranslation } from '@/lib/i18n'
 import { useMonthParam } from '@/hooks/useMonthParam'
 import { useSettings } from '@/features/settings/useSettings'
 import type { SavingsEntry } from '@/lib/types'
@@ -22,6 +23,7 @@ import { useSavingsBalance } from './useSavingsBalance'
 import { SavingsEntryForm } from './SavingsEntryForm'
 
 export function SavingsPage() {
+  const { t } = useTranslation()
   const { month } = useMonthParam()
   const { data: settings } = useSettings()
   const { data: balance, isLoading: balanceLoading, error: balanceError } = useSavingsBalance(month)
@@ -36,7 +38,7 @@ export function SavingsPage() {
     return <PageSkeleton rows={2} />
   }
   if (balanceError || entriesError) {
-    return <p role="alert" className="text-bad">Could not load your savings.</p>
+    return <p role="alert" className="text-bad">{t('savings.loadError')}</p>
   }
 
   const { currency, locale } = settings
@@ -48,24 +50,24 @@ export function SavingsPage() {
   return (
     <section className="flex flex-col gap-4">
       <PageHeader
-        title="Savings"
-        action={<Button onClick={() => setEditing('new')}>Add entry</Button>}
+        title={t('savings.title')}
+        action={<Button onClick={() => setEditing('new')}>{t('savings.addEntry')}</Button>}
       />
 
       <Card stagger={1}>
-        <CardLabel>Balance as of {monthLabel(month, locale)}</CardLabel>
+        <CardLabel>{t('savings.balanceAsOf', { month: monthLabel(month, locale) })}</CardLabel>
         <p data-testid="balance-total" className="text-4xl font-semibold tabular-nums">
           <Money cents={balance.total_cents} currency={currency} locale={locale} animate />
         </p>
         <div className="flex gap-6 border-t border-slate-100 pt-3 text-xs text-muted">
           <span>
-            Accrued from monthly saving{' '}
+            {t('savings.accruedFromMonthly')}{' '}
             <span className="font-medium text-ink">
               <Money cents={balance.accrued_cents} currency={currency} locale={locale} />
             </span>
           </span>
           <span>
-            Added manually{' '}
+            {t('savings.addedManually')}{' '}
             <span className="font-medium text-ink">
               <Money cents={balance.manual_cents} currency={currency} locale={locale} />
             </span>
@@ -73,36 +75,35 @@ export function SavingsPage() {
         </div>
         {balance.current_month_cents > 0 && (
           <p className="text-xs text-muted">
-            Includes{' '}
+            {t('savings.includesPrefix')}{' '}
             <Money
               cents={balance.current_month_cents}
               currency={currency}
               locale={locale}
               className="font-medium text-ink"
             />{' '}
-            from {monthLabel(month, locale)}, which is still provisional and moves as you spend
-            this month.
+            {t('savings.includesSuffix', { month: monthLabel(month, locale) })}
           </p>
         )}
       </Card>
 
       <Card stagger={2}>
-        <CardTitle>Projection</CardTitle>
+        <CardTitle>{t('savings.projection')}</CardTitle>
         <p className="text-sm text-muted">
-          At your average pace of{' '}
+          {t('savings.atYourPacePrefix')}{' '}
           <Money
             cents={balance.avg_monthly_save_cents}
             currency={currency}
             locale={locale}
             className="font-medium text-ink"
           />{' '}
-          a month.
+          {t('savings.atYourPaceSuffix')}
         </p>
 
         <MonthsSlider id="projection-months" months={projectionMonths} onChange={setProjectionMonths} />
 
         <p data-testid="projection-headline" className="text-2xl font-semibold tabular-nums">
-          In {projectionMonths} {projectionMonths === 1 ? 'month' : 'months'}:{' '}
+          {t('savings.inXMonths', { count: projectionMonths })}{' '}
           <Money cents={projectedCents} currency={currency} locale={locale} animate />
         </p>
 
@@ -115,7 +116,7 @@ export function SavingsPage() {
                 contentStyle={CHART_TOOLTIP_STYLE}
                 itemStyle={CHART_TOOLTIP_ITEM_STYLE}
                 labelFormatter={(label) => `Month ${label}`}
-                formatter={(value) => [formatMoney(Number(value ?? 0), currency, locale), 'Balance']}
+                formatter={(value) => [formatMoney(Number(value ?? 0), currency, locale), t('savings.balance')]}
               />
               <Line type="monotone" dataKey="balanceCents" stroke="#1e3a5f" strokeWidth={2} dot={false} />
             </LineChart>
@@ -123,13 +124,13 @@ export function SavingsPage() {
         </div>
       </Card>
 
-      <h2 className="text-base font-semibold tracking-tight">Manual entries</h2>
+      <h2 className="text-base font-semibold tracking-tight">{t('savings.manualEntries')}</h2>
 
       {entries?.length === 0 ? (
         <EmptyState
-          title="No manual entries"
-          description="Record money saved from other sources — a bonus, a gift — or a withdrawal."
-          action={<Button onClick={() => setEditing('new')}>Add entry</Button>}
+          title={t('savings.noEntries')}
+          description={t('savings.noEntriesDescription')}
+          action={<Button onClick={() => setEditing('new')}>{t('savings.addEntry')}</Button>}
         />
       ) : (
         <Card variant="flush">
@@ -137,7 +138,7 @@ export function SavingsPage() {
             {entries?.map((entry) => (
               <li key={entry.id} className="flex items-center gap-3 px-4 py-3">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm">{entry.note ?? 'Manual entry'}</p>
+                  <p className="truncate text-sm">{entry.note ?? t('savings.manualEntry')}</p>
                   <p className="text-xs text-muted">
                     {new Intl.DateTimeFormat(locale, { dateStyle: 'medium' })
                       .format(new Date(`${entry.occurred_on}T00:00:00`))}
@@ -152,17 +153,17 @@ export function SavingsPage() {
                   }`}
                 />
                 <RowAction
-                  aria-label={`Edit ${entry.note ?? 'entry'}`}
+                  aria-label={t('expenses.editCategory', { name: entry.note ?? t('savings.entry') })}
                   onClick={() => setEditing(entry)}
                 >
-                  Edit
+                  {t('common.edit')}
                 </RowAction>
                 <RowAction
                   tone="destructive"
-                  aria-label={`Delete ${entry.note ?? 'entry'}`}
+                  aria-label={t('expenses.deleteCategory', { name: entry.note ?? t('savings.entry') })}
                   onClick={() => setPendingDelete(entry)}
                 >
-                  Delete
+                  {t('common.delete')}
                 </RowAction>
               </li>
             ))}
@@ -172,7 +173,7 @@ export function SavingsPage() {
 
       <Sheet
         open={editing !== null}
-        title={editing === 'new' ? 'New savings entry' : 'Edit savings entry'}
+        title={editing === 'new' ? t('savings.newEntry') : t('savings.editEntry')}
         onClose={() => setEditing(null)}
       >
         <SavingsEntryForm
@@ -184,11 +185,11 @@ export function SavingsPage() {
 
       <ConfirmDialog
         open={pendingDelete !== null}
-        title="Delete this savings entry?"
+        title={t('savings.deleteConfirmTitle')}
         description={
           pendingDelete && (
             <>
-              {pendingDelete.note ?? 'Manual entry'} —{' '}
+              {pendingDelete.note ?? t('savings.manualEntry')} —{' '}
               <Money cents={pendingDelete.amount_cents} currency={currency} locale={locale} />
             </>
           )

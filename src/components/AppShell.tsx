@@ -1,24 +1,26 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { NavLink, useLocation } from 'react-router-dom'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
 import { useMonthParam } from '@/hooks/useMonthParam'
 import { usePullToRefresh, PULL_THRESHOLD } from '@/hooks/usePullToRefresh'
 import { useMountTransition } from '@/hooks/useMountTransition'
+import { useTranslation, type TranslationKey } from '@/lib/i18n'
 import { MonthSwitcher } from './MonthSwitcher'
 import { LogoMark } from './LogoMark'
 
 const MENU_EXIT_MS = 150
 
-const NAV = [
-  { to: '/', label: 'Dashboard' },
-  { to: '/expenses', label: 'Expenses' },
-  { to: '/budgets', label: 'Budgets' },
-  { to: '/savings', label: 'Savings' },
-  { to: '/recurring', label: 'Recurring' },
-  { to: '/loans', label: 'Loans' },
-  { to: '/forecast', label: 'Forecast' },
-  { to: '/categories', label: 'Categories' },
-  { to: '/settings', label: 'Settings' },
+const NAV: { to: string; label: TranslationKey }[] = [
+  { to: '/', label: 'nav.dashboard' },
+  { to: '/expenses', label: 'nav.expenses' },
+  { to: '/budgets', label: 'nav.budgets' },
+  { to: '/savings', label: 'nav.savings' },
+  { to: '/recurring', label: 'nav.recurring' },
+  { to: '/loans', label: 'nav.loans' },
+  { to: '/forecast', label: 'nav.forecast' },
+  { to: '/sandbox', label: 'nav.sandbox' },
+  { to: '/categories', label: 'nav.categories' },
+  { to: '/settings', label: 'nav.settings' },
 ]
 
 // The month switcher is only meaningful on month-scoped pages.
@@ -30,6 +32,7 @@ const MONTH_SCOPED = ['/', '/expenses', '/budgets', '/savings', '/settings']
 const reloadPage = () => window.location.reload()
 
 export function AppShell({ children }: { children: ReactNode }) {
+  const { t } = useTranslation()
   const online = useOnlineStatus()
   const { pathname } = useLocation()
   const { month } = useMonthParam()
@@ -60,10 +63,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         {/* The logo is a detailed 3D render — at the 28px it used to sit at,
             the fanned cards and the +/× marks were unreadable. The brand area
             grows to give it room instead. */}
-        <div className="mb-8 flex flex-col items-start gap-2.5 px-3 pt-2">
+        <Link to="/" className="mb-8 flex flex-col items-start gap-2.5 px-3 pt-2">
           <img src="/logo.png" alt="" aria-hidden="true" className="h-11 w-auto" />
           <p className="text-base font-semibold tracking-tight text-white">Expenger</p>
-        </div>
+        </Link>
         <ul className="flex flex-col gap-1">
           {NAV.map((item) => (
             <li key={item.to}>
@@ -78,7 +81,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   }`
                 }
               >
-                {item.label}
+                {t(item.label)}
               </NavLink>
             </li>
           ))}
@@ -88,15 +91,15 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex-1">
         {!online && (
           <p role="status" className="bg-warn/15 px-4 py-2 text-center text-sm text-warn-text">
-            You are offline. Showing the last loaded data — changes are disabled.
+            {t('app.offline')}
           </p>
         )}
 
         <header className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3">
-          <span className="flex items-center gap-2.5 text-base font-semibold tracking-tight md:hidden">
+          <Link to="/" className="flex items-center gap-2.5 text-base font-semibold tracking-tight md:hidden">
             <img src="/logo.png" alt="" aria-hidden="true" className="h-9 w-auto" />
             Expenger
-          </span>
+          </Link>
           {MONTH_SCOPED.includes(pathname) ? <MonthSwitcher /> : <span />}
         </header>
 
@@ -117,7 +120,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 className="h-9 w-auto"
               />
               <span role="status" className="sr-only">
-                {refreshing ? 'Refreshing' : ready ? 'Release to refresh' : 'Pull to refresh'}
+                {refreshing ? t('app.refreshing') : ready ? t('app.releaseToRefresh') : t('app.pullToRefresh')}
               </span>
             </>
           )}
@@ -141,7 +144,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           sub-link as a workaround. */}
       {menuMounted && (
         <nav
-          aria-label="Sections"
+          aria-label={t('nav.sections')}
           // Origin at the button it springs from, so it reads as expanding
           // out of the control rather than appearing over it.
           style={{ transformOrigin: 'bottom right' }}
@@ -162,7 +165,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 }`
               }
             >
-              {item.label}
+              {t(item.label)}
             </NavLink>
           ))}
         </nav>
@@ -170,7 +173,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <button
         type="button"
-        aria-label={menuOpen ? 'Close sections menu' : 'Open sections menu'}
+        aria-label={menuOpen ? t('nav.closeSections') : t('nav.openSections')}
         aria-expanded={menuOpen}
         onClick={() => setMenuOpen((open) => !open)}
         // White rather than navy: the logo is itself mostly navy, so on a dark

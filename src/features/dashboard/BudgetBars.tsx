@@ -1,6 +1,7 @@
 import { Money } from '@/components/Money'
 import { Card, CardTitle } from '@/components/Card'
 import { budgetLevel, budgetPercent } from '@/domain/budgetStatus'
+import { useTranslation } from '@/lib/i18n'
 import type { DashboardPayload } from '@/lib/types'
 
 const BAR_COLOR = {
@@ -11,16 +12,17 @@ const BAR_COLOR = {
 } as const
 
 export function BudgetBars({ data }: { data: DashboardPayload }) {
+  const { t } = useTranslation()
   const { currency, locale } = data
   const budgeted = data.categories.filter((c) => c.budget_cents && c.budget_cents > 0)
   const unbudgeted = data.categories.filter((c) => !c.budget_cents || c.budget_cents <= 0)
 
   return (
     <Card stagger={5}>
-      <CardTitle>Budgets</CardTitle>
+      <CardTitle>{t('budgets.title')}</CardTitle>
 
       {budgeted.length === 0 ? (
-        <p className="text-sm text-muted">No budgets set for this month.</p>
+        <p className="text-sm text-muted">{t('dashboard.noBudgetsSet')}</p>
       ) : (
         <ul className="flex flex-col gap-3">
           {budgeted.map((category) => {
@@ -39,7 +41,7 @@ export function BudgetBars({ data }: { data: DashboardPayload }) {
                 </div>
                 <div
                   role="progressbar"
-                  aria-label={`${category.name} budget usage`}
+                  aria-label={t('dashboard.categoryBudgetUsage', { name: category.name })}
                   aria-valuenow={pct}
                   aria-valuemin={0}
                   aria-valuemax={100}
@@ -62,7 +64,7 @@ export function BudgetBars({ data }: { data: DashboardPayload }) {
 
       {unbudgeted.length > 0 && (
         <p data-testid="unbudgeted" className="border-t border-slate-100 pt-3 text-xs text-muted">
-          No budget: {unbudgeted.map((c) => c.name).join(', ')}
+          {t('dashboard.noBudgetPrefix')} {unbudgeted.map((c) => c.name).join(', ')}
         </p>
       )}
     </Card>

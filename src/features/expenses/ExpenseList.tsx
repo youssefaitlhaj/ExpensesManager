@@ -3,6 +3,7 @@ import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Money } from '@/components/Money'
 import { RowAction } from '@/components/RowAction'
 import { sumCents } from '@/lib/money'
+import { useTranslation } from '@/lib/i18n'
 import type { ExpenseWithCategory } from '@/lib/types'
 
 type Props = {
@@ -24,6 +25,7 @@ function groupByDay(expenses: ExpenseWithCategory[]) {
 }
 
 export function ExpenseList({ expenses, currency, locale, onEdit, onDelete }: Props) {
+  const { t } = useTranslation()
   const [pendingDelete, setPendingDelete] = useState<ExpenseWithCategory | null>(null)
 
   return (
@@ -56,9 +58,9 @@ export function ExpenseList({ expenses, currency, locale, onEdit, onDelete }: Pr
                   />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm">
-                      {expense.category?.name ?? 'Uncategorized'}
+                      {expense.category?.name ?? t('expenses.uncategorized')}
                       {expense.recurring_rule_id && (
-                        <span title="Generated from a recurring rule" className="ml-1.5 text-xs text-muted">↻</span>
+                        <span title={t('expenses.generatedFromRecurring')} className="ml-1.5 text-xs text-muted">↻</span>
                       )}
                     </p>
                     {expense.note && <p className="truncate text-xs text-muted">{expense.note}</p>}
@@ -70,17 +72,17 @@ export function ExpenseList({ expenses, currency, locale, onEdit, onDelete }: Pr
                     className="text-sm font-medium tabular-nums"
                   />
                   <RowAction
-                    aria-label={`Edit ${expense.category?.name ?? 'expense'}`}
+                    aria-label={t('expenses.editCategory', { name: expense.category?.name ?? t('expenses.expense') })}
                     onClick={() => onEdit(expense)}
                   >
-                    Edit
+                    {t('common.edit')}
                   </RowAction>
                   <RowAction
                     tone="destructive"
-                    aria-label={`Delete ${expense.category?.name ?? 'expense'}`}
+                    aria-label={t('expenses.deleteCategory', { name: expense.category?.name ?? t('expenses.expense') })}
                     onClick={() => setPendingDelete(expense)}
                   >
-                    Delete
+                    {t('common.delete')}
                   </RowAction>
                 </li>
               ))}
@@ -91,11 +93,11 @@ export function ExpenseList({ expenses, currency, locale, onEdit, onDelete }: Pr
 
       <ConfirmDialog
         open={pendingDelete !== null}
-        title="Delete this expense?"
+        title={t('expenses.deleteConfirmTitle')}
         description={
           pendingDelete && (
             <>
-              {pendingDelete.category?.name ?? 'Uncategorized'} —{' '}
+              {pendingDelete.category?.name ?? t('expenses.uncategorized')} —{' '}
               <Money cents={pendingDelete.amount_cents} currency={currency} locale={locale} />
             </>
           )

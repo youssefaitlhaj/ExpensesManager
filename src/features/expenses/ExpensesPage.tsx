@@ -8,6 +8,7 @@ import { Select } from '@/components/Select'
 import { Money } from '@/components/Money'
 import { sumCents } from '@/lib/money'
 import { todayISO, isSameMonth } from '@/lib/dates'
+import { useTranslation } from '@/lib/i18n'
 import { useMonthParam } from '@/hooks/useMonthParam'
 import { useSettings } from '@/features/settings/useSettings'
 import { useCategories } from '@/features/categories/useCategories'
@@ -17,6 +18,7 @@ import { ExpenseForm } from './ExpenseForm'
 import { ExpenseList } from './ExpenseList'
 
 export function ExpensesPage() {
+  const { t } = useTranslation()
   const { month } = useMonthParam()
   const { data: settings } = useSettings()
   const { data: categories } = useCategories()
@@ -32,7 +34,7 @@ export function ExpensesPage() {
   )
 
   if (isLoading || !settings) return <PageSkeleton rows={3} />
-  if (error) return <p role="alert" className="text-bad">Could not load expenses.</p>
+  if (error) return <p role="alert" className="text-bad">{t('expenses.loadError')}</p>
 
   // Adding to a past or future month should default to that month's 1st, not today.
   const defaultDate = isSameMonth(month, new Date()) ? todayISO() : month
@@ -40,10 +42,10 @@ export function ExpensesPage() {
   return (
     <section className="flex flex-col gap-4">
       <PageHeader
-        title="Expenses"
+        title={t('expenses.title')}
         subtitle={
           <>
-            Total{' '}
+            {t('expenses.total')}{' '}
             <Money
               cents={sumCents(visible.map((e) => e.amount_cents))}
               currency={settings.currency}
@@ -52,16 +54,16 @@ export function ExpensesPage() {
             />
           </>
         }
-        action={<Button onClick={() => setEditing('new')}>Add expense</Button>}
+        action={<Button onClick={() => setEditing('new')}>{t('expenses.addExpense')}</Button>}
       />
 
       <Select
-        label="Filter by category"
+        label={t('expenses.filterByCategory')}
         hideLabel
         value={filter}
         onChange={(e) => setFilter(e.target.value)}
       >
-        <option value="">All categories</option>
+        <option value="">{t('expenses.allCategories')}</option>
         {categories?.map((c) => (
           <option key={c.id} value={c.id}>
             {c.name}
@@ -71,9 +73,9 @@ export function ExpensesPage() {
 
       {visible.length === 0 ? (
         <EmptyState
-          title="No expenses this month"
-          description="Add your first expense to see it broken down on the dashboard."
-          action={<Button onClick={() => setEditing('new')}>Add expense</Button>}
+          title={t('expenses.noExpensesMonth')}
+          description={t('expenses.noExpensesMonthDescription')}
+          action={<Button onClick={() => setEditing('new')}>{t('expenses.addExpense')}</Button>}
         />
       ) : (
         <ExpenseList
@@ -87,7 +89,7 @@ export function ExpensesPage() {
 
       <Sheet
         open={editing !== null}
-        title={editing === 'new' ? 'New expense' : 'Edit expense'}
+        title={editing === 'new' ? t('expenses.newExpense') : t('expenses.editExpense')}
         onClose={() => setEditing(null)}
       >
         <ExpenseForm

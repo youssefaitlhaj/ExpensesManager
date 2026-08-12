@@ -2,23 +2,25 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts'
 import { Card, CardTitle } from '@/components/Card'
 import { formatMoney, percentOf } from '@/lib/money'
 import { CHART_TOOLTIP_STYLE, CHART_TOOLTIP_ITEM_STYLE } from '@/lib/chartTooltip'
+import { useTranslation } from '@/lib/i18n'
 import type { DashboardPayload } from '@/lib/types'
 
 export function CategoryDonut({ data }: { data: DashboardPayload }) {
+  const { t } = useTranslation()
   const slices = data.categories.filter((c) => c.spent_cents > 0)
 
   if (slices.length === 0) {
     return (
       <Card stagger={4}>
-        <CardTitle>By category</CardTitle>
-        <p className="text-sm text-muted">No spending recorded this month yet.</p>
+        <CardTitle>{t('dashboard.byCategory')}</CardTitle>
+        <p className="text-sm text-muted">{t('dashboard.noSpendingYet')}</p>
       </Card>
     )
   }
 
   return (
     <Card stagger={4}>
-      <CardTitle>By category</CardTitle>
+      <CardTitle>{t('dashboard.byCategory')}</CardTitle>
 
       {/* The donut's 58% inner radius was a literal hole. The month's total
           belongs in it: it's what every slice is a share of. */}
@@ -58,7 +60,7 @@ export function CategoryDonut({ data }: { data: DashboardPayload }) {
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center"
         >
-          <p className="text-xs uppercase tracking-wide text-muted">Total</p>
+          <p className="text-xs uppercase tracking-wide text-muted">{t('dashboard.total')}</p>
           <p className="text-xl font-semibold tabular-nums">
             {formatMoney(data.spent_cents, data.currency, data.locale)}
           </p>
@@ -67,7 +69,7 @@ export function CategoryDonut({ data }: { data: DashboardPayload }) {
 
       {/* Also a table so the breakdown is readable by screen readers and without color. */}
       <table className="w-full text-sm">
-        <caption className="sr-only">Spending by category</caption>
+        <caption className="sr-only">{t('dashboard.spendingByCategory')}</caption>
         <tbody>
           {slices.map((slice) => (
             <tr key={slice.category_id} className="border-t border-slate-100">

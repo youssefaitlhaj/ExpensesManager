@@ -4,6 +4,7 @@ import { Input } from '@/components/Input'
 import { Select } from '@/components/Select'
 import { parseAmount } from '@/lib/money'
 import { mapDbError } from '@/lib/dbError'
+import { useTranslation, type TranslationKey } from '@/lib/i18n'
 import type { ExpenseWithCategory } from '@/lib/types'
 import { useCategories } from '@/features/categories/useCategories'
 import { useSettings } from '@/features/settings/useSettings'
@@ -16,6 +17,7 @@ type Props = {
 }
 
 export function ExpenseForm({ expense, defaultDate, onDone }: Props) {
+  const { t } = useTranslation()
   const { data: categories } = useCategories()
   const { data: settings } = useSettings()
   const create = useCreateExpense()
@@ -44,11 +46,11 @@ export function ExpenseForm({ expense, defaultDate, onDone }: Props) {
       return
     }
     if (cents <= 0) {
-      setAmountError('Amount must be more than zero')
+      setAmountError('errors.amountMoreThanZero')
       return
     }
     if (!categoryId) {
-      setCategoryError('Pick a category')
+      setCategoryError('errors.pickCategory')
       return
     }
 
@@ -76,22 +78,22 @@ export function ExpenseForm({ expense, defaultDate, onDone }: Props) {
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
       <Input
-        label="Amount"
+        label={t('expenses.amount')}
         inputMode="decimal"
         autoFocus
         value={amount}
-        error={amountError ?? undefined}
+        error={amountError ? t(amountError as TranslationKey) : undefined}
         onChange={(e) => setAmount(e.target.value)}
       />
 
       <Select
         id="category"
-        label="Category"
+        label={t('expenses.category')}
         value={categoryId}
-        error={categoryError ?? undefined}
+        error={categoryError ? t(categoryError as TranslationKey) : undefined}
         onChange={(e) => setCategoryId(e.target.value)}
       >
-        <option value="">Select…</option>
+        <option value="">{t('expenses.selectEllipsis')}</option>
         {categories?.map((category) => (
           <option key={category.id} value={category.id}>
             {category.name}
@@ -99,21 +101,21 @@ export function ExpenseForm({ expense, defaultDate, onDone }: Props) {
         ))}
       </Select>
 
-      <Input label="Date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+      <Input label={t('expenses.date')} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
       <Input
-        label="Note (optional)"
+        label={t('expenses.noteOptional')}
         maxLength={200}
         value={note}
         onChange={(e) => setNote(e.target.value)}
       />
 
       {serverError && (
-        <p role="alert" className="rounded-lg bg-bad/10 px-3 py-2 text-sm text-bad">{serverError}</p>
+        <p role="alert" className="rounded-lg bg-bad/10 px-3 py-2 text-sm text-bad">{t(serverError as TranslationKey)}</p>
       )}
 
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="secondary" onClick={onDone}>Cancel</Button>
-        <Button type="submit" disabled={pending}>Save</Button>
+        <Button type="button" variant="secondary" onClick={onDone}>{t('common.cancel')}</Button>
+        <Button type="submit" disabled={pending}>{t('common.save')}</Button>
       </div>
     </form>
   )

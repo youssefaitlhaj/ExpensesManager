@@ -1,4 +1,5 @@
 import { Card } from './Card'
+import { useTranslation } from '@/lib/i18n'
 
 /**
  * A shimmering placeholder block. The shimmer is an overlay sweep rather than
@@ -24,11 +25,12 @@ export function Skeleton({ className = '' }: { className?: string }) {
  * `label` is announced to screen readers; the blocks themselves are hidden
  * from them, since a shimmer conveys nothing without sight.
  */
-export function PageSkeleton({ rows = 3, label = 'Loading' }: { rows?: number; label?: string }) {
+export function PageSkeleton({ rows = 3, label }: { rows?: number; label?: string }) {
+  const { t } = useTranslation()
   return (
     <div className="flex flex-col gap-4">
       <span role="status" className="sr-only">
-        {label}
+        {label ?? t('common.loading')}
       </span>
       <Skeleton className="h-7 w-40" />
       {Array.from({ length: rows }, (_, i) => (

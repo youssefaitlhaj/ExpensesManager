@@ -6,29 +6,31 @@ import { PageHeader } from '@/components/PageHeader'
 import { PageSkeleton } from '@/components/Skeleton'
 import { RowAction } from '@/components/RowAction'
 import { Card } from '@/components/Card'
+import { useTranslation } from '@/lib/i18n'
 import type { Category } from '@/lib/types'
 import { useCategories, useArchiveCategory } from './useCategories'
 import { CategoryForm } from './CategoryForm'
 
 export function CategoriesPage() {
+  const { t } = useTranslation()
   const { data: categories, isLoading, error } = useCategories()
   const archive = useArchiveCategory()
   const [editing, setEditing] = useState<Category | 'new' | null>(null)
 
   if (isLoading) return <PageSkeleton rows={2} />
-  if (error) return <p role="alert" className="text-bad">Could not load categories.</p>
+  if (error) return <p role="alert" className="text-bad">{t('categories.loadError')}</p>
 
   return (
     <section className="flex flex-col gap-4">
       <PageHeader
-        title="Categories"
-        action={<Button onClick={() => setEditing('new')}>Add category</Button>}
+        title={t('categories.title')}
+        action={<Button onClick={() => setEditing('new')}>{t('categories.addCategory')}</Button>}
       />
 
       {categories?.length === 0 ? (
         <EmptyState
-          title="No categories yet"
-          description="Categories group your expenses so the dashboard can break them down."
+          title={t('categories.noCategories')}
+          description={t('categories.noCategoriesDescription')}
         />
       ) : (
         <Card variant="flush">
@@ -41,9 +43,9 @@ export function CategoriesPage() {
                   aria-hidden="true"
                 />
                 <span className="flex-1 text-sm">{category.name}</span>
-                <RowAction onClick={() => setEditing(category)}>Edit</RowAction>
+                <RowAction onClick={() => setEditing(category)}>{t('common.edit')}</RowAction>
                 <RowAction tone="destructive" onClick={() => archive.mutate(category.id)}>
-                  Archive
+                  {t('common.archive')}
                 </RowAction>
               </li>
             ))}
@@ -51,13 +53,11 @@ export function CategoriesPage() {
         </Card>
       )}
 
-      <p className="text-xs text-muted">
-        Archiving hides a category from new entries but keeps it on past expenses.
-      </p>
+      <p className="text-xs text-muted">{t('categories.archiveHint')}</p>
 
       <Sheet
         open={editing !== null}
-        title={editing === 'new' ? 'New category' : 'Edit category'}
+        title={editing === 'new' ? t('categories.newCategory') : t('categories.editCategory')}
         onClose={() => setEditing(null)}
       >
         <CategoryForm

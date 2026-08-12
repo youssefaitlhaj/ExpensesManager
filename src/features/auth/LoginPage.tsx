@@ -6,16 +6,18 @@ import { z } from 'zod'
 import { supabase } from '@/lib/supabase'
 import { Button } from '@/components/Button'
 import { Input } from '@/components/Input'
+import { useTranslation, type TranslationKey } from '@/lib/i18n'
 import { useAuth } from './AuthProvider'
 
 const schema = z.object({
-  email: z.email('Enter a valid email'),
-  password: z.string().min(8, 'Use at least 8 characters'),
+  email: z.email('errors.invalidEmail'),
+  password: z.string().min(8, 'errors.passwordTooShort'),
 })
 
 type FormValues = z.infer<typeof schema>
 
 export function LoginPage() {
+  const { t, language, setLanguage } = useTranslation()
   const { session } = useAuth()
   const [mode, setMode] = useState<'signin' | 'signup'>('signin')
   const [serverError, setServerError] = useState<string | null>(null)
@@ -54,32 +56,59 @@ export function LoginPage() {
           })
 
     if (error) {
+      // Supabase's own error text -- arbitrary server copy with no
+      // translation key, same known limitation as mapDbError's fallback.
       setServerError(error.message)
       return
     }
 
     if (mode === 'signup') {
-      setNotice('Account created. Check your email if confirmation is required.')
+      setNotice('login.accountCreatedNotice')
     }
   }
 
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 px-6">
+      <div className="flex justify-end gap-1 text-xs">
+        <button
+          type="button"
+          aria-pressed={language === 'en'}
+          onClick={() => setLanguage('en')}
+          className={`rounded-md px-2 py-1 transition ${language === 'en' ? 'bg-slate-100 font-medium text-ink' : 'text-muted hover:text-ink'}`}
+        >
+          {t('app.languageEnglish')}
+        </button>
+        <button
+          type="button"
+          aria-pressed={language === 'fr'}
+          onClick={() => setLanguage('fr')}
+          className={`rounded-md px-2 py-1 transition ${language === 'fr' ? 'bg-slate-100 font-medium text-ink' : 'text-muted hover:text-ink'}`}
+        >
+          {t('app.languageFrench')}
+        </button>
+      </div>
+
       <header className="flex flex-col items-center text-center">
         <img src="/logo.png" alt="Expenger" className="h-28 w-auto animate-rise-in" />
         <h1 className="mt-4 text-2xl font-semibold tracking-tight">Expenger</h1>
         <p className="mt-1 text-sm text-muted">
-          {mode === 'signin' ? 'Sign in to your account.' : 'Create an account to get started.'}
+          {mode === 'signin' ? t('login.signInSubtitle') : t('login.signUpSubtitle')}
         </p>
       </header>
 
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
-        <Input label="Email" type="email" autoComplete="email" error={errors.email?.message} {...register('email')} />
         <Input
-          label="Password"
+          label={t('login.email')}
+          type="email"
+          autoComplete="email"
+          error={errors.email?.message ? t(errors.email.message as TranslationKey) : undefined}
+          {...register('email')}
+        />
+        <Input
+          label={t('login.password')}
           type="password"
           autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-          error={errors.password?.message}
+          error={errors.password?.message ? t(errors.password.message as TranslationKey) : undefined}
           {...register('password')}
         />
 
@@ -90,17 +119,17 @@ export function LoginPage() {
         )}
         {notice && (
           <p role="status" className="rounded-lg bg-green-50 px-3 py-2 text-sm text-good">
-            {notice}
+            {t(notice as TranslationKey)}
           </p>
         )}
 
         <Button type="submit" disabled={isSubmitting}>
-          {mode === 'signin' ? 'Sign in' : 'Create account'}
+          {mode === 'signin' ? t('login.signIn') : t('login.signUp')}
         </Button>
       </form>
 
       <p className="text-center text-sm text-muted">
-        {mode === 'signin' ? "Don't have an account? " : 'Already have an account? '}
+        {mode === 'signin' ? t('login.noAccount') : t('login.hasAccount')}{' '}
         <button
           type="button"
           className="font-medium text-accent underline"
@@ -110,7 +139,7 @@ export function LoginPage() {
             setNotice(null)
           }}
         >
-          {mode === 'signin' ? 'Create one' : 'Sign in'}
+          {mode === 'signin' ? t('login.createOne') : t('login.signIn')}
         </button>
       </p>
     </main>

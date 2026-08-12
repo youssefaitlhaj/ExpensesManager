@@ -3,16 +3,19 @@
  * place that converts to and from the major-unit strings users type and read.
  */
 
+// Thrown `Error.message` values are translation keys (see src/lib/i18n),
+// never English text -- callers pass them through `t()` at the point of
+// display, not before.
 export function parseAmount(input: string, currency = 'USD'): number {
   const trimmed = input.trim()
-  if (trimmed === '') throw new Error('Enter an amount')
+  if (trimmed === '') throw new Error('errors.enterAmount')
 
   const normalized = trimmed.replace(',', '.')
-  if (!/^-?\d*\.?\d+$/.test(normalized)) throw new Error('Enter a valid amount')
+  if (!/^-?\d*\.?\d+$/.test(normalized)) throw new Error('errors.invalidAmount')
 
   const value = Number(normalized)
-  if (!Number.isFinite(value)) throw new Error('Enter a valid amount')
-  if (value < 0) throw new Error('Amount must be positive')
+  if (!Number.isFinite(value)) throw new Error('errors.invalidAmount')
+  if (value < 0) throw new Error('errors.positiveAmount')
 
   // Get the currency's minor-unit digit count the same way formatMoney does.
   // This handles currencies like JPY (0 decimals) and BHD (3 decimals).

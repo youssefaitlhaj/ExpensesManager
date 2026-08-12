@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react'
 import { Button } from './Button'
 import { useMountTransition } from '@/hooks/useMountTransition'
+import { useTranslation } from '@/lib/i18n'
 
 type Props = {
   open: boolean
@@ -23,10 +24,11 @@ export function ConfirmDialog({
   open,
   title,
   description,
-  confirmLabel = 'Delete',
+  confirmLabel,
   onConfirm,
   onCancel,
 }: Props) {
+  const { t } = useTranslation()
   const { mounted, entering } = useMountTransition(open, EXIT_MS)
 
   useEffect(() => {
@@ -62,10 +64,10 @@ export function ConfirmDialog({
         <p className="mt-2 text-sm text-muted">{description}</p>
         <div className="mt-5 flex justify-end gap-2">
           <Button type="button" variant="secondary" onClick={onCancel}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button type="button" variant="danger" onClick={onConfirm}>
-            {confirmLabel}
+            {confirmLabel ?? t('common.delete')}
           </Button>
         </div>
       </div>

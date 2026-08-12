@@ -1,0 +1,127 @@
+import { describe, it, expect, vi } from 'vitest'
+import { render, screen, fireEvent } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { SandboxPage } from './SandboxPage'
+import type { Category, Budget } from '@/lib/types'
+
+const categories: Category[] = [
+  { id: 'c1', household_id: 'h', name: 'Groceries', color: '#3b6ef6', icon: null, archived_at: null, is_fun: false },
+  { id: 'c2', household_id: 'h', name: 'Rent', color: '#3b6ef6', icon: null, archived_at: null, is_fun: false },
+  { id: 'c3', household_id: 'h', name: 'Dining', color: '#3b6ef6', icon: null, archived_at: null, is_fun: true },
+]
+
+const budgets: Budget[] = [
+  { id: 'b1', household_id: 'h', category_id: 'c1', month: '2026-08-01', amount_cents: 40000 },
+  { id: 'b2', household_id: 'h', category_id: 'c2', month: '2026-08-01', amount_cents: 150000 },
+  { id: 'b3', household_id: 'h', category_id: 'c3', month: '2026-08-01', amount_cents: 20000 },
+]
+
+vi.mock('@/features/settings/useSettings', () => ({
+  useSettings: () => ({
+    data: { household_id: 'h', currency: 'USD', locale: 'en-US', save_percent: 60 },
+    isLoading: false,
+  }),
+}))
+
+vi.mock('@/features/settings/useSalary', () => ({
+  useSalary: () => ({
+    data: { amountCents: 500000, isInherited: false, sourceMonth: '2026-08-01' },
+    isLoading: false,
+  }),
+}))
+
+vi.mock('@/features/categories/useCategories', () => ({
+  useCategories: () => ({ data: categories, isLoading: false }),
+}))
+
+vi.mock('@/features/budgets/useBudgets', () => ({
+  useBudgets: () => ({ data: budgets, isLoading: false, error: null }),
+}))
+
+function renderPage() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={['/sandbox']}>
+        <SandboxPage />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+
+describe('SandboxPage', () => {
+  it('shows an empty state with no items', () => {
+    renderPage()
+    expect(screen.getByText('No expenses yet')).toBeInTheDocument()
+  })
+
+  it('adds an item and updates the summary', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.type(screen.getByLabelText('Label'), 'Gym')
+    await user.type(screen.getByLabelText('Amount'), '50')
+    await user.click(screen.getByRole('button', { name: 'Add' }))
+
+    expect(screen.getByText('Gym')).toBeInTheDocument()
+    // Expenses = $50.00, remaining = $4,950.00, save 60% = $2,970.00
+    expect(screen.getByTestId('sandbox-expenses')).toHaveTextContent('$50.00')
+    expect(screen.getByTestId('sandbox-remaining')).toHaveTextContent('$4,950.00')
+    expect(screen.getByTestId('sandbox-save')).toHaveTextContent('$2,970.00')
+  })
+
+  it('rejects an empty label', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.type(screen.getByLabelText('Amount'), '50')
+    await user.click(screen.getByRole('button', { name: 'Add' }))
+
+    expect(screen.getByText('Enter a label')).toBeInTheDocument()
+    expect(screen.getByText('No expenses yet')).toBeInTheDocument()
+  })
+
+  it('removes an item', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.type(screen.getByLabelText('Label'), 'Gym')
+    await user.type(screen.getByLabelText('Amount'), '50')
+    await user.click(screen.getByRole('button', { name: 'Add' }))
+    expect(screen.getByText('Gym')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Remove Gym' }))
+    expect(screen.queryByText('Gym')).not.toBeInTheDocument()
+    expect(screen.getByText('No expenses yet')).toBeInTheDocument()
+  })
+
+  it('copies budgeted non-fun categories, appending to existing items', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.type(screen.getByLabelText('Label'), 'Gym')
+    await user.type(screen.getByLabelText('Amount'), '50')
+    await user.click(screen.getByRole('button', { name: 'Add' }))
+
+    await user.click(screen.getAllByRole('button', { name: "Copy this month's budget" })[0])
+
+    expect(screen.getByText('Gym')).toBeInTheDocument()
+    expect(screen.getByText('Groceries')).toBeInTheDocument()
+    expect(screen.getByText('Rent')).toBeInTheDocument()
+    expect(screen.queryByText('Dining')).not.toBeInTheDocument()
+  })
+
+  it('updates the after-X-months totals when the slider changes', async () => {
+    renderPage()
+
+    // Default 12 months, no expenses: save = 60% of $5,000 = $3,000/mo -> $36,000
+    expect(screen.getByTestId('sandbox-save-after')).toHaveTextContent('$36,000.00')
+
+    const slider = screen.getByLabelText('Months ahead')
+    fireEvent.change(slider, { target: { value: '1' } })
+
+    expect(screen.getByTestId('sandbox-save-after')).toHaveTextContent('$3,000.00')
+  })
+})

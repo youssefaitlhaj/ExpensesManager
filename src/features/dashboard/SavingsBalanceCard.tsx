@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { Money } from '@/components/Money'
 import { Card, CardTitle } from '@/components/Card'
 import { monthLabel, type MonthKey } from '@/lib/dates'
+import { useTranslation } from '@/lib/i18n'
 import { useSavingsBalance } from '@/features/savings/useSavingsBalance'
 
 type Props = {
@@ -11,6 +12,7 @@ type Props = {
 }
 
 export function SavingsBalanceCard({ month, currency, locale }: Props) {
+  const { t } = useTranslation()
   const { data: balance, isLoading } = useSavingsBalance(month)
 
   if (isLoading || !balance) return null
@@ -23,11 +25,11 @@ export function SavingsBalanceCard({ month, currency, locale }: Props) {
             to={`/savings?month=${month}`}
             className="text-xs font-medium text-accent transition hover:text-accent-soft"
           >
-            Manage
+            {t('settings.manage')}
           </Link>
         }
       >
-        Savings balance
+        {t('dashboard.savingsBalance')}
       </CardTitle>
 
       <p data-testid="dash-balance-total" className="text-3xl font-semibold tabular-nums text-good">
@@ -36,13 +38,13 @@ export function SavingsBalanceCard({ month, currency, locale }: Props) {
 
       <div className="flex gap-6 text-xs text-muted">
         <span>
-          Accrued{' '}
+          {t('dashboard.accrued')}{' '}
           <span className="font-medium text-ink">
             <Money cents={balance.accrued_cents} currency={currency} locale={locale} />
           </span>
         </span>
         <span>
-          Manual{' '}
+          {t('dashboard.manual')}{' '}
           <span className="font-medium text-ink">
             <Money cents={balance.manual_cents} currency={currency} locale={locale} />
           </span>
@@ -51,14 +53,14 @@ export function SavingsBalanceCard({ month, currency, locale }: Props) {
 
       {balance.current_month_cents > 0 && (
         <p className="text-xs text-muted">
-          Includes{' '}
+          {t('dashboard.includesPrefix')}{' '}
           <Money
             cents={balance.current_month_cents}
             currency={currency}
             locale={locale}
             className="font-medium text-ink"
           />{' '}
-          from {monthLabel(month, locale)} — still moving as you spend.
+          {t('dashboard.includesSuffix', { month: monthLabel(month, locale) })}
         </p>
       )}
     </Card>

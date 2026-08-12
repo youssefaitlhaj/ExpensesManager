@@ -1,6 +1,7 @@
 import { Money } from '@/components/Money'
 import { Card, CardTitle } from '@/components/Card'
 import { budgetLevel, budgetPercent } from '@/domain/budgetStatus'
+import { useTranslation } from '@/lib/i18n'
 import type { DashboardPayload } from '@/lib/types'
 
 const BAR_COLOR = {
@@ -20,6 +21,7 @@ const BAR_COLOR = {
  * role here.
  */
 export function FunSpendingCard({ data }: { data: DashboardPayload }) {
+  const { t } = useTranslation()
   const { currency, locale, fun_spent_cents: spent, fun_cents: recommended, fun_budget_cents } = data
   const allowance = fun_budget_cents ?? recommended
   const level = budgetLevel(spent, allowance)
@@ -27,11 +29,11 @@ export function FunSpendingCard({ data }: { data: DashboardPayload }) {
 
   return (
     <Card stagger={6}>
-      <CardTitle>Fun spending</CardTitle>
+      <CardTitle>{t('dashboard.funSpending')}</CardTitle>
 
       <div className="flex flex-col gap-1">
         <div className="flex justify-between text-sm">
-          <span>{fun_budget_cents != null ? 'This month (your budget)' : 'This month (recommended)'}</span>
+          <span>{fun_budget_cents != null ? t('dashboard.thisMonthBudget') : t('dashboard.thisMonthRecommended')}</span>
           <span className="tabular-nums text-muted">
             <Money cents={spent} currency={currency} locale={locale} />
             {' / '}
@@ -40,7 +42,7 @@ export function FunSpendingCard({ data }: { data: DashboardPayload }) {
         </div>
         <div
           role="progressbar"
-          aria-label="Fun spending usage"
+          aria-label={t('dashboard.funSpendingUsage')}
           aria-valuenow={pct}
           aria-valuemin={0}
           aria-valuemax={100}
@@ -77,7 +79,7 @@ export function FunSpendingCard({ data }: { data: DashboardPayload }) {
         </ul>
       ) : (
         <p className="border-t border-slate-100 pt-3 text-xs text-muted">
-          No fun spending recorded this month.
+          {t('dashboard.noFunSpending')}
         </p>
       )}
     </Card>
