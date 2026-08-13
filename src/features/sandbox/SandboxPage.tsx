@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Card, CardTitle, CardLabel } from '@/components/Card'
 import { PageHeader } from '@/components/PageHeader'
 import { PageSkeleton } from '@/components/Skeleton'
@@ -11,7 +11,6 @@ import { MonthsSlider } from '@/components/MonthsSlider'
 import { parseAmount, sumCents } from '@/lib/money'
 import { currentMonthKey } from '@/lib/dates'
 import { useTranslation, type TranslationKey } from '@/lib/i18n'
-import { splitRemaining } from '@/domain/savings'
 import { projectSavings } from '@/domain/projection'
 import { useSettings } from '@/features/settings/useSettings'
 import { useSalary } from '@/features/settings/useSalary'
@@ -19,6 +18,16 @@ import { useCategories } from '@/features/categories/useCategories'
 import { useBudgets } from '@/features/budgets/useBudgets'
 
 type SandboxItem = { id: string; label: string; amountCents: number }
+
+const toMajorUnits = (cents: number) => (cents / 100).toFixed(2)
+
+// Loose on purpose, same idiom the old Forecast what-if sandbox used: this is
+// a live preview, not a form that submits, so an invalid or partial keystroke
+// just holds the figure at zero rather than blocking input with an error.
+const toCents = (input: string) => {
+  const value = Number(input)
+  return Number.isFinite(value) && value >= 0 ? Math.round(value * 100) : 0
+}
 
 export function SandboxPage() {
   const { t } = useTranslation()
@@ -33,6 +42,39 @@ export function SandboxPage() {
   const [amountInput, setAmountInput] = useState('')
   const [formError, setFormError] = useState<string | undefined>()
   const [months, setMonths] = useState(12)
+
+  // The save percent and save amount are two views of the same number, kept
+  // in sync with each other -- edit either one and the other recalculates.
+  // Both seed once from the household's real save percent (mirrors the
+  // pattern the old Forecast sandbox used for its own inputs), then the user
+  // is free to diverge from it. Neither is ever written back to Settings.
+  const [savePercentInput, setSavePercentInput] = useState('')
+  const [saveAmountInput, setSaveAmountInput] = useState('')
+  const [seeded, setSeeded] = useState(false)
+
+  useEffect(() => {
+    if (seeded || !settings || !salary) return
+    setSavePercentInput(String(settings.save_percent))
+    setSaveAmountInput(toMajorUnits(Math.round((salary.amountCents * settings.save_percent) / 100)))
+    setSeeded(true)
+  }, [seeded, settings, salary])
+
+  const sumExpensesCents = sumCents(items.map((item) => item.amountCents))
+  const remainingCents = (salary?.amountCents ?? 0) - sumExpensesCents
+  const canOverrideSave = remainingCents > 0
+
+  // Keeps the amount field tracking "percent of remaining" as the expense
+  // list changes, so adding/removing an item still moves Savings the way it
+  // did before this field became independently editable -- only an edit to
+  // the amount field itself (below) breaks that live tracking, by updating
+  // the percent to match instead.
+  useEffect(() => {
+    if (!seeded) return
+    const pct = Math.max(0, Number(savePercentInput) || 0)
+    const cents = canOverrideSave ? Math.round((remainingCents * pct) / 100) : 0
+    setSaveAmountInput(toMajorUnits(cents))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [remainingCents])
 
   const loading =
     settingsLoading || salaryLoading || categoriesLoading || budgetsLoading || !settings || !salary
@@ -76,13 +118,34 @@ export function SandboxPage() {
     if (copied.length > 0) setItems((prev) => [...prev, ...copied])
   }
 
-  const sumExpensesCents = sumCents(items.map((item) => item.amountCents))
-  const split = splitRemaining(salary.amountCents, sumExpensesCents, settings.save_percent)
+  // Once spending passes the salary there is nothing left to allocate --
+  // same "both zero" convention domain/savings.ts's splitRemaining uses.
+  const saveCents = canOverrideSave ? toCents(saveAmountInput) : 0
+  const funCents = canOverrideSave ? remainingCents - saveCents : 0
+
+  // Typing a percent recomputes the amount to match; typing an amount
+  // recomputes the percent to match -- always two views of the same number.
+  // Neither is clamped to the other's usual 0-100%/0-remaining bounds: going
+  // past them (saving more than what's left) is a valid thing to explore
+  // here, and shows up as a negative Fun figure below.
+  const onSavePercentChange = (value: string) => {
+    setSavePercentInput(value)
+    const pct = Math.max(0, Number(value) || 0)
+    const cents = canOverrideSave ? Math.round((remainingCents * pct) / 100) : 0
+    setSaveAmountInput(toMajorUnits(cents))
+  }
+
+  const onSaveAmountChange = (value: string) => {
+    setSaveAmountInput(value)
+    const cents = toCents(value)
+    const pct = canOverrideSave ? Math.round((cents / remainingCents) * 100) : 0
+    setSavePercentInput(String(pct))
+  }
 
   // Anchored at zero rather than a real balance -- this page is about what
   // the hypothetical split itself adds up to, not a real running total.
-  const saveAfterMonths = projectSavings(0, split.saveCents, months)
-  const funAfterMonths = projectSavings(0, split.funCents, months)
+  const saveAfterMonths = projectSavings(0, saveCents, months)
+  const funAfterMonths = projectSavings(0, funCents, months)
 
   return (
     <section className="flex flex-col gap-4">
@@ -159,20 +222,40 @@ export function SandboxPage() {
           <div>
             <CardLabel>{t('sandbox.remaining')}</CardLabel>
             <p data-testid="sandbox-remaining" className="text-lg font-semibold tabular-nums">
-              <Money cents={split.remainingCents} currency={currency} locale={locale} />
-            </p>
-          </div>
-          <div>
-            <CardLabel>{t('sandbox.savings')}</CardLabel>
-            <p data-testid="sandbox-save" className="text-lg font-semibold tabular-nums text-good">
-              <Money cents={split.saveCents} currency={currency} locale={locale} />
+              <Money cents={remainingCents} currency={currency} locale={locale} />
             </p>
           </div>
           <div>
             <CardLabel>{t('sandbox.fun')}</CardLabel>
             <p data-testid="sandbox-fun" className="text-lg font-semibold tabular-nums text-accent">
-              <Money cents={split.funCents} currency={currency} locale={locale} />
+              <Money cents={funCents} currency={currency} locale={locale} />
             </p>
+          </div>
+        </div>
+
+        <div className="border-t border-slate-100 pt-3">
+          <div className="flex items-baseline justify-between gap-3">
+            <CardLabel>{t('sandbox.savings')}</CardLabel>
+            <p data-testid="sandbox-save" className="text-lg font-semibold tabular-nums text-good">
+              <Money cents={saveCents} currency={currency} locale={locale} />
+            </p>
+          </div>
+          <div className="mt-1.5 grid grid-cols-2 gap-3">
+            <Input
+              label={t('sandbox.savePercent')}
+              type="number"
+              min={0}
+              value={savePercentInput}
+              disabled={!canOverrideSave}
+              onChange={(e) => onSavePercentChange(e.target.value)}
+            />
+            <Input
+              label={t('sandbox.saveAmount')}
+              inputMode="decimal"
+              value={saveAmountInput}
+              disabled={!canOverrideSave}
+              onChange={(e) => onSaveAmountChange(e.target.value)}
+            />
           </div>
         </div>
       </Card>

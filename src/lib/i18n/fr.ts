@@ -275,6 +275,8 @@ export const fr: Record<keyof typeof en, string> = {
   'sandbox.expenses': 'Dépenses',
   'sandbox.remaining': 'Restant',
   'sandbox.savings': 'Épargne',
+  'sandbox.savePercent': "% d'épargne",
+  'sandbox.saveAmount': "Montant d'épargne",
   'sandbox.fun': 'Loisirs',
 
   // Categories

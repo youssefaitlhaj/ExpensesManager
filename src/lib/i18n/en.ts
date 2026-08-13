@@ -279,6 +279,8 @@ export const en = {
   'sandbox.expenses': 'Expenses',
   'sandbox.remaining': 'Remaining',
   'sandbox.savings': 'Savings',
+  'sandbox.savePercent': 'Save %',
+  'sandbox.saveAmount': 'Savings amount',
   'sandbox.fun': 'Fun',
 
   // Categories

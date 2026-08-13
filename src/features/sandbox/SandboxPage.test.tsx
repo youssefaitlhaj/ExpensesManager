@@ -113,6 +113,32 @@ describe('SandboxPage', () => {
     expect(screen.queryByText('Dining')).not.toBeInTheDocument()
   })
 
+  it('recalculates the savings amount when the save percent is edited', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    const percentInput = screen.getByLabelText('Save %')
+    await user.clear(percentInput)
+    await user.type(percentInput, '20')
+
+    // 20% of $5,000 remaining (no expenses) = $1,000.00
+    expect(screen.getByTestId('sandbox-save')).toHaveTextContent('$1,000.00')
+    expect(screen.getByLabelText('Savings amount')).toHaveValue('1000.00')
+  })
+
+  it('recalculates the save percent when the savings amount is edited directly', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    const amountInput = screen.getByLabelText('Savings amount')
+    await user.clear(amountInput)
+    await user.type(amountInput, '2000')
+
+    // $2,000 of $5,000 remaining = 40%
+    expect(screen.getByTestId('sandbox-save')).toHaveTextContent('$2,000.00')
+    expect(screen.getByLabelText('Save %')).toHaveValue(40)
+  })
+
   it('updates the after-X-months totals when the slider changes', async () => {
     renderPage()
 
