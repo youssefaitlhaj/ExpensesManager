@@ -139,6 +139,20 @@ describe('SandboxPage', () => {
     expect(screen.getByLabelText('Save %')).toHaveValue(40)
   })
 
+  it('recalculates remaining and savings when the salary is edited', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    const salaryInput = screen.getByLabelText('Salary')
+    await user.clear(salaryInput)
+    await user.type(salaryInput, '2000')
+
+    // Remaining = $2,000 (no expenses); save is still 60% of remaining = $1,200
+    expect(screen.getByTestId('sandbox-salary')).toHaveTextContent('$2,000.00')
+    expect(screen.getByTestId('sandbox-remaining')).toHaveTextContent('$2,000.00')
+    expect(screen.getByTestId('sandbox-save')).toHaveTextContent('$1,200.00')
+  })
+
   it('updates the after-X-months totals when the slider changes', async () => {
     renderPage()
 
