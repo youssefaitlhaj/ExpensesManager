@@ -43,28 +43,29 @@ export function SandboxPage() {
   const [formError, setFormError] = useState<string | undefined>()
   const [months, setMonths] = useState(12)
 
-  // The save percent and save amount are two views of the same number, kept
-  // in sync with each other -- edit either one and the other recalculates.
-  // Both seed once from the household's real save percent (mirrors the
-  // pattern the old Forecast sandbox used for its own inputs), then the user
-  // is free to diverge from it. Neither is ever written back to Settings.
+  // Salary, and the save percent/amount pair, all seed once from the
+  // household's real numbers (mirrors the pattern the old Forecast sandbox
+  // used for its own inputs), then the user is free to diverge from them.
+  // None of these are ever written back to the real salary or settings.
+  const [salaryInput, setSalaryInput] = useState('')
   const [savePercentInput, setSavePercentInput] = useState('')
   const [saveAmountInput, setSaveAmountInput] = useState('')
   const [seeded, setSeeded] = useState(false)
 
   useEffect(() => {
     if (seeded || !settings || !salary) return
+    setSalaryInput(toMajorUnits(salary.amountCents))
     setSavePercentInput(String(settings.save_percent))
     setSaveAmountInput(toMajorUnits(Math.round((salary.amountCents * settings.save_percent) / 100)))
     setSeeded(true)
   }, [seeded, settings, salary])
 
   const sumExpensesCents = sumCents(items.map((item) => item.amountCents))
-  const remainingCents = (salary?.amountCents ?? 0) - sumExpensesCents
+  const remainingCents = toCents(salaryInput) - sumExpensesCents
   const canOverrideSave = remainingCents > 0
 
-  // Keeps the amount field tracking "percent of remaining" as the expense
-  // list changes, so adding/removing an item still moves Savings the way it
+  // Keeps the amount field tracking "percent of remaining" as salary or the
+  // expense list changes, so editing either still moves Savings the way it
   // did before this field became independently editable -- only an edit to
   // the amount field itself (below) breaks that live tracking, by updating
   // the percent to match instead.
@@ -206,13 +207,21 @@ export function SandboxPage() {
 
       <Card stagger={3}>
         <CardTitle>{t('sandbox.summary')}</CardTitle>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-          <div>
-            <CardLabel>{t('sandbox.salary')}</CardLabel>
-            <p data-testid="sandbox-salary" className="text-lg font-semibold tabular-nums">
-              <Money cents={salary.amountCents} currency={currency} locale={locale} />
-            </p>
-          </div>
+
+        <div className="flex items-baseline justify-between gap-3">
+          <CardLabel>{t('sandbox.salary')}</CardLabel>
+          <p data-testid="sandbox-salary" className="text-lg font-semibold tabular-nums">
+            <Money cents={toCents(salaryInput)} currency={currency} locale={locale} />
+          </p>
+        </div>
+        <Input
+          label={t('sandbox.salary')}
+          inputMode="decimal"
+          value={salaryInput}
+          onChange={(e) => setSalaryInput(e.target.value)}
+        />
+
+        <div className="grid grid-cols-2 gap-4 border-t border-slate-100 pt-3 sm:grid-cols-3">
           <div>
             <CardLabel>{t('sandbox.expenses')}</CardLabel>
             <p data-testid="sandbox-expenses" className="text-lg font-semibold tabular-nums">
