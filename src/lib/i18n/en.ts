@@ -15,6 +15,7 @@ export const en = {
   'nav.savings': 'Savings',
   'nav.recurring': 'Recurring',
   'nav.loans': 'Loans',
+  'nav.projects': 'Projects',
   'nav.forecast': 'Forecast',
   'nav.sandbox': 'Simulator',
   'nav.categories': 'Categories',

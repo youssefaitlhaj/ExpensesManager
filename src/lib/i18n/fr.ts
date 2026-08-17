@@ -11,6 +11,7 @@ export const fr: Record<keyof typeof en, string> = {
   'nav.savings': 'Épargne',
   'nav.recurring': 'Récurrent',
   'nav.loans': 'Prêts',
+  'nav.projects': 'Projets',
   'nav.forecast': 'Prévisions',
   'nav.sandbox': 'Simulateur',
   'nav.categories': 'Catégories',

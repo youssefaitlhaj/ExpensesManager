@@ -17,6 +17,7 @@ const NAV: { to: string; label: TranslationKey }[] = [
   { to: '/savings', label: 'nav.savings' },
   { to: '/recurring', label: 'nav.recurring' },
   { to: '/loans', label: 'nav.loans' },
+  { to: '/projects', label: 'nav.projects' },
   { to: '/forecast', label: 'nav.forecast' },
   { to: '/sandbox', label: 'nav.sandbox' },
   { to: '/categories', label: 'nav.categories' },

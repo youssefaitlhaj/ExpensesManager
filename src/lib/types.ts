@@ -94,6 +94,33 @@ export type SavingsEntry = {
   created_at: string
 }
 
+/**
+ * A one-off spending goal tracked on its own ledger, deliberately independent
+ * of the monthly budget: project spending never reaches `expenses`, so no
+ * dashboard, savings, or forecast figure includes it.
+ */
+export type Project = {
+  id: string
+  household_id: string
+  name: string
+  /** null means no target: the project shows a running total only. */
+  target_cents: number | null
+  started_on: string
+  note: string | null
+  created_at: string
+}
+
+export type ProjectExpense = {
+  id: string
+  household_id: string
+  project_id: string
+  label: string
+  amount_cents: number
+  occurred_on: string
+  note: string | null
+  created_at: string
+}
+
 export type SavingsBalance = {
   month: string
   accrued_cents: number

@@ -13,6 +13,8 @@ import { ForecastPage } from '@/features/forecast/ForecastPage'
 import { SandboxPage } from '@/features/sandbox/SandboxPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
 import { SavingsPage } from '@/features/savings/SavingsPage'
+import { ProjectsPage } from '@/features/projects/ProjectsPage'
+import { ProjectDetailPage } from '@/features/projects/ProjectDetailPage'
 
 export default function App() {
   return (
@@ -34,6 +36,8 @@ export default function App() {
         <Route path="/savings" element={<SavingsPage />} />
         <Route path="/recurring" element={<RecurringPage />} />
         <Route path="/loans" element={<LoansPage />} />
+        <Route path="/projects" element={<ProjectsPage />} />
+        <Route path="/projects/:id" element={<ProjectDetailPage />} />
         <Route path="/forecast" element={<ForecastPage />} />
         <Route path="/sandbox" element={<SandboxPage />} />
         <Route path="/categories" element={<CategoriesPage />} />

@@ -1,7 +1,11 @@
 import { supabase } from '@/lib/supabase'
 import { todayISO } from '@/lib/dates'
 
-const TABLES = ['categories', 'recurring_rules', 'budgets', 'monthly_salaries', 'savings_entries', 'expenses'] as const
+// `projects` precedes `project_expenses` so a reader of the file sees a project
+// before the rows that reference it. Note that import_household_data does not
+// restore either table: export exists so a backup is complete, but re-importing
+// projects would need old-id -> new-id remapping that no other table requires.
+const TABLES = ['categories', 'recurring_rules', 'budgets', 'monthly_salaries', 'savings_entries', 'expenses', 'projects', 'project_expenses'] as const
 
 /**
  * Every query here is scoped to the caller's own household by RLS — no
