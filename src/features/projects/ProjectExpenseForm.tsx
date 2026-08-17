@@ -3,6 +3,7 @@ import { Button } from '@/components/Button'
 import { Input } from '@/components/Input'
 import { parseAmount } from '@/lib/money'
 import { mapDbError } from '@/lib/dbError'
+import { useTranslation, type TranslationKey } from '@/lib/i18n'
 import { useSettings } from '@/features/settings/useSettings'
 import type { ProjectExpense } from '@/lib/types'
 import { useCreateProjectExpense, useUpdateProjectExpense } from './useProjectExpenses'
@@ -15,6 +16,7 @@ type Props = {
 }
 
 export function ProjectExpenseForm({ projectId, expense, defaultDate, onDone }: Props) {
+  const { t } = useTranslation()
   const { data: settings } = useSettings()
   const create = useCreateProjectExpense(projectId)
   const update = useUpdateProjectExpense(projectId)
@@ -35,7 +37,7 @@ export function ProjectExpenseForm({ projectId, expense, defaultDate, onDone }: 
     setServerError(null)
 
     if (label.trim() === '') {
-      setLabelError('Say what this was for')
+      setLabelError('errors.enterExpenseLabel')
       return
     }
 
@@ -47,7 +49,7 @@ export function ProjectExpenseForm({ projectId, expense, defaultDate, onDone }: 
       return
     }
     if (cents <= 0) {
-      setAmountError('Amount must be more than zero')
+      setAmountError('errors.amountMoreThanZero')
       return
     }
 
@@ -75,26 +77,26 @@ export function ProjectExpenseForm({ projectId, expense, defaultDate, onDone }: 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
       <Input
-        label="What for"
+        label={t('projects.whatFor')}
         autoFocus
         maxLength={60}
         value={label}
-        error={labelError ?? undefined}
+        error={labelError ? t(labelError as TranslationKey) : undefined}
         onChange={(e) => setLabel(e.target.value)}
       />
 
       <Input
-        label="Amount"
+        label={t('expenses.amount')}
         inputMode="decimal"
         value={amount}
-        error={amountError ?? undefined}
+        error={amountError ? t(amountError as TranslationKey) : undefined}
         onChange={(e) => setAmount(e.target.value)}
       />
 
-      <Input label="Date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+      <Input label={t('expenses.date')} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
 
       <Input
-        label="Note (optional)"
+        label={t('expenses.noteOptional')}
         maxLength={200}
         value={note}
         onChange={(e) => setNote(e.target.value)}
@@ -102,16 +104,16 @@ export function ProjectExpenseForm({ projectId, expense, defaultDate, onDone }: 
 
       {serverError && (
         <p role="alert" className="rounded-lg bg-bad/10 px-3 py-2 text-sm text-bad">
-          {serverError}
+          {t(serverError as TranslationKey)}
         </p>
       )}
 
       <div className="flex justify-end gap-2">
         <Button type="button" variant="secondary" onClick={onDone}>
-          Cancel
+          {t('common.cancel')}
         </Button>
         <Button type="submit" disabled={pending}>
-          Save
+          {t('common.save')}
         </Button>
       </div>
     </form>

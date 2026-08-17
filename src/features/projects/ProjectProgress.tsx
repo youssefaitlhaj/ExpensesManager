@@ -1,5 +1,7 @@
 import { Money } from '@/components/Money'
 import { Card, CardLabel } from '@/components/Card'
+import { formatMoney } from '@/lib/money'
+import { useTranslation } from '@/lib/i18n'
 import { projectProgress, type ProjectStatus } from '@/domain/projectProgress'
 
 const BAR_COLOR: Record<ProjectStatus, string> = {
@@ -28,8 +30,14 @@ export function ProjectProgress({
   locale,
   range,
 }: Props) {
+  const { t } = useTranslation()
   const { status, percent, remaining_cents, over_cents } = projectProgress(spentCents, targetCents)
   const pct = Math.round(percent)
+
+  // These sentences interleave an amount with translated words, and word
+  // order differs between languages -- so the amount goes in as a parameter
+  // rather than as a <Money> element the translation would have to wrap.
+  const money = (cents: number) => formatMoney(cents, currency, locale)
 
   const formatDay = (day: string) =>
     new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' }).format(
@@ -39,9 +47,11 @@ export function ProjectProgress({
   return (
     <Card stagger={1}>
       <div className="flex items-baseline justify-between gap-3">
-        <CardLabel>Spent so far</CardLabel>
+        <CardLabel>{t('projects.spentSoFar')}</CardLabel>
         {targetCents != null && (
-          <span className="text-xs tabular-nums text-muted">{pct}% of target</span>
+          <span className="text-xs tabular-nums text-muted">
+            {t('projects.percentOfTarget', { pct })}
+          </span>
         )}
       </div>
 
@@ -57,7 +67,7 @@ export function ProjectProgress({
         <>
           <div
             role="progressbar"
-            aria-label={`${name} target usage`}
+            aria-label={t('projects.targetUsage', { name })}
             aria-valuenow={pct}
             aria-valuemin={0}
             aria-valuemax={100}
@@ -72,17 +82,17 @@ export function ProjectProgress({
 
           <div className="flex justify-between text-sm">
             <span className="text-muted">
-              Target <Money cents={targetCents} currency={currency} locale={locale} />
+              {t('projects.target', { amount: money(targetCents) })}
             </span>
             {status === 'over' ? (
               <span className="font-medium text-bad">
-                <Money cents={over_cents} currency={currency} locale={locale} /> over
+                {t('projects.amountOver', { amount: money(over_cents) })}
               </span>
             ) : status === 'complete' ? (
-              <span className="font-medium text-good">Target reached</span>
+              <span className="font-medium text-good">{t('projects.targetReached')}</span>
             ) : (
               <span className="font-medium text-ink">
-                <Money cents={remaining_cents ?? 0} currency={currency} locale={locale} /> left
+                {t('projects.amountLeft', { amount: money(remaining_cents ?? 0) })}
               </span>
             )}
           </div>
@@ -93,7 +103,7 @@ export function ProjectProgress({
         <p className="border-t border-slate-100 pt-3 text-xs text-muted">
           {range.from === range.to
             ? formatDay(range.from)
-            : `${formatDay(range.from)} — ${formatDay(range.to)}`}
+            : t('projects.dateRange', { from: formatDay(range.from), to: formatDay(range.to) })}
         </p>
       )}
     </Card>

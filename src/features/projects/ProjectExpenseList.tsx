@@ -3,6 +3,7 @@ import { Card } from '@/components/Card'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Money } from '@/components/Money'
 import { RowAction } from '@/components/RowAction'
+import { useTranslation } from '@/lib/i18n'
 import type { ProjectExpense } from '@/lib/types'
 
 type Props = {
@@ -19,6 +20,7 @@ type Props = {
  * per row; the date belongs on the row itself here.
  */
 export function ProjectExpenseList({ expenses, currency, locale, onEdit, onDelete }: Props) {
+  const { t } = useTranslation()
   const [pendingDelete, setPendingDelete] = useState<ProjectExpense | null>(null)
 
   const formatDay = (day: string) =>
@@ -45,15 +47,15 @@ export function ProjectExpenseList({ expenses, currency, locale, onEdit, onDelet
                 locale={locale}
                 className="text-sm font-medium tabular-nums"
               />
-              <RowAction aria-label={`Edit ${expense.label}`} onClick={() => onEdit(expense)}>
-                Edit
+              <RowAction aria-label={t('projects.editExpenseLabel', { label: expense.label })} onClick={() => onEdit(expense)}>
+                {t('common.edit')}
               </RowAction>
               <RowAction
                 tone="destructive"
-                aria-label={`Delete ${expense.label}`}
+                aria-label={t('projects.deleteExpenseLabel', { label: expense.label })}
                 onClick={() => setPendingDelete(expense)}
               >
-                Delete
+                {t('common.delete')}
               </RowAction>
             </li>
           ))}
@@ -62,7 +64,7 @@ export function ProjectExpenseList({ expenses, currency, locale, onEdit, onDelet
 
       <ConfirmDialog
         open={pendingDelete !== null}
-        title="Delete this expense?"
+        title={t('projects.deleteExpenseTitle')}
         description={
           pendingDelete && (
             <>

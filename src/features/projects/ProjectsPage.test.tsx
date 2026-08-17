@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { I18nProvider } from '@/lib/i18n'
 import { ProjectsPage } from './ProjectsPage'
 import type { Project } from '@/lib/types'
 import type { ProjectTotal } from './useProjectExpenses'
@@ -39,13 +40,17 @@ const project = (over: Partial<Project>): Project => ({
   ...over,
 })
 
-function renderPage() {
+// An explicit locale, always: with no `locale` the provider falls back to
+// localStorage, which this jsdom setup does not provide.
+function renderPage(locale = 'en-US') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter>
-        <ProjectsPage />
-      </MemoryRouter>
+      <I18nProvider locale={locale}>
+        <MemoryRouter>
+          <ProjectsPage />
+        </MemoryRouter>
+      </I18nProvider>
     </QueryClientProvider>,
   )
 }
@@ -96,8 +101,9 @@ describe('ProjectsPage', () => {
 
     renderPage()
 
-    expect(screen.getByText('$4,200.00')).toBeInTheDocument()
-    expect(screen.getByText(/across 2 projects/)).toBeInTheDocument()
+    expect(
+      screen.getByText('$4,200.00 across 2 projects — tracked outside your monthly budget'),
+    ).toBeInTheDocument()
   })
 
   it('renders a project with no target as a running total only', () => {
@@ -116,6 +122,25 @@ describe('ProjectsPage', () => {
 
     expect(screen.getByText('0 expenses', { exact: false })).toBeInTheDocument()
     expect(screen.getByText(/across 1 project/)).toBeInTheDocument()
+  })
+
+  it('renders in French, including the pluralised counts', () => {
+    projectsResult.data = [project({ name: 'Permis de conduire' })]
+    totalsResult.data = new Map([['p1', { spent_cents: 150000, count: 2 }]])
+
+    renderPage('fr-FR')
+
+    expect(screen.getByText('Projets')).toBeInTheDocument()
+    expect(screen.getByText('Ajouter un projet')).toBeInTheDocument()
+    expect(screen.getByText(/2 dépenses/)).toBeInTheDocument()
+    expect(screen.getByText(/suivi en dehors de votre budget mensuel/)).toBeInTheDocument()
+  })
+
+  it('picks the singular French form for one project', () => {
+    projectsResult.data = []
+    renderPage('fr-FR')
+
+    expect(screen.getByText('Aucun projet pour l’instant')).toBeInTheDocument()
   })
 
   it('reports a load failure', () => {

@@ -4,6 +4,7 @@ import { Input } from '@/components/Input'
 import { parseAmount } from '@/lib/money'
 import { mapDbError } from '@/lib/dbError'
 import { todayISO } from '@/lib/dates'
+import { useTranslation, type TranslationKey } from '@/lib/i18n'
 import { useSettings } from '@/features/settings/useSettings'
 import type { Project } from '@/lib/types'
 import { useCreateProject, useUpdateProject } from './useProjects'
@@ -13,9 +14,11 @@ type Props = {
   onDone: (project?: Project) => void
 }
 
-const DUPLICATE_NAME = { '23505': 'A project with that name already exists.' }
+// mapDbError's overrides are translation keys, not English text.
+const DUPLICATE_NAME = { '23505': 'errors.projectNameExists' }
 
 export function ProjectForm({ project, onDone }: Props) {
+  const { t } = useTranslation()
   const { data: settings } = useSettings()
   const create = useCreateProject()
   const update = useUpdateProject()
@@ -38,7 +41,7 @@ export function ProjectForm({ project, onDone }: Props) {
     setServerError(null)
 
     if (name.trim() === '') {
-      setNameError('Give the project a name')
+      setNameError('errors.enterProjectName')
       return
     }
 
@@ -52,7 +55,7 @@ export function ProjectForm({ project, onDone }: Props) {
         return
       }
       if (targetCents <= 0) {
-        setTargetError('Target must be more than zero, or leave it empty')
+        setTargetError('errors.targetMoreThanZero')
         return
       }
     }
@@ -85,31 +88,31 @@ export function ProjectForm({ project, onDone }: Props) {
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
       <Input
-        label="Name"
+        label={t('projects.name')}
         autoFocus
         maxLength={60}
         value={name}
-        error={nameError ?? undefined}
+        error={nameError ? t(nameError as TranslationKey) : undefined}
         onChange={(e) => setName(e.target.value)}
       />
 
       <Input
-        label="Target (optional)"
+        label={t('projects.targetOptional')}
         inputMode="decimal"
         value={target}
-        error={targetError ?? undefined}
+        error={targetError ? t(targetError as TranslationKey) : undefined}
         onChange={(e) => setTarget(e.target.value)}
       />
 
       <Input
-        label="Started on"
+        label={t('projects.startedOn')}
         type="date"
         value={startedOn}
         onChange={(e) => setStartedOn(e.target.value)}
       />
 
       <Input
-        label="Note (optional)"
+        label={t('expenses.noteOptional')}
         maxLength={200}
         value={note}
         onChange={(e) => setNote(e.target.value)}
@@ -117,16 +120,16 @@ export function ProjectForm({ project, onDone }: Props) {
 
       {serverError && (
         <p role="alert" className="rounded-lg bg-bad/10 px-3 py-2 text-sm text-bad">
-          {serverError}
+          {t(serverError as TranslationKey)}
         </p>
       )}
 
       <div className="flex justify-end gap-2">
         <Button type="button" variant="secondary" onClick={() => onDone()}>
-          Cancel
+          {t('common.cancel')}
         </Button>
         <Button type="submit" disabled={pending}>
-          Save
+          {t('common.save')}
         </Button>
       </div>
     </form>

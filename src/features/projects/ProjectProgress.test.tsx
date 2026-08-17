@@ -9,7 +9,8 @@ describe('ProjectProgress', () => {
     render(<ProjectProgress {...base} spentCents={150000} targetCents={500000} />)
 
     expect(screen.getByText('$1,500.00')).toBeInTheDocument()
-    expect(screen.getByText('$3,500.00')).toBeInTheDocument()
+    expect(screen.getByText('$3,500.00 left')).toBeInTheDocument()
+    expect(screen.getByText('Target $5,000.00')).toBeInTheDocument()
     expect(screen.getByText('30% of target')).toBeInTheDocument()
     expect(screen.getByLabelText('Driving licence target usage')).toHaveAttribute(
       'aria-valuenow',
@@ -38,8 +39,7 @@ describe('ProjectProgress', () => {
   it('reports the overspend past the target rather than a negative remainder', () => {
     render(<ProjectProgress {...base} spentCents={700000} targetCents={500000} />)
 
-    expect(screen.getByText(/over/)).toBeInTheDocument()
-    expect(screen.getByText('$2,000.00')).toBeInTheDocument()
+    expect(screen.getByText('$2,000.00 over')).toBeInTheDocument()
     expect(screen.queryByText(/left/)).not.toBeInTheDocument()
   })
 

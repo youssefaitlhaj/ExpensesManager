@@ -8,7 +8,8 @@ import { PageHeader } from '@/components/PageHeader'
 import { Sheet } from '@/components/Sheet'
 import { PageSkeleton } from '@/components/Skeleton'
 import { projectProgress, type ProjectStatus } from '@/domain/projectProgress'
-import { sumCents } from '@/lib/money'
+import { formatMoney, sumCents } from '@/lib/money'
+import { useTranslation } from '@/lib/i18n'
 import { useSettings } from '@/features/settings/useSettings'
 import { useProjects } from './useProjects'
 import { useProjectTotals } from './useProjectExpenses'
@@ -23,6 +24,7 @@ const BAR_COLOR: Record<ProjectStatus, string> = {
 }
 
 export function ProjectsPage() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const { data: settings } = useSettings()
   const { data: projects, isLoading, error } = useProjects()
@@ -34,11 +36,12 @@ export function ProjectsPage() {
   if (error)
     return (
       <p role="alert" className="text-bad">
-        Could not load projects.
+        {t('projects.loadError')}
       </p>
     )
 
   const list = projects ?? []
+  const money = (cents: number) => formatMoney(cents, settings.currency, settings.locale)
   const spentFor = (id: string) => totals?.get(id)?.spent_cents ?? 0
   const countFor = (id: string) => totals?.get(id)?.count ?? 0
 
@@ -49,28 +52,20 @@ export function ProjectsPage() {
   return (
     <section className="flex flex-col gap-4">
       <PageHeader
-        title="Projects"
+        title={t('projects.title')}
         subtitle={
-          list.length > 0 ? (
-            <>
-              <Money
-                cents={grandTotal}
-                currency={settings.currency}
-                locale={settings.locale}
-                className="font-medium text-ink"
-              />
-              {` across ${list.length} ${list.length === 1 ? 'project' : 'projects'} — tracked outside your monthly budget`}
-            </>
-          ) : undefined
+          list.length > 0
+            ? t('projects.summary', { total: money(grandTotal), count: list.length })
+            : undefined
         }
-        action={<Button onClick={() => setAdding(true)}>Add project</Button>}
+        action={<Button onClick={() => setAdding(true)}>{t('projects.addProject')}</Button>}
       />
 
       {list.length === 0 ? (
         <EmptyState
-          title="No projects yet"
-          description="Track a one-off goal — a driving licence, a move, a laptop — on its own ledger, separate from your monthly budget."
-          action={<Button onClick={() => setAdding(true)}>Add project</Button>}
+          title={t('projects.noProjects')}
+          description={t('projects.noProjectsDescription')}
+          action={<Button onClick={() => setAdding(true)}>{t('projects.addProject')}</Button>}
         />
       ) : (
         <div className="flex flex-col gap-3">
@@ -101,7 +96,7 @@ export function ProjectsPage() {
                 {project.target_cents != null && (
                   <div
                     role="progressbar"
-                    aria-label={`${project.name} target usage`}
+                    aria-label={t('projects.targetUsage', { name: project.name })}
                     aria-valuenow={pct}
                     aria-valuemin={0}
                     aria-valuemax={100}
@@ -116,35 +111,21 @@ export function ProjectsPage() {
                 )}
 
                 <p className="text-xs text-muted">
-                  {count === 1 ? '1 expense' : `${count} expenses`}
+                  {t('projects.expenseCount', { count })}
                   {project.target_cents != null && (
                     <>
                       {' · '}
                       {status === 'over' ? (
                         <span className="text-bad">
-                          <Money
-                            cents={over_cents}
-                            currency={settings.currency}
-                            locale={settings.locale}
-                          />{' '}
-                          over target
+                          {t('projects.overTarget', { amount: money(over_cents) })}
                         </span>
                       ) : status === 'complete' ? (
-                        <span className="text-good">Target reached</span>
+                        <span className="text-good">{t('projects.targetReached')}</span>
                       ) : (
-                        <>
-                          <Money
-                            cents={remaining_cents ?? 0}
-                            currency={settings.currency}
-                            locale={settings.locale}
-                          />{' '}
-                          left of{' '}
-                          <Money
-                            cents={project.target_cents}
-                            currency={settings.currency}
-                            locale={settings.locale}
-                          />
-                        </>
+                        t('projects.leftOfTarget', {
+                          remaining: money(remaining_cents ?? 0),
+                          target: money(project.target_cents),
+                        })
                       )}
                     </>
                   )}
@@ -155,7 +136,7 @@ export function ProjectsPage() {
         </div>
       )}
 
-      <Sheet open={adding} title="New project" onClose={() => setAdding(false)}>
+      <Sheet open={adding} title={t('projects.newProject')} onClose={() => setAdding(false)}>
         <ProjectForm
           onDone={(created) => {
             setAdding(false)

@@ -8,6 +8,7 @@ import { RowAction } from '@/components/RowAction'
 import { Sheet } from '@/components/Sheet'
 import { PageSkeleton } from '@/components/Skeleton'
 import { sumCents } from '@/lib/money'
+import { useTranslation } from '@/lib/i18n'
 import { todayISO } from '@/lib/dates'
 import { useSettings } from '@/features/settings/useSettings'
 import type { ProjectExpense } from '@/lib/types'
@@ -19,6 +20,7 @@ import { ProjectExpenseForm } from './ProjectExpenseForm'
 import { ProjectExpenseList } from './ProjectExpenseList'
 
 export function ProjectDetailPage() {
+  const { t } = useTranslation()
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const { data: settings } = useSettings()
@@ -35,18 +37,18 @@ export function ProjectDetailPage() {
   if (error)
     return (
       <p role="alert" className="text-bad">
-        Could not load this project.
+        {t('projects.detailLoadError')}
       </p>
     )
 
   if (!project)
     return (
       <EmptyState
-        title="Project not found"
-        description="It may have been deleted."
+        title={t('projects.notFound')}
+        description={t('projects.notFoundDescription')}
         action={
           <Link to="/projects">
-            <Button variant="secondary">Back to projects</Button>
+            <Button variant="secondary">{t('projects.backToProjects')}</Button>
           </Link>
         }
       />
@@ -64,7 +66,7 @@ export function ProjectDetailPage() {
   return (
     <section className="flex flex-col gap-4">
       <Link to="/projects" className="text-sm text-accent hover:text-accent-soft">
-        ← Projects
+        {t('projects.backLink')}
       </Link>
 
       <PageHeader
@@ -72,15 +74,18 @@ export function ProjectDetailPage() {
         subtitle={project.note ?? undefined}
         action={
           <div className="flex shrink-0 items-center gap-2">
-            <RowAction aria-label="Edit project" onClick={() => setEditingProject(true)}>
-              Edit
+            <RowAction
+              aria-label={t('projects.editProject')}
+              onClick={() => setEditingProject(true)}
+            >
+              {t('common.edit')}
             </RowAction>
             <RowAction
               tone="destructive"
-              aria-label="Delete project"
+              aria-label={t('projects.deleteProject')}
               onClick={() => setConfirmingDelete(true)}
             >
-              Delete
+              {t('common.delete')}
             </RowAction>
           </div>
         }
@@ -96,14 +101,14 @@ export function ProjectDetailPage() {
       />
 
       <div className="flex justify-end">
-        <Button onClick={() => setEditing('new')}>Add expense</Button>
+        <Button onClick={() => setEditing('new')}>{t('projects.addExpense')}</Button>
       </div>
 
       {list.length === 0 ? (
         <EmptyState
-          title="Nothing spent yet"
-          description="Add what you've paid so far — fees, lessons, documents — and this project will keep its own running total."
-          action={<Button onClick={() => setEditing('new')}>Add expense</Button>}
+          title={t('projects.nothingSpent')}
+          description={t('projects.nothingSpentDescription')}
+          action={<Button onClick={() => setEditing('new')}>{t('projects.addExpense')}</Button>}
         />
       ) : (
         <ProjectExpenseList
@@ -117,7 +122,7 @@ export function ProjectDetailPage() {
 
       <Sheet
         open={editing !== null}
-        title={editing === 'new' ? 'New expense' : 'Edit expense'}
+        title={editing === 'new' ? t('projects.newExpense') : t('projects.editExpense')}
         onClose={() => setEditing(null)}
       >
         <ProjectExpenseForm
@@ -130,7 +135,7 @@ export function ProjectDetailPage() {
 
       <Sheet
         open={editingProject}
-        title="Edit project"
+        title={t('projects.editProject')}
         onClose={() => setEditingProject(false)}
       >
         <ProjectForm project={project} onDone={() => setEditingProject(false)} />
@@ -138,13 +143,13 @@ export function ProjectDetailPage() {
 
       <ConfirmDialog
         open={confirmingDelete}
-        title={`Delete ${project.name}?`}
+        title={t('projects.deleteConfirmTitle', { name: project.name })}
         description={
           list.length === 0
-            ? 'This project has no expenses yet.'
-            : `Its ${list.length === 1 ? '1 expense' : `${list.length} expenses`} will be deleted too. This cannot be undone.`
+            ? t('projects.deleteConfirmEmpty')
+            : t('projects.deleteConfirmWithExpenses', { count: list.length })
         }
-        confirmLabel="Delete project"
+        confirmLabel={t('projects.deleteProject')}
         onConfirm={() => {
           setConfirmingDelete(false)
           removeProject.mutate(project.id, { onSuccess: () => navigate('/projects') })
