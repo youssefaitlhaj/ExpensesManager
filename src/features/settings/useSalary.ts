@@ -32,6 +32,19 @@ export function useSalary(month: MonthKey) {
   })
 }
 
+/**
+ * Writes a month's salary, and — when carry-forward is on — makes it the
+ * amount every later month resolves to as well.
+ *
+ * A raise entered for one month is a change to the salary going forward, not a
+ * one-month exception: leaving explicit rows on later months would silently
+ * keep them on the old amount. Dropping those rows lets
+ * effective_salary_for_month inherit the new figure for every upcoming month,
+ * while past months keep exactly what was recorded.
+ *
+ * With carry-forward off, later months are each entered by hand and stand on
+ * their own, so nothing beyond `month` is touched.
+ */
 export function useSetSalary() {
   const client = useQueryClient()
   return useMutation({
@@ -48,9 +61,26 @@ export function useSetSalary() {
         { onConflict: 'household_id,month' },
       )
       if (error) throw error
+
+      const { data: settings, error: settingsErr } = await supabase
+        .from('household_settings')
+        .select('salary_recurring')
+        .eq('household_id', householdId)
+        .single()
+      if (settingsErr) throw settingsErr
+      if (!settings.salary_recurring) return
+
+      const { error: clearErr } = await supabase
+        .from('monthly_salaries')
+        .delete()
+        .eq('household_id', householdId)
+        .gt('month', month)
+      if (clearErr) throw clearErr
     },
-    onSuccess: (_data, { month }) => {
-      client.invalidateQueries({ queryKey: salaryKey(month) })
+    // Later months can inherit the new amount, so every cached salary month is
+    // stale, not just the edited one.
+    onSuccess: () => {
+      client.invalidateQueries({ queryKey: ['salary'] })
       client.invalidateQueries({ queryKey: ['dashboard'] })
       client.invalidateQueries({ queryKey: ['savings-balance'] })
     },
