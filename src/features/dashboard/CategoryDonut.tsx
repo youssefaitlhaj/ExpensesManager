@@ -7,7 +7,15 @@ import type { DashboardPayload } from '@/lib/types'
 
 export function CategoryDonut({ data }: { data: DashboardPayload }) {
   const { t } = useTranslation()
-  const slices = data.categories.filter((c) => c.spent_cents > 0)
+
+  // Fun categories are shown here alongside the essentials so the donut is the
+  // month's whole spending picture -- a display-only union. Everything the fun
+  // split drives (spent_cents, remaining/save/fun, the budget bars) still
+  // counts essentials alone; only the total this chart is a share of changes.
+  const slices = [...data.categories, ...data.fun_categories]
+    .filter((c) => c.spent_cents > 0)
+    .sort((a, b) => b.spent_cents - a.spent_cents || a.name.localeCompare(b.name))
+  const totalCents = data.spent_cents + data.fun_spent_cents
 
   if (slices.length === 0) {
     return (
@@ -62,7 +70,7 @@ export function CategoryDonut({ data }: { data: DashboardPayload }) {
         >
           <p className="text-xs uppercase tracking-wide text-muted">{t('dashboard.total')}</p>
           <p className="text-xl font-semibold tabular-nums">
-            {formatMoney(data.spent_cents, data.currency, data.locale)}
+            {formatMoney(totalCents, data.currency, data.locale)}
           </p>
         </div>
       </div>
@@ -82,7 +90,7 @@ export function CategoryDonut({ data }: { data: DashboardPayload }) {
                 {slice.name}
               </td>
               <td className="py-1.5 text-right tabular-nums text-muted">
-                {percentOf(slice.spent_cents, data.spent_cents).toFixed(0)}%
+                {percentOf(slice.spent_cents, totalCents).toFixed(0)}%
               </td>
               <td className="py-1.5 text-right tabular-nums font-medium">
                 {formatMoney(slice.spent_cents, data.currency, data.locale)}

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { DashboardPage } from './DashboardPage'
@@ -112,8 +112,24 @@ describe('DashboardPage', () => {
   it('renders the fun spending card once there is data', () => {
     state.data = populated
     renderPage()
-    expect(screen.getByText('Fun spending')).toBeInTheDocument()
-    expect(screen.getByText('Dining')).toBeInTheDocument()
+    // Scoped to the card: fun categories also appear in the donut's breakdown.
+    const funCard = screen.getByText('Fun spending').closest('section') as HTMLElement
+    expect(funCard).toBeInTheDocument()
+    expect(within(funCard).getByText('Dining')).toBeInTheDocument()
+  })
+
+  it('breaks the donut down over essential and fun categories together', () => {
+    state.data = populated
+    renderPage()
+    const donut = screen.getByText('By category').closest('section') as HTMLElement
+    // 400.00 essentials + 150.00 fun, so the centre total covers both and each
+    // slice's share is taken over that combined figure.
+    expect(within(donut).getByText('$1,350.00')).toBeInTheDocument()
+    const rows = within(donut).getAllByRole('row')
+    expect(rows.map((row) => row.textContent)).toEqual([
+      'Groceries30%$400.00',
+      'Dining11%$150.00',
+    ])
   })
 
   it('shows a loading state', () => {
