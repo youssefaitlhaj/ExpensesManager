@@ -36,6 +36,7 @@ export type ExpenseInput = {
   category_id: string
   amount_cents: number
   occurred_on: string
+  label: string | null
   note: string | null
 }
 

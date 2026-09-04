@@ -10,17 +10,17 @@ const rent = { id: 'cat-2', name: 'Rent', color: '#3b6ef6' }
 const expenses: ExpenseWithCategory[] = [
   {
     id: 'e1', household_id: 'h', category_id: 'cat-1', amount_cents: 2500,
-    occurred_on: '2026-07-20', note: 'Market', recurring_rule_id: null,
+    occurred_on: '2026-07-20', label: 'Market', note: null, recurring_rule_id: null,
     created_at: '2026-07-20T12:00:00Z', category: groceries,
   },
   {
     id: 'e2', household_id: 'h', category_id: 'cat-1', amount_cents: 1500,
-    occurred_on: '2026-07-20', note: null, recurring_rule_id: null,
+    occurred_on: '2026-07-20', label: null, note: null, recurring_rule_id: null,
     created_at: '2026-07-20T09:00:00Z', category: groceries,
   },
   {
     id: 'e3', household_id: 'h', category_id: 'cat-2', amount_cents: 80000,
-    occurred_on: '2026-07-01', note: 'Rent', recurring_rule_id: 'rule-1',
+    occurred_on: '2026-07-01', label: 'Rent', note: null, recurring_rule_id: 'rule-1',
     created_at: '2026-07-01T00:00:00Z', category: rent,
   },
 ]

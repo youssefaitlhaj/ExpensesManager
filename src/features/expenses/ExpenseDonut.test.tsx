@@ -13,6 +13,7 @@ function expense(over: Partial<ExpenseWithCategory>): ExpenseWithCategory {
     category_id: groceries.id,
     amount_cents: 1000,
     occurred_on: '2026-07-20',
+    label: null,
     note: null,
     recurring_rule_id: null,
     created_at: '2026-07-20T12:00:00Z',
@@ -30,41 +31,58 @@ function rows() {
 }
 
 describe('ExpenseDonut', () => {
-  it('breaks a selected category down by description', () => {
+  it('breaks a selected category down by label', () => {
     render(
       <ExpenseDonut
         {...props}
         categoryId={groceries.id}
         expenses={[
-          expense({ note: 'Coffee', amount_cents: 3000 }),
-          expense({ note: 'Coffee', amount_cents: 1000 }),
-          expense({ note: 'Bread', amount_cents: 1000 }),
+          expense({ label: 'Coffee', amount_cents: 3000 }),
+          expense({ label: 'Coffee', amount_cents: 1000 }),
+          expense({ label: 'Bread', amount_cents: 1000 }),
         ]}
       />,
     )
-    expect(screen.getByRole('heading', { name: 'By description' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'By label' })).toBeInTheDocument()
     expect(rows()).toEqual([
       ['Coffee', '80%', '$40.00'],
       ['Bread', '20%', '$10.00'],
     ])
   })
 
-  it('groups descriptions case-insensitively, keeping the first spelling', () => {
+  it('groups labels case-insensitively, keeping the first spelling', () => {
     render(
       <ExpenseDonut
         {...props}
         categoryId={groceries.id}
-        expenses={[expense({ note: 'Coffee' }), expense({ note: ' COFFEE ' })]}
+        expenses={[expense({ label: 'Coffee' }), expense({ label: ' COFFEE ' })]}
       />,
     )
     expect(rows()).toEqual([['Coffee', '100%', '$20.00']])
   })
 
-  it('labels expenses without a description', () => {
+  it('falls back to the description when an expense has no label', () => {
     render(
-      <ExpenseDonut {...props} categoryId={groceries.id} expenses={[expense({ note: null })]} />,
+      <ExpenseDonut
+        {...props}
+        categoryId={groceries.id}
+        expenses={[
+          expense({ label: null, note: 'Paid the plumber', amount_cents: 1000 }),
+          expense({ label: 'Coffee', note: 'The good beans', amount_cents: 1000 }),
+        ]}
+      />,
     )
-    expect(screen.getByText('No description')).toBeInTheDocument()
+    expect(screen.getByRole('cell', { name: 'Paid the plumber' })).toBeInTheDocument()
+    // The label wins over the description when both are set.
+    expect(screen.getByRole('cell', { name: 'Coffee' })).toBeInTheDocument()
+    expect(screen.queryByRole('cell', { name: 'The good beans' })).not.toBeInTheDocument()
+  })
+
+  it('buckets expenses with neither label nor description', () => {
+    render(
+      <ExpenseDonut {...props} categoryId={groceries.id} expenses={[expense({})]} />,
+    )
+    expect(screen.getByText('Unlabelled')).toBeInTheDocument()
   })
 
   it('breaks down by category when no category is selected', () => {
@@ -73,8 +91,8 @@ describe('ExpenseDonut', () => {
         {...props}
         categoryId=""
         expenses={[
-          expense({ note: 'Coffee', amount_cents: 1000 }),
-          expense({ category_id: rent.id, category: rent, note: 'July', amount_cents: 3000 }),
+          expense({ label: 'Coffee', amount_cents: 1000 }),
+          expense({ category_id: rent.id, category: rent, label: 'July', amount_cents: 3000 }),
         ]}
       />,
     )
@@ -90,7 +108,7 @@ describe('ExpenseDonut', () => {
       <ExpenseDonut
         {...props}
         categoryId={groceries.id}
-        expenses={[expense({ note: 'Coffee', amount_cents: 1500 })]}
+        expenses={[expense({ label: 'Coffee', amount_cents: 1500 })]}
       />,
     )
     // Once in the donut's hole, once in the table row.
@@ -103,7 +121,7 @@ describe('ExpenseDonut', () => {
         {...props}
         categoryId={groceries.id}
         expenses={Array.from({ length: 12 }, (_, i) =>
-          expense({ note: `Item ${i}`, amount_cents: (12 - i) * 100 }),
+          expense({ label: `Item ${i}`, amount_cents: (12 - i) * 100 }),
         )}
       />,
     )

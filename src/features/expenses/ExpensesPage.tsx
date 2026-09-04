@@ -36,7 +36,7 @@ export function ExpensesPage() {
     return (expenses ?? []).filter(
       (e) =>
         (!filter || e.category_id === filter) &&
-        (!needle || (e.note ?? '').toLowerCase().includes(needle)),
+        (!needle || `${e.label ?? ''} ${e.note ?? ''}`.toLowerCase().includes(needle)),
     )
   }, [expenses, filter, search])
 

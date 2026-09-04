@@ -63,7 +63,11 @@ export function ExpenseList({ expenses, currency, locale, onEdit, onDelete }: Pr
                         <span title={t('expenses.generatedFromRecurring')} className="ml-1.5 text-xs text-muted">↻</span>
                       )}
                     </p>
-                    {expense.note && <p className="truncate text-xs text-muted">{expense.note}</p>}
+                    {/* Same fallback the donut slices by, so a row reads as
+                        the slice it lands in. */}
+                    {(expense.label ?? expense.note) && (
+                      <p className="truncate text-xs text-muted">{expense.label ?? expense.note}</p>
+                    )}
                   </div>
                   <Money
                     cents={expense.amount_cents}

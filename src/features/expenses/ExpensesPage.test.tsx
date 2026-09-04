@@ -12,22 +12,22 @@ const rent = { id: 'cat-rent', name: 'Rent', color: '#3b6ef6' }
 const expenses: ExpenseWithCategory[] = [
   {
     id: 'e1', household_id: 'h', category_id: 'cat-groceries', amount_cents: 2500,
-    occurred_on: '2026-07-20', note: 'Coffee beans', recurring_rule_id: null,
+    occurred_on: '2026-07-20', label: 'Coffee beans', note: null, recurring_rule_id: null,
     created_at: '2026-07-20T12:00:00Z', category: groceries,
   },
   {
     id: 'e2', household_id: 'h', category_id: 'cat-rent', amount_cents: 1500,
-    occurred_on: '2026-07-20', note: 'Coffee table', recurring_rule_id: null,
+    occurred_on: '2026-07-20', label: 'Coffee table', note: null, recurring_rule_id: null,
     created_at: '2026-07-20T09:00:00Z', category: rent,
   },
   {
     id: 'e3', household_id: 'h', category_id: 'cat-groceries', amount_cents: 4000,
-    occurred_on: '2026-07-01', note: 'coffee filters', recurring_rule_id: null,
+    occurred_on: '2026-07-01', label: 'coffee filters', note: null, recurring_rule_id: null,
     created_at: '2026-07-01T00:00:00Z', category: groceries,
   },
   {
     id: 'e4', household_id: 'h', category_id: 'cat-groceries', amount_cents: 9900,
-    occurred_on: '2026-07-01', note: null, recurring_rule_id: null,
+    occurred_on: '2026-07-01', label: null, note: null, recurring_rule_id: null,
     created_at: '2026-07-01T00:00:00Z', category: groceries,
   },
 ]
@@ -64,14 +64,14 @@ const search = () => screen.getByLabelText('Search descriptions')
 beforeEach(() => vi.clearAllMocks())
 
 describe('ExpensesPage search', () => {
-  it('filters expenses by description text', async () => {
+  it('filters expenses by label text', async () => {
     renderPage()
     await userEvent.type(search(), 'coffee t')
     expect(screen.getAllByRole('listitem')).toHaveLength(1)
     expect(screen.getByText('Coffee table')).toBeInTheDocument()
   })
 
-  it('matches descriptions regardless of case', async () => {
+  it('matches labels regardless of case', async () => {
     renderPage()
     await userEvent.type(search(), 'COFFEE')
     expect(screen.getAllByRole('listitem')).toHaveLength(3)
@@ -101,11 +101,11 @@ describe('ExpensesPage search', () => {
     expect(screen.getAllByText('$80.00')).toHaveLength(2)
   })
 
-  it('switches the donut to a description breakdown for the selected category', async () => {
+  it('switches the donut to a label breakdown for the selected category', async () => {
     renderPage()
     expect(screen.getByRole('heading', { name: 'By category' })).toBeInTheDocument()
     await userEvent.selectOptions(screen.getByLabelText('Filter by category'), 'cat-groceries')
-    expect(screen.getByRole('heading', { name: 'By description' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'By label' })).toBeInTheDocument()
     expect(screen.getByRole('cell', { name: 'Coffee beans' })).toBeInTheDocument()
     expect(screen.queryByRole('cell', { name: 'Coffee table' })).not.toBeInTheDocument()
   })
@@ -115,7 +115,7 @@ describe('ExpensesPage search', () => {
     await userEvent.type(search(), 'coffee')
     await userEvent.selectOptions(screen.getByLabelText('Filter by category'), 'cat-groceries')
     // $99.00 has no description, so the search drops it from both list and chart.
-    expect(screen.queryByRole('cell', { name: 'No description' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('cell', { name: 'Unlabelled' })).not.toBeInTheDocument()
     expect(screen.getAllByText('$65.00')).toHaveLength(2)
   })
 

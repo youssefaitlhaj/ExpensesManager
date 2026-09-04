@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitForElementToBeRemoved, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ExpenseForm } from './ExpenseForm'
@@ -63,23 +63,65 @@ describe('ExpenseForm', () => {
       amount_cents: 2499,
       category_id: 'cat-groceries',
       occurred_on: '2026-07-26',
+      label: null,
       note: null,
     })
     expect(onDone).toHaveBeenCalled()
   })
 
-  it('stores a trimmed note when one is entered', async () => {
+  it('stores a trimmed label and description when entered', async () => {
     const user = userEvent.setup()
     renderForm({ defaultDate: '2026-07-26', onDone: vi.fn() })
 
     await user.type(screen.getByLabelText('Amount'), '10')
     await user.selectOptions(screen.getByLabelText('Category'), 'cat-rent')
-    await user.type(screen.getByLabelText('Note (optional)'), '  weekly shop  ')
+    await user.type(screen.getByLabelText('Label (optional)'), '  weekly shop  ')
+    await user.type(screen.getByLabelText('Description (optional)'), '  the big one  ')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(createMutate).toHaveBeenCalledWith(
-      expect.objectContaining({ note: 'weekly shop' }),
+      expect.objectContaining({ label: 'weekly shop', note: 'the big one' }),
     )
+  })
+
+  it('edits the description in a dialog, keeping what the inline field holds', async () => {
+    const user = userEvent.setup()
+    renderForm({ defaultDate: '2026-07-26', onDone: vi.fn() })
+
+    await user.type(screen.getByLabelText('Description (optional)'), 'short')
+    await user.click(screen.getByRole('button', { name: 'Expand description' }))
+
+    const dialog = screen.getByRole('dialog', { name: 'Description' })
+    const area = within(dialog).getByRole('textbox')
+    expect(area).toHaveValue('short')
+
+    await user.type(area, ' and then some')
+    await user.click(within(dialog).getByRole('button', { name: 'Done' }))
+
+    await waitForElementToBeRemoved(dialog)
+    expect(screen.getByLabelText('Description (optional)')).toHaveValue('short and then some')
+  })
+
+  it('closes the description dialog from its close icon', async () => {
+    const user = userEvent.setup()
+    renderForm({ defaultDate: '2026-07-26', onDone: vi.fn() })
+
+    await user.click(screen.getByRole('button', { name: 'Expand description' }))
+    const dialog = screen.getByRole('dialog', { name: 'Description' })
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }))
+
+    await waitForElementToBeRemoved(dialog)
+  })
+
+  it('does not submit the form from inside the description dialog', async () => {
+    const user = userEvent.setup()
+    renderForm({ defaultDate: '2026-07-26', onDone: vi.fn() })
+
+    await user.click(screen.getByRole('button', { name: 'Expand description' }))
+    const dialog = screen.getByRole('dialog', { name: 'Description' })
+    await user.click(within(dialog).getByRole('button', { name: 'Done' }))
+
+    expect(createMutate).not.toHaveBeenCalled()
   })
 
   it('rejects a zero amount', async () => {
@@ -126,7 +168,8 @@ describe('ExpenseForm', () => {
         category_id: 'cat-groceries',
         amount_cents: 2499,
         occurred_on: '2026-07-20',
-        note: 'shop',
+        label: 'shop',
+        note: 'the weekly one',
         recurring_rule_id: null,
         created_at: '2026-07-20T10:00:00Z',
         category: { id: 'cat-groceries', name: 'Groceries', color: '#12a150' },
@@ -147,7 +190,8 @@ describe('ExpenseForm', () => {
       amount_cents: 3000,
       category_id: 'cat-groceries',
       occurred_on: '2026-07-20',
-      note: 'shop',
+      label: 'shop',
+      note: 'the weekly one',
     })
   })
 })

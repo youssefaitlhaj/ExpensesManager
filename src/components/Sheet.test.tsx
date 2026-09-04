@@ -1,0 +1,41 @@
+import { describe, it, expect, vi } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { Sheet } from './Sheet'
+
+describe('Sheet', () => {
+  it('closes on Escape', async () => {
+    const onClose = vi.fn()
+    render(<Sheet open title="Outer" onClose={onClose}>body</Sheet>)
+    await userEvent.keyboard('{Escape}')
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('dismisses only the nested sheet on Escape, not the one behind it', async () => {
+    const onCloseOuter = vi.fn()
+    const onCloseInner = vi.fn()
+    render(
+      <Sheet open title="Outer" onClose={onCloseOuter}>
+        <Sheet nested open title="Inner" onClose={onCloseInner}>
+          body
+        </Sheet>
+      </Sheet>,
+    )
+
+    await userEvent.keyboard('{Escape}')
+    expect(onCloseInner).toHaveBeenCalledTimes(1)
+    expect(onCloseOuter).not.toHaveBeenCalled()
+  })
+
+  it('leaves the offline banner to the outer sheet', () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    render(
+      <Sheet open title="Outer" onClose={vi.fn()}>
+        <Sheet nested open title="Inner" onClose={vi.fn()}>
+          body
+        </Sheet>
+      </Sheet>,
+    )
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+  })
+})

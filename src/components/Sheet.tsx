@@ -7,22 +7,30 @@ type Props = {
   title: string
   onClose: () => void
   children: ReactNode
+  /** Opened from inside another Sheet. Escape then closes this one only, and
+   *  the offline banner is left to the parent rather than shown twice. */
+  nested?: boolean
 }
 
 const EXIT_MS = 200
 
-export function Sheet({ open, title, onClose, children }: Props) {
+export function Sheet({ open, title, onClose, children, nested }: Props) {
   const online = useOnlineStatus()
   const { mounted, entering } = useMountTransition(open, EXIT_MS)
 
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key !== 'Escape') return
+      // A nested sheet listens in the capture phase and stops the event before
+      // it can reach the parent's own window listener, so one Escape dismisses
+      // one sheet -- not the dialog and the form behind it together.
+      if (nested) e.stopImmediatePropagation()
+      onClose()
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open, onClose])
+    window.addEventListener('keydown', onKey, nested)
+    return () => window.removeEventListener('keydown', onKey, nested)
+  }, [open, onClose, nested])
 
   if (!mounted) return null
 
@@ -56,7 +64,7 @@ export function Sheet({ open, title, onClose, children }: Props) {
             ✕
           </button>
         </div>
-        {!online && (
+        {!online && !nested && (
           <p role="status" className="mb-3 rounded-lg bg-warn/15 px-3 py-2 text-sm text-warn-text">
             You are offline. Saving will fail until the connection returns.
           </p>

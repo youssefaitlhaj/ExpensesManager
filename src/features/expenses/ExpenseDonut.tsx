@@ -5,7 +5,7 @@ import { CHART_TOOLTIP_STYLE, CHART_TOOLTIP_ITEM_STYLE } from '@/lib/chartToolti
 import { useTranslation } from '@/lib/i18n'
 import type { ExpenseWithCategory } from '@/lib/types'
 
-// Reused for description slices, which -- unlike categories -- carry no color
+// Reused for label slices, which -- unlike categories -- carry no color
 // of their own. Same hues as the category palette so the two modes of this
 // donut don't look like two different charts.
 const PALETTE = ['#1b2b4d', '#d4a13a', '#3b6ef6', '#12a150', '#7c5cff', '#0ea5b7', '#d4344a', '#db2777']
@@ -24,25 +24,28 @@ type Props = {
 }
 
 /**
- * Splits the listed expenses by description once a single category is
- * selected -- "where inside Groceries did the money go" -- and by category
- * otherwise. It always charts exactly the rows the list below shows, so the
- * search box narrows it too.
+ * Splits the listed expenses by label once a single category is selected --
+ * "where inside Groceries did the money go" -- and by category otherwise. It
+ * always charts exactly the rows the list below shows, so the search box
+ * narrows it too.
  */
 export function ExpenseDonut({ expenses, currency, locale, categoryId }: Props) {
   const { t } = useTranslation()
-  const byDescription = categoryId !== ''
+  const byLabel = categoryId !== ''
 
   const groups = new Map<string, Slice>()
   for (const expense of expenses) {
-    const note = expense.note?.trim() ?? ''
-    // Descriptions are grouped case-insensitively ("Coffee" and "coffee" are
-    // one line item); the first spelling seen is the one displayed.
-    const key = byDescription
-      ? `note:${note.toLowerCase()}`
+    // The label is the caption this chart wants; an expense that predates it,
+    // or that was only ever given a description, falls back to that text
+    // rather than dropping into the unlabelled bucket.
+    const caption = expense.label?.trim() || expense.note?.trim() || ''
+    // Captions group case-insensitively ("Coffee" and "coffee" are one line
+    // item); the first spelling seen is the one displayed.
+    const key = byLabel
+      ? `label:${caption.toLowerCase()}`
       : `cat:${expense.category_id ?? ''}`
-    const label = byDescription
-      ? note || t('expenses.noDescription')
+    const label = byLabel
+      ? caption || t('expenses.unlabelled')
       : expense.category?.name ?? t('expenses.uncategorized')
 
     const existing = groups.get(key)
@@ -51,7 +54,7 @@ export function ExpenseDonut({ expenses, currency, locale, categoryId }: Props) 
       groups.set(key, {
         key,
         label,
-        color: byDescription ? '' : expense.category?.color ?? '#6b7280',
+        color: byLabel ? '' : expense.category?.color ?? '#6b7280',
         cents: expense.amount_cents,
       })
   }
@@ -81,7 +84,7 @@ export function ExpenseDonut({ expenses, currency, locale, categoryId }: Props) 
 
   if (colored.length === 0) return null
 
-  const title = byDescription ? t('expenses.byDescription') : t('expenses.byCategory')
+  const title = byLabel ? t('expenses.byLabel') : t('expenses.byCategory')
 
   return (
     <Card stagger={1}>

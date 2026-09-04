@@ -50,6 +50,9 @@ export type Expense = {
   category_id: string
   amount_cents: number
   occurred_on: string
+  /** Short caption ("Coffee"); what the expenses donut slices by. */
+  label: string | null
+  /** Long-form description, edited in its own dialog. */
   note: string | null
   recurring_rule_id: string | null
   created_at: string
