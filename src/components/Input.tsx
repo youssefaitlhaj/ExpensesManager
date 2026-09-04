@@ -3,17 +3,22 @@ import { forwardRef, type InputHTMLAttributes } from 'react'
 type Props = InputHTMLAttributes<HTMLInputElement> & {
   label: string
   error?: string
+  /** Hide the label visually but keep it for screen readers. */
+  hideLabel?: boolean
 }
 
 export const Input = forwardRef<HTMLInputElement, Props>(function Input(
-  { label, error, id, ...props },
+  { label, error, hideLabel, id, ...props },
   ref,
 ) {
   const inputId = id ?? `input-${label.toLowerCase().replace(/\s+/g, '-')}`
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={inputId} className="text-sm font-medium text-ink">
+      <label
+        htmlFor={inputId}
+        className={hideLabel ? 'sr-only' : 'text-sm font-medium text-ink'}
+      >
         {label}
       </label>
       <input

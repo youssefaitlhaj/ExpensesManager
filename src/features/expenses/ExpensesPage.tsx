@@ -5,6 +5,7 @@ import { EmptyState } from '@/components/EmptyState'
 import { PageHeader } from '@/components/PageHeader'
 import { PageSkeleton } from '@/components/Skeleton'
 import { Select } from '@/components/Select'
+import { Input } from '@/components/Input'
 import { Money } from '@/components/Money'
 import { sumCents } from '@/lib/money'
 import { todayISO, isSameMonth } from '@/lib/dates'
@@ -27,11 +28,18 @@ export function ExpensesPage() {
 
   const [editing, setEditing] = useState<ExpenseWithCategory | 'new' | null>(null)
   const [filter, setFilter] = useState('')
+  const [search, setSearch] = useState('')
 
-  const visible = useMemo(
-    () => (filter ? (expenses ?? []).filter((e) => e.category_id === filter) : expenses ?? []),
-    [expenses, filter],
-  )
+  const visible = useMemo(() => {
+    const needle = search.trim().toLowerCase()
+    return (expenses ?? []).filter(
+      (e) =>
+        (!filter || e.category_id === filter) &&
+        (!needle || (e.note ?? '').toLowerCase().includes(needle)),
+    )
+  }, [expenses, filter, search])
+
+  const filtering = filter !== '' || search.trim() !== ''
 
   if (isLoading || !settings) return <PageSkeleton rows={3} />
   if (error) return <p role="alert" className="text-bad">{t('expenses.loadError')}</p>
@@ -57,25 +65,46 @@ export function ExpensesPage() {
         action={<Button onClick={() => setEditing('new')}>{t('expenses.addExpense')}</Button>}
       />
 
-      <Select
-        label={t('expenses.filterByCategory')}
-        hideLabel
-        value={filter}
-        onChange={(e) => setFilter(e.target.value)}
-      >
-        <option value="">{t('expenses.allCategories')}</option>
-        {categories?.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.name}
-          </option>
-        ))}
-      </Select>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+        <div className="sm:flex-1">
+          <Input
+            type="search"
+            label={t('expenses.searchDescriptions')}
+            hideLabel
+            placeholder={t('expenses.searchPlaceholder')}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+        <div className="sm:w-56">
+          <Select
+            label={t('expenses.filterByCategory')}
+            hideLabel
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            className="w-full"
+          >
+            <option value="">{t('expenses.allCategories')}</option>
+            {categories?.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </Select>
+        </div>
+      </div>
 
       {visible.length === 0 ? (
         <EmptyState
-          title={t('expenses.noExpensesMonth')}
-          description={t('expenses.noExpensesMonthDescription')}
-          action={<Button onClick={() => setEditing('new')}>{t('expenses.addExpense')}</Button>}
+          title={filtering ? t('expenses.noMatches') : t('expenses.noExpensesMonth')}
+          description={
+            filtering ? t('expenses.noMatchesDescription') : t('expenses.noExpensesMonthDescription')
+          }
+          action={
+            filtering ? undefined : (
+              <Button onClick={() => setEditing('new')}>{t('expenses.addExpense')}</Button>
+            )
+          }
         />
       ) : (
         <ExpenseList
