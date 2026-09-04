@@ -17,6 +17,7 @@ import type { ExpenseWithCategory } from '@/lib/types'
 import { useExpenses, useDeleteExpense } from './useExpenses'
 import { ExpenseForm } from './ExpenseForm'
 import { ExpenseList } from './ExpenseList'
+import { ExpenseDonut } from './ExpenseDonut'
 
 export function ExpensesPage() {
   const { t } = useTranslation()
@@ -107,13 +108,21 @@ export function ExpensesPage() {
           }
         />
       ) : (
-        <ExpenseList
-          expenses={visible}
-          currency={settings.currency}
-          locale={settings.locale}
-          onEdit={setEditing}
-          onDelete={(id) => remove.mutate(id)}
-        />
+        <>
+          <ExpenseDonut
+            expenses={visible}
+            currency={settings.currency}
+            locale={settings.locale}
+            categoryId={filter}
+          />
+          <ExpenseList
+            expenses={visible}
+            currency={settings.currency}
+            locale={settings.locale}
+            onEdit={setEditing}
+            onDelete={(id) => remove.mutate(id)}
+          />
+        </>
       )}
 
       <Sheet

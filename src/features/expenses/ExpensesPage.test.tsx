@@ -97,7 +97,26 @@ describe('ExpensesPage search', () => {
   it('totals only the matching expenses in the header', async () => {
     renderPage()
     await userEvent.type(search(), 'coffee')
-    expect(screen.getByText('$80.00')).toBeInTheDocument()
+    // Stated twice: the page header's subtitle and the donut's centre.
+    expect(screen.getAllByText('$80.00')).toHaveLength(2)
+  })
+
+  it('switches the donut to a description breakdown for the selected category', async () => {
+    renderPage()
+    expect(screen.getByRole('heading', { name: 'By category' })).toBeInTheDocument()
+    await userEvent.selectOptions(screen.getByLabelText('Filter by category'), 'cat-groceries')
+    expect(screen.getByRole('heading', { name: 'By description' })).toBeInTheDocument()
+    expect(screen.getByRole('cell', { name: 'Coffee beans' })).toBeInTheDocument()
+    expect(screen.queryByRole('cell', { name: 'Coffee table' })).not.toBeInTheDocument()
+  })
+
+  it('charts only what the search leaves in the list', async () => {
+    renderPage()
+    await userEvent.type(search(), 'coffee')
+    await userEvent.selectOptions(screen.getByLabelText('Filter by category'), 'cat-groceries')
+    // $99.00 has no description, so the search drops it from both list and chart.
+    expect(screen.queryByRole('cell', { name: 'No description' })).not.toBeInTheDocument()
+    expect(screen.getAllByText('$65.00')).toHaveLength(2)
   })
 
   it('tells the user when nothing matches', async () => {
