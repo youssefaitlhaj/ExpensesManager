@@ -12,7 +12,7 @@ const rent = { id: 'cat-rent', name: 'Rent', color: '#3b6ef6' }
 const expenses: ExpenseWithCategory[] = [
   {
     id: 'e1', household_id: 'h', category_id: 'cat-groceries', amount_cents: 2500,
-    occurred_on: '2026-07-20', label: 'Coffee beans', note: null, recurring_rule_id: null,
+    occurred_on: '2026-07-20', label: 'Coffee beans', note: 'Ground fine for the moka pot', recurring_rule_id: null,
     created_at: '2026-07-20T12:00:00Z', category: groceries,
   },
   {
@@ -59,7 +59,7 @@ function renderPage() {
   )
 }
 
-const search = () => screen.getByLabelText('Search descriptions')
+const search = () => screen.getByLabelText('Search labels')
 
 beforeEach(() => vi.clearAllMocks())
 
@@ -77,7 +77,13 @@ describe('ExpensesPage search', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(3)
   })
 
-  it('combines the description search with the selected category', async () => {
+  it('ignores the description, matching the label alone', async () => {
+    renderPage()
+    await userEvent.type(search(), 'ground fine')
+    expect(screen.getByText('No matching expenses')).toBeInTheDocument()
+  })
+
+  it('combines the label search with the selected category', async () => {
     renderPage()
     await userEvent.type(search(), 'coffee')
     await userEvent.selectOptions(screen.getByLabelText('Filter by category'), 'cat-groceries')

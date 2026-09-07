@@ -36,7 +36,9 @@ export function ExpensesPage() {
     return (expenses ?? []).filter(
       (e) =>
         (!filter || e.category_id === filter) &&
-        (!needle || `${e.label ?? ''} ${e.note ?? ''}`.toLowerCase().includes(needle)),
+        // Label only: it is the caption the list shows and the donut slices
+        // by, so a search narrows the chart to slices you can see.
+        (!needle || (e.label ?? '').toLowerCase().includes(needle)),
     )
   }, [expenses, filter, search])
 
@@ -70,7 +72,7 @@ export function ExpensesPage() {
         <div className="sm:flex-1">
           <Input
             type="search"
-            label={t('expenses.searchDescriptions')}
+            label={t('expenses.searchLabels')}
             hideLabel
             placeholder={t('expenses.searchPlaceholder')}
             value={search}
