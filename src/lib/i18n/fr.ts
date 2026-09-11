@@ -367,7 +367,7 @@ export const fr: Record<keyof typeof en, string> = {
   'settings.income': 'Revenu',
   'settings.sameSalary': 'Même salaire pour tous les mois',
   'settings.sameSalaryHint':
-    "Lorsque cette case est cochée, un mois sans salaire saisi utilise automatiquement le montant du mois le plus récent, et le tableau de bord se met à jour tout seul. Saisir un montant pour un mois précis (une augmentation, par exemple) s'applique toujours à partir de ce mois — rien de déjà enregistré ne change. Ceci est enregistré avec les paramètres ci-dessous.",
+    "Lorsque cette case est cochée, un mois sans salaire saisi utilise automatiquement le montant du mois le plus récent, et le tableau de bord se met à jour tout seul. Saisir un montant pour un mois précis (une augmentation, par exemple) s'applique toujours à partir de ce mois — rien de déjà enregistré ne change. Enregistré par le bouton ci-dessous, avec le montant.",
   'settings.salaryFor': 'Salaire pour {{month}}',
   'settings.carriedForward':
     "Reporté depuis {{month}}. Enregistrer ici définit le montant propre à ce mois et devient ce dont les mois suivants hériteront.",

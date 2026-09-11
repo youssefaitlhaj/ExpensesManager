@@ -370,7 +370,7 @@ export const en = {
   'settings.income': 'Income',
   'settings.sameSalary': 'Same salary for all months',
   'settings.sameSalaryHint':
-    "When checked, a month with no salary entered yet uses the most recent month's amount automatically, and the dashboard updates on its own. Entering an amount for a specific month (a raise, say) always applies from that month onward — nothing already recorded changes. This is saved with the settings below.",
+    "When checked, a month with no salary entered yet uses the most recent month's amount automatically, and the dashboard updates on its own. Entering an amount for a specific month (a raise, say) always applies from that month onward — nothing already recorded changes. Saved by the button below, together with the amount.",
   'settings.salaryFor': 'Salary for {{month}}',
   'settings.carriedForward':
     "Carried forward from {{month}}. Saving here sets this month's own amount and becomes what later months inherit from.",

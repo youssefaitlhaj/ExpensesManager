@@ -65,6 +65,32 @@ describe('SettingsPage', () => {
     expect(setSalary).toHaveBeenCalledWith({ month: '2026-07-01', amountCents: 625050 })
   })
 
+  it('saves the carry-forward switch with the salary, before writing it', async () => {
+    const user = userEvent.setup()
+    const order: string[] = []
+    updateSettings.mockImplementation(async () => { order.push('settings') })
+    setSalary.mockImplementation(async () => { order.push('salary') })
+    renderPage()
+
+    await user.click(screen.getByLabelText('Same salary for all months'))
+    await user.click(screen.getByRole('button', { name: 'Save salary' }))
+
+    expect(updateSettings).toHaveBeenCalledWith({ salary_recurring: true })
+    // useSetSalary reads the persisted flag to decide whether later months
+    // inherit, so the flag has to be stored first to take effect at all.
+    expect(order).toEqual(['settings', 'salary'])
+  })
+
+  it('leaves the switch alone when the salary is saved without touching it', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.click(screen.getByRole('button', { name: 'Save salary' }))
+
+    expect(setSalary).toHaveBeenCalled()
+    expect(updateSettings).not.toHaveBeenCalled()
+  })
+
   it('rejects an invalid salary', async () => {
     const user = userEvent.setup()
     renderPage()

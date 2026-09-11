@@ -20,12 +20,14 @@ export function useSettings(options?: { enabled?: boolean }) {
 export function useUpdateSettings() {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: async (input: {
+    // Partial: the income card saves `salary_recurring` on its own, without
+    // dragging along whatever half-finished edits the preferences card holds.
+    mutationFn: async (input: Partial<{
       currency: string
       locale: string
       save_percent: number
       salary_recurring: boolean
-    }) => {
+    }>) => {
       const householdId = await getHouseholdId(client)
 
       const { error } = await supabase

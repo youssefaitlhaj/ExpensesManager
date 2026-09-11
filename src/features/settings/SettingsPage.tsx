@@ -104,6 +104,15 @@ export function SettingsPage() {
     setSalaryError(null)
     try {
       const amountCents = parseAmount(salaryInput, currency)
+      // The carry-forward switch sits in this card, so this button owns it.
+      // It used to be saved only by the preferences card further down, which
+      // meant ticking it and pressing Save salary looked like it had worked
+      // and changed nothing beyond this one month. It has to land first:
+      // useSetSalary reads the persisted flag to decide whether later months
+      // inherit the new amount.
+      if (salaryRecurring !== settings.salary_recurring) {
+        await updateSettings.mutateAsync({ salary_recurring: salaryRecurring })
+      }
       await setSalary.mutateAsync({ month, amountCents })
     } catch (err) {
       setSalaryError(err instanceof Error && err.message === 'errors.invalidAmount'
@@ -161,7 +170,7 @@ export function SettingsPage() {
         )}
         <p className="text-xs text-muted">{t('settings.salaryPerMonthHint')}</p>
         <div>
-          <Button onClick={onSaveSalary} disabled={setSalary.isPending}>
+          <Button onClick={onSaveSalary} disabled={setSalary.isPending || updateSettings.isPending}>
             {t('settings.saveSalary')}
           </Button>
         </div>

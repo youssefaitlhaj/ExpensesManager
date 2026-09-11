@@ -57,6 +57,12 @@ export function useCreateRule() {
   })
 }
 
+/**
+ * Updating a rule also rewrites the expenses it already generated for this
+ * month and the months ahead -- done by a database trigger (0016), not here,
+ * so it holds for every path that edits a rule. Earlier months keep what was
+ * actually spent, which is why `['expenses']` is invalidated wholesale.
+ */
 export function useUpdateRule() {
   const invalidate = useInvalidateRules()
   return useMutation({
