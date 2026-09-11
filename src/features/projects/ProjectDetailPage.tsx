@@ -116,7 +116,7 @@ export function ProjectDetailPage() {
           currency={settings.currency}
           locale={settings.locale}
           onEdit={setEditing}
-          onDelete={(expenseId) => removeExpense.mutate(expenseId)}
+          onDelete={(expenseId) => removeExpense.mutate({ id: expenseId })}
         />
       )}
 

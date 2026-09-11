@@ -1,7 +1,8 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, type QueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { getHouseholdId } from '@/lib/useHouseholdId'
-import { addMonths, type MonthKey } from '@/lib/dates'
+import { defineMutation, useOfflineMutation } from '@/lib/offlineMutations'
+import { addMonths, monthOf, type MonthKey } from '@/lib/dates'
 import type { ExpenseWithCategory } from '@/lib/types'
 
 export const expensesKey = (month: MonthKey) => ['expenses', month] as const
@@ -23,13 +24,10 @@ export function useExpenses(month: MonthKey) {
   })
 }
 
-function useInvalidateExpenses() {
-  const client = useQueryClient()
-  return () => {
-    client.invalidateQueries({ queryKey: ['expenses'] })
-    client.invalidateQueries({ queryKey: ['dashboard'] })
-    client.invalidateQueries({ queryKey: ['savings-balance'] })
-  }
+function invalidateExpenses(client: QueryClient) {
+  client.invalidateQueries({ queryKey: ['expenses'] })
+  client.invalidateQueries({ queryKey: ['dashboard'] })
+  client.invalidateQueries({ queryKey: ['savings-balance'] })
 }
 
 export type ExpenseInput = {
@@ -40,47 +38,114 @@ export type ExpenseInput = {
   note: string | null
 }
 
-export function useCreateExpense() {
-  const client = useQueryClient()
-  const invalidate = useInvalidateExpenses()
-  return useMutation({
-    mutationFn: async (input: ExpenseInput) => {
-      const householdId = await getHouseholdId(client)
+/** Marks a row the device made up while offline, so it can be told apart from
+ *  one the database issued. */
+const PENDING_ID_PREFIX = 'pending:'
 
-      // No created_by/created_at — a database trigger force-sets both and
-      // overwrites any client value.
-      const { error } = await supabase.from('expenses').insert({
+export function isPendingExpense(expense: { id: string }) {
+  return expense.id.startsWith(PENDING_ID_PREFIX)
+}
+
+/**
+ * Patches the month's cached list so an expense added, edited or removed
+ * offline shows up at once. The dashboard's totals are computed by a database
+ * function and deliberately left alone -- they catch up when the write syncs,
+ * and a half-recomputed total would be worse than an unchanged one.
+ */
+function patchMonth(
+  client: QueryClient,
+  month: MonthKey,
+  patch: (rows: ExpenseWithCategory[]) => ExpenseWithCategory[],
+) {
+  client.setQueryData<ExpenseWithCategory[]>(expensesKey(month), (rows) =>
+    rows ? patch(rows) : rows,
+  )
+}
+
+function dropFromEveryMonth(client: QueryClient, id: string) {
+  for (const query of client.getQueryCache().findAll({ queryKey: ['expenses'] })) {
+    client.setQueryData<ExpenseWithCategory[]>(query.queryKey, (rows) =>
+      rows?.filter((row) => row.id !== id),
+    )
+  }
+}
+
+const createExpense = defineMutation<ExpenseInput>({
+  key: ['expenses', 'create'],
+  run: async (input, client) => {
+    const householdId = await getHouseholdId(client)
+
+    // No created_by/created_at — a database trigger force-sets both and
+    // overwrites any client value.
+    const { error } = await supabase.from('expenses').insert({
+      ...input,
+      household_id: householdId,
+    })
+    if (error) throw error
+  },
+  optimistic: (client, input) => {
+    const category = client
+      .getQueryData<{ id: string; name: string; color: string }[]>(['categories'])
+      ?.find((c) => c.id === input.category_id)
+
+    patchMonth(client, monthOf(input.occurred_on), (rows) => [
+      {
         ...input,
-        household_id: householdId,
-      })
-      if (error) throw error
-    },
-    onSuccess: invalidate,
-  })
-}
+        id: `${PENDING_ID_PREFIX}${crypto.randomUUID()}`,
+        household_id: '',
+        recurring_rule_id: null,
+        created_at: new Date().toISOString(),
+        category: category ?? null,
+      },
+      ...rows,
+    ])
+  },
+  invalidate: invalidateExpenses,
+})
 
-export function useUpdateExpense() {
-  const invalidate = useInvalidateExpenses()
-  return useMutation({
-    mutationFn: async ({ id, ...changes }: ExpenseInput & { id: string }) => {
-      const { error } = await supabase.from('expenses').update(changes).eq('id', id)
-      if (error) throw error
-    },
-    onSuccess: invalidate,
-  })
-}
+const updateExpense = defineMutation<ExpenseInput & { id: string }>({
+  key: ['expenses', 'update'],
+  run: async ({ id, ...changes }) => {
+    const { error } = await supabase.from('expenses').update(changes).eq('id', id)
+    if (error) throw error
+  },
+  optimistic: (client, input) => {
+    // Drop it from wherever it currently sits first: editing the date moves a
+    // row between months, so patching in place would leave two of it.
+    dropFromEveryMonth(client, input.id)
 
-export function useDeleteExpense() {
-  const invalidate = useInvalidateExpenses()
-  return useMutation({
-    mutationFn: async (id: string) => {
-      // Deleting a materialized recurring expense fires a DB trigger that
-      // writes a row to recurring_dismissals so the expense does not
-      // reappear next time recurring materialization runs for that month.
-      // That happens automatically — nothing to do here.
-      const { error } = await supabase.from('expenses').delete().eq('id', id)
-      if (error) throw error
-    },
-    onSuccess: invalidate,
-  })
-}
+    const category = client
+      .getQueryData<{ id: string; name: string; color: string }[]>(['categories'])
+      ?.find((c) => c.id === input.category_id)
+
+    patchMonth(client, monthOf(input.occurred_on), (rows) => [
+      {
+        ...input,
+        household_id: '',
+        recurring_rule_id: null,
+        created_at: new Date().toISOString(),
+        category: category ?? null,
+      },
+      ...rows,
+    ])
+  },
+  invalidate: invalidateExpenses,
+})
+
+const deleteExpense = defineMutation<string>({
+  key: ['expenses', 'delete'],
+  run: async (id) => {
+    // Deleting a materialized recurring expense fires a DB trigger that
+    // writes a row to recurring_dismissals so the expense does not
+    // reappear next time recurring materialization runs for that month.
+    // That happens automatically — nothing to do here.
+    const { error } = await supabase.from('expenses').delete().eq('id', id)
+    if (error) throw error
+  },
+  optimistic: (client, id) => dropFromEveryMonth(client, id),
+  invalidate: invalidateExpenses,
+})
+
+export const useCreateExpense = () => useOfflineMutation(createExpense)
+export const useUpdateExpense = () => useOfflineMutation(updateExpense)
+export const useDeleteExpense = () => useOfflineMutation(deleteExpense)

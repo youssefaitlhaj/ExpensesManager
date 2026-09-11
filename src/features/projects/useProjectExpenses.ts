@@ -1,6 +1,7 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, type QueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { getHouseholdId } from '@/lib/useHouseholdId'
+import { defineMutation, useOfflineMutation, type MutationDef } from '@/lib/offlineMutations'
 import type { ProjectExpense } from '@/lib/types'
 
 export const projectExpensesKey = (projectId: string) => ['project-expenses', projectId] as const
@@ -60,12 +61,9 @@ export function useProjectTotals() {
  * neither ['dashboard'] nor ['savings-balance'] — compare useExpenses, which
  * must invalidate both. The omission is deliberate.
  */
-function useInvalidateProjectExpenses(projectId: string) {
-  const client = useQueryClient()
-  return () => {
-    client.invalidateQueries({ queryKey: projectExpensesKey(projectId) })
-    client.invalidateQueries({ queryKey: projectTotalsKey })
-  }
+function invalidateProjectExpenses(client: QueryClient, projectId: string) {
+  client.invalidateQueries({ queryKey: projectExpensesKey(projectId) })
+  client.invalidateQueries({ queryKey: projectTotalsKey })
 }
 
 export type ProjectExpenseInput = {
@@ -75,42 +73,57 @@ export type ProjectExpenseInput = {
   note: string | null
 }
 
-export function useCreateProjectExpense(projectId: string) {
-  const client = useQueryClient()
-  const invalidate = useInvalidateProjectExpenses(projectId)
-  return useMutation({
-    mutationFn: async (input: ProjectExpenseInput) => {
-      const householdId = await getHouseholdId(client)
+/** The project a write belongs to travels in the variables, not in the key:
+ *  a restored mutation is matched on its key alone, so a per-project key
+ *  would need a registered default per project id. */
+type WithProject<T> = T & { project_id: string }
 
-      // No created_by/created_at — a database trigger force-sets both and
-      // overwrites any client value.
-      const { error } = await supabase
-        .from('project_expenses')
-        .insert({ ...input, project_id: projectId, household_id: householdId })
-      if (error) throw error
-    },
-    onSuccess: invalidate,
-  })
+const createProjectExpense = defineMutation<WithProject<ProjectExpenseInput>>({
+  key: ['project-expenses', 'create'],
+  run: async ({ project_id, ...input }, client) => {
+    const householdId = await getHouseholdId(client)
+
+    // No created_by/created_at — a database trigger force-sets both and
+    // overwrites any client value.
+    const { error } = await supabase
+      .from('project_expenses')
+      .insert({ ...input, project_id, household_id: householdId })
+    if (error) throw error
+  },
+  invalidate: (client, { project_id }) => invalidateProjectExpenses(client, project_id),
+})
+
+const updateProjectExpense = defineMutation<WithProject<ProjectExpenseInput & { id: string }>>({
+  key: ['project-expenses', 'update'],
+  run: async ({ id, project_id: _projectId, ...changes }) => {
+    const { error } = await supabase.from('project_expenses').update(changes).eq('id', id)
+    if (error) throw error
+  },
+  invalidate: (client, { project_id }) => invalidateProjectExpenses(client, project_id),
+})
+
+const deleteProjectExpense = defineMutation<{ id: string; project_id: string }>({
+  key: ['project-expenses', 'delete'],
+  run: async ({ id }) => {
+    const { error } = await supabase.from('project_expenses').delete().eq('id', id)
+    if (error) throw error
+  },
+  invalidate: (client, { project_id }) => invalidateProjectExpenses(client, project_id),
+})
+
+/** Binds the project id so callers keep passing just the expense. */
+function useProjectScoped<TVars>(def: MutationDef<WithProject<TVars>>, projectId: string) {
+  const mutation = useOfflineMutation(def)
+  return {
+    ...mutation,
+    mutate: (vars: TVars) => mutation.mutate({ ...vars, project_id: projectId }),
+    mutateAsync: (vars: TVars) => mutation.mutateAsync({ ...vars, project_id: projectId }),
+  }
 }
 
-export function useUpdateProjectExpense(projectId: string) {
-  const invalidate = useInvalidateProjectExpenses(projectId)
-  return useMutation({
-    mutationFn: async ({ id, ...changes }: ProjectExpenseInput & { id: string }) => {
-      const { error } = await supabase.from('project_expenses').update(changes).eq('id', id)
-      if (error) throw error
-    },
-    onSuccess: invalidate,
-  })
-}
-
-export function useDeleteProjectExpense(projectId: string) {
-  const invalidate = useInvalidateProjectExpenses(projectId)
-  return useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from('project_expenses').delete().eq('id', id)
-      if (error) throw error
-    },
-    onSuccess: invalidate,
-  })
-}
+export const useCreateProjectExpense = (projectId: string) =>
+  useProjectScoped<ProjectExpenseInput>(createProjectExpense, projectId)
+export const useUpdateProjectExpense = (projectId: string) =>
+  useProjectScoped<ProjectExpenseInput & { id: string }>(updateProjectExpense, projectId)
+export const useDeleteProjectExpense = (projectId: string) =>
+  useProjectScoped<{ id: string }>(deleteProjectExpense, projectId)

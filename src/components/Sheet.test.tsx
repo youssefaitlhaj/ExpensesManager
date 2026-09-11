@@ -1,7 +1,10 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { onlineManager } from '@tanstack/react-query'
 import { Sheet } from './Sheet'
+
+afterEach(() => onlineManager.setOnline(true))
 
 describe('Sheet', () => {
   it('closes on Escape', async () => {
@@ -28,7 +31,7 @@ describe('Sheet', () => {
   })
 
   it('leaves the offline banner to the outer sheet', () => {
-    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    onlineManager.setOnline(false)
     render(
       <Sheet open title="Outer" onClose={vi.fn()}>
         <Sheet nested open title="Inner" onClose={vi.fn()}>

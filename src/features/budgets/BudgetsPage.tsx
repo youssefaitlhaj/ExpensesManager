@@ -132,6 +132,12 @@ export function BudgetsPage() {
   const onCopy = async () => {
     setNotice(null)
     const copied = await copyBudgets.mutateAsync({ from: previous, to: month })
+    // `undefined` means the copy is queued offline: the source month is read
+    // as part of the write, so there is no count to report until it runs.
+    if (copied === undefined) {
+      setNotice(t('budgets.copyQueued'))
+      return
+    }
     setNotice(
       copied === 0
         ? t('budgets.noneCopied', { month: monthLabel(previous, settings.locale) })

@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import type { Session, User } from '@supabase/supabase-js'
 import { useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { persister } from '@/lib/queryClient'
 
 type AuthValue = {
   session: Session | null
@@ -27,6 +28,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       userIdRef.current = data.session?.user.id ?? null
       setSession(data.session)
       setLoading(false)
+
+      // Anything written offline and still queued from a previous run goes
+      // out now. It waits for the session on purpose: sent any earlier it
+      // would be rejected as unauthenticated, and a rejected write is gone.
+      if (data.session) void queryClient.resumePausedMutations()
     })
 
     const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
@@ -42,6 +48,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // refresh.
       if (event === 'SIGNED_OUT' || (event === 'SIGNED_IN' && nextUserId !== previousUserId)) {
         queryClient.clear()
+        // The cache also lives in storage now, where clear() alone would
+        // leave it for the next person to sign in on this device -- along
+        // with any write they never made.
+        void persister.removeClient()
       }
 
       userIdRef.current = nextUserId

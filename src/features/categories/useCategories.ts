@@ -1,6 +1,7 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, type QueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { getHouseholdId } from '@/lib/useHouseholdId'
+import { defineMutation, useOfflineMutation } from '@/lib/offlineMutations'
 import type { Category } from '@/lib/types'
 
 export const categoriesKey = ['categories'] as const
@@ -20,51 +21,46 @@ export function useCategories() {
   })
 }
 
-function useInvalidate() {
-  const client = useQueryClient()
-  return () => {
-    client.invalidateQueries({ queryKey: categoriesKey })
-    client.invalidateQueries({ queryKey: ['dashboard'] })
-    client.invalidateQueries({ queryKey: ['savings-balance'] })
-  }
+function invalidateCategories(client: QueryClient) {
+  client.invalidateQueries({ queryKey: categoriesKey })
+  client.invalidateQueries({ queryKey: ['dashboard'] })
+  client.invalidateQueries({ queryKey: ['savings-balance'] })
 }
 
-export function useCreateCategory() {
-  const client = useQueryClient()
-  const invalidate = useInvalidate()
-  return useMutation({
-    mutationFn: async (input: { name: string; color: string; is_fun: boolean }) => {
-      const { error } = await supabase
-        .from('categories')
-        .insert({ ...input, household_id: await getHouseholdId(client) })
-      if (error) throw error
-    },
-    onSuccess: invalidate,
-  })
-}
+type CategoryInput = { name: string; color: string; is_fun: boolean }
 
-export function useUpdateCategory() {
-  const invalidate = useInvalidate()
-  return useMutation({
-    mutationFn: async (input: { id: string; name: string; color: string; is_fun: boolean }) => {
-      const { id, ...changes } = input
-      const { error } = await supabase.from('categories').update(changes).eq('id', id)
-      if (error) throw error
-    },
-    onSuccess: invalidate,
-  })
-}
+const createCategory = defineMutation<CategoryInput>({
+  key: ['categories', 'create'],
+  run: async (input, client) => {
+    const { error } = await supabase
+      .from('categories')
+      .insert({ ...input, household_id: await getHouseholdId(client) })
+    if (error) throw error
+  },
+  invalidate: invalidateCategories,
+})
 
-export function useArchiveCategory() {
-  const invalidate = useInvalidate()
-  return useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase
-        .from('categories')
-        .update({ archived_at: new Date().toISOString() })
-        .eq('id', id)
-      if (error) throw error
-    },
-    onSuccess: invalidate,
-  })
-}
+const updateCategory = defineMutation<CategoryInput & { id: string }>({
+  key: ['categories', 'update'],
+  run: async ({ id, ...changes }) => {
+    const { error } = await supabase.from('categories').update(changes).eq('id', id)
+    if (error) throw error
+  },
+  invalidate: invalidateCategories,
+})
+
+const archiveCategory = defineMutation<string>({
+  key: ['categories', 'archive'],
+  run: async (id) => {
+    const { error } = await supabase
+      .from('categories')
+      .update({ archived_at: new Date().toISOString() })
+      .eq('id', id)
+    if (error) throw error
+  },
+  invalidate: invalidateCategories,
+})
+
+export const useCreateCategory = () => useOfflineMutation(createCategory)
+export const useUpdateCategory = () => useOfflineMutation(updateCategory)
+export const useArchiveCategory = () => useOfflineMutation(archiveCategory)

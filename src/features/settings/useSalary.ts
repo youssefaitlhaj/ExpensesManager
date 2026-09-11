@@ -1,6 +1,7 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { getHouseholdId } from '@/lib/useHouseholdId'
+import { defineMutation, useOfflineMutation } from '@/lib/offlineMutations'
 import type { MonthKey } from '@/lib/dates'
 
 export const salaryKey = (month: MonthKey) => ['salary', month] as const
@@ -45,44 +46,44 @@ export function useSalary(month: MonthKey) {
  * With carry-forward off, later months are each entered by hand and stand on
  * their own, so nothing beyond `month` is touched.
  */
-export function useSetSalary() {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: async ({ month, amountCents }: { month: MonthKey; amountCents: number }) => {
-      const householdId = await getHouseholdId(client)
+const setSalary = defineMutation<{ month: MonthKey; amountCents: number }>({
+  key: ['salary', 'set'],
+  run: async ({ month, amountCents }, client) => {
+    const householdId = await getHouseholdId(client)
 
-      const { error } = await supabase.from('monthly_salaries').upsert(
-        {
-          household_id: householdId,
-          month,
-          amount_cents: amountCents,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: 'household_id,month' },
-      )
-      if (error) throw error
+    const { error } = await supabase.from('monthly_salaries').upsert(
+      {
+        household_id: householdId,
+        month,
+        amount_cents: amountCents,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'household_id,month' },
+    )
+    if (error) throw error
 
-      const { data: settings, error: settingsErr } = await supabase
-        .from('household_settings')
-        .select('salary_recurring')
-        .eq('household_id', householdId)
-        .single()
-      if (settingsErr) throw settingsErr
-      if (!settings.salary_recurring) return
+    const { data: settings, error: settingsErr } = await supabase
+      .from('household_settings')
+      .select('salary_recurring')
+      .eq('household_id', householdId)
+      .single()
+    if (settingsErr) throw settingsErr
+    if (!settings.salary_recurring) return
 
-      const { error: clearErr } = await supabase
-        .from('monthly_salaries')
-        .delete()
-        .eq('household_id', householdId)
-        .gt('month', month)
-      if (clearErr) throw clearErr
-    },
-    // Later months can inherit the new amount, so every cached salary month is
-    // stale, not just the edited one.
-    onSuccess: () => {
-      client.invalidateQueries({ queryKey: ['salary'] })
-      client.invalidateQueries({ queryKey: ['dashboard'] })
-      client.invalidateQueries({ queryKey: ['savings-balance'] })
-    },
-  })
-}
+    const { error: clearErr } = await supabase
+      .from('monthly_salaries')
+      .delete()
+      .eq('household_id', householdId)
+      .gt('month', month)
+    if (clearErr) throw clearErr
+  },
+  // Later months can inherit the new amount, so every cached salary month is
+  // stale, not just the edited one.
+  invalidate: (client) => {
+    client.invalidateQueries({ queryKey: ['salary'] })
+    client.invalidateQueries({ queryKey: ['dashboard'] })
+    client.invalidateQueries({ queryKey: ['savings-balance'] })
+  },
+})
+
+export const useSetSalary = () => useOfflineMutation(setSalary)

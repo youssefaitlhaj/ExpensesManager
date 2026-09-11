@@ -41,7 +41,10 @@ export function ImportExportCard() {
 
     try {
       const result = await importData.mutateAsync(payload)
-      setSummary(result)
+      // `undefined` means the restore is queued offline: the database returns
+      // the counts, so there is nothing to summarize until it actually runs.
+      if (result === undefined) setImportError('settings.importQueued')
+      else setSummary(result)
     } catch (err) {
       setImportError(mapDbError(err))
     }

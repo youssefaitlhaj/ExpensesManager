@@ -32,7 +32,8 @@ const expenses: ExpenseWithCategory[] = [
   },
 ]
 
-vi.mock('./useExpenses', () => ({
+vi.mock('./useExpenses', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./useExpenses')>()),
   useExpenses: () => ({ data: expenses, isLoading: false, error: null }),
   useDeleteExpense: () => ({ mutate: vi.fn() }),
 }))

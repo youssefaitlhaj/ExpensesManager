@@ -1,6 +1,7 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, type QueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { getHouseholdId } from '@/lib/useHouseholdId'
+import { defineMutation, useOfflineMutation } from '@/lib/offlineMutations'
 import type { RecurringRule } from '@/lib/types'
 
 export const recurringKey = ['recurring'] as const
@@ -30,32 +31,26 @@ export type RuleInput = {
   is_loan: boolean
 }
 
-function useInvalidateRules() {
-  const client = useQueryClient()
-  return () => {
-    client.invalidateQueries({ queryKey: recurringKey })
-    client.invalidateQueries({ queryKey: ['expenses'] })
-    client.invalidateQueries({ queryKey: ['dashboard'] })
-    client.invalidateQueries({ queryKey: ['savings-balance'] })
-  }
+function invalidateRules(client: QueryClient) {
+  client.invalidateQueries({ queryKey: recurringKey })
+  client.invalidateQueries({ queryKey: ['expenses'] })
+  client.invalidateQueries({ queryKey: ['dashboard'] })
+  client.invalidateQueries({ queryKey: ['savings-balance'] })
 }
 
-export function useCreateRule() {
-  const client = useQueryClient()
-  const invalidate = useInvalidateRules()
-  return useMutation({
-    mutationFn: async (input: RuleInput) => {
-      const householdId = await getHouseholdId(client)
+const createRule = defineMutation<RuleInput>({
+  key: ['recurring', 'create'],
+  run: async (input, client) => {
+    const householdId = await getHouseholdId(client)
 
-      // No created_by/created_at — a database trigger force-sets both.
-      const { error } = await supabase
-        .from('recurring_rules')
-        .insert({ ...input, household_id: householdId })
-      if (error) throw error
-    },
-    onSuccess: invalidate,
-  })
-}
+    // No created_by/created_at — a database trigger force-sets both.
+    const { error } = await supabase
+      .from('recurring_rules')
+      .insert({ ...input, household_id: householdId })
+    if (error) throw error
+  },
+  invalidate: invalidateRules,
+})
 
 /**
  * Updating a rule also rewrites the expenses it already generated for this
@@ -63,24 +58,24 @@ export function useCreateRule() {
  * so it holds for every path that edits a rule. Earlier months keep what was
  * actually spent, which is why `['expenses']` is invalidated wholesale.
  */
-export function useUpdateRule() {
-  const invalidate = useInvalidateRules()
-  return useMutation({
-    mutationFn: async ({ id, ...changes }: RuleInput & { id: string }) => {
-      const { error } = await supabase.from('recurring_rules').update(changes).eq('id', id)
-      if (error) throw error
-    },
-    onSuccess: invalidate,
-  })
-}
+const updateRule = defineMutation<RuleInput & { id: string }>({
+  key: ['recurring', 'update'],
+  run: async ({ id, ...changes }) => {
+    const { error } = await supabase.from('recurring_rules').update(changes).eq('id', id)
+    if (error) throw error
+  },
+  invalidate: invalidateRules,
+})
 
-export function useDeleteRule() {
-  const invalidate = useInvalidateRules()
-  return useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from('recurring_rules').delete().eq('id', id)
-      if (error) throw error
-    },
-    onSuccess: invalidate,
-  })
-}
+const deleteRule = defineMutation<string>({
+  key: ['recurring', 'delete'],
+  run: async (id) => {
+    const { error } = await supabase.from('recurring_rules').delete().eq('id', id)
+    if (error) throw error
+  },
+  invalidate: invalidateRules,
+})
+
+export const useCreateRule = () => useOfflineMutation(createRule)
+export const useUpdateRule = () => useOfflineMutation(updateRule)
+export const useDeleteRule = () => useOfflineMutation(deleteRule)

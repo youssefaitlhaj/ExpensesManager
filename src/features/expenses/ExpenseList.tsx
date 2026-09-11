@@ -5,6 +5,7 @@ import { RowAction } from '@/components/RowAction'
 import { sumCents } from '@/lib/money'
 import { useTranslation } from '@/lib/i18n'
 import type { ExpenseWithCategory } from '@/lib/types'
+import { isPendingExpense } from './useExpenses'
 
 type Props = {
   expenses: ExpenseWithCategory[]
@@ -61,6 +62,14 @@ export function ExpenseList({ expenses, currency, locale, onEdit, onDelete }: Pr
                       {expense.category?.name ?? t('expenses.uncategorized')}
                       {expense.recurring_rule_id && (
                         <span title={t('expenses.generatedFromRecurring')} className="ml-1.5 text-xs text-muted">↻</span>
+                      )}
+                      {/* Written offline: on this device, not yet in the
+                          database. Saying so is kinder than letting it look
+                          identical to a row that is safely stored. */}
+                      {isPendingExpense(expense) && (
+                        <span className="ml-1.5 text-xs text-warn-text">
+                          {t('expenses.waitingToSync')}
+                        </span>
                       )}
                     </p>
                     {/* Same fallback the donut slices by, so a row reads as

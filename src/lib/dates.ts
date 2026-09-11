@@ -38,6 +38,11 @@ export function monthLabel(month: MonthKey, locale = 'en-US'): string {
   )
 }
 
+/** The month an ISO date falls in: '2026-07-20' -> '2026-07-01'. */
+export function monthOf(isoDate: string): MonthKey {
+  return `${isoDate.slice(0, 7)}-01`
+}
+
 export function isSameMonth(month: MonthKey, d: Date): boolean {
   return toMonthKey(d) === month
 }

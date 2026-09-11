@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
+import { useTranslation } from '@/lib/i18n'
 import { useMountTransition } from '@/hooks/useMountTransition'
 
 type Props = {
@@ -15,6 +16,7 @@ type Props = {
 const EXIT_MS = 200
 
 export function Sheet({ open, title, onClose, children, nested }: Props) {
+  const { t } = useTranslation()
   const online = useOnlineStatus()
   const { mounted, entering } = useMountTransition(open, EXIT_MS)
 
@@ -58,7 +60,7 @@ export function Sheet({ open, title, onClose, children, nested }: Props) {
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t('common.close')}
             className="rounded-lg px-2 py-1 text-muted transition hover:bg-slate-100 hover:text-ink"
           >
             ✕
@@ -66,7 +68,7 @@ export function Sheet({ open, title, onClose, children, nested }: Props) {
         </div>
         {!online && !nested && (
           <p role="status" className="mb-3 rounded-lg bg-warn/15 px-3 py-2 text-sm text-warn-text">
-            You are offline. Saving will fail until the connection returns.
+            {t('app.offlineSaveQueued')}
           </p>
         )}
         {children}

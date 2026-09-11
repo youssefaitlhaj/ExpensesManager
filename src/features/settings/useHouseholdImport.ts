@@ -1,5 +1,5 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { defineMutation, useOfflineMutation } from '@/lib/offlineMutations'
 
 export type ImportSummary = {
   categories_added: number
@@ -15,18 +15,18 @@ export type ImportSummary = {
   settings_updated: boolean
 }
 
-export function useImportHouseholdData() {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: async (payload: unknown): Promise<ImportSummary> => {
-      const { data, error } = await supabase.rpc('import_household_data', { payload })
-      if (error) throw error
-      return data as ImportSummary
-    },
-    onSuccess: () => {
-      // A restored backup can touch every table this app reads from, so
-      // clear everything rather than invalidating each key individually.
-      client.invalidateQueries()
-    },
-  })
-}
+const importHouseholdData = defineMutation<unknown, ImportSummary>({
+  key: ['household', 'import'],
+  run: async (payload): Promise<ImportSummary> => {
+    const { data, error } = await supabase.rpc('import_household_data', { payload })
+    if (error) throw error
+    return data as ImportSummary
+  },
+  // A restored backup can touch every table this app reads from, so
+  // clear everything rather than invalidating each key individually.
+  invalidate: (client) => {
+    client.invalidateQueries()
+  },
+})
+
+export const useImportHouseholdData = () => useOfflineMutation(importHouseholdData)

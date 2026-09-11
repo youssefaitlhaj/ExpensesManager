@@ -1,11 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { useOnlineStatus } from '@/hooks/useOnlineStatus'
 import { useMonthParam } from '@/hooks/useMonthParam'
 import { usePullToRefresh, PULL_THRESHOLD } from '@/hooks/usePullToRefresh'
 import { useMountTransition } from '@/hooks/useMountTransition'
 import { useTranslation, type TranslationKey } from '@/lib/i18n'
 import { MonthSwitcher } from './MonthSwitcher'
+import { SyncStatus } from './SyncStatus'
 import { LogoMark } from './LogoMark'
 
 const MENU_EXIT_MS = 150
@@ -34,7 +34,6 @@ const reloadPage = () => window.location.reload()
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { t } = useTranslation()
-  const online = useOnlineStatus()
   const { pathname } = useLocation()
   const { month } = useMonthParam()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -90,11 +89,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </nav>
 
       <div className="flex-1">
-        {!online && (
-          <p role="status" className="bg-warn/15 px-4 py-2 text-center text-sm text-warn-text">
-            {t('app.offline')}
-          </p>
-        )}
+        <SyncStatus />
 
         <header className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3">
           <Link to="/" className="flex items-center gap-2.5 text-base font-semibold tracking-tight md:hidden">
