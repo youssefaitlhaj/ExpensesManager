@@ -55,6 +55,20 @@ const updateSavingsEntry = defineMutation<SavingsEntryInput & { id: string }>({
     if (error) throw error
   },
   invalidate: invalidateSavings,
+  conflict: {
+    section: 'savings',
+    server: async ({ id }) => {
+      const { data } = await supabase
+        .from('savings_entries')
+        .select('note, amount_cents, occurred_on')
+        .eq('id', id)
+        .maybeSingle()
+      return data
+    },
+    local: ({ note, amount_cents, occurred_on }) => ({ note, amount_cents, occurred_on }),
+    caption: (vars, server) => (server?.note as string) ?? vars.note ?? vars.occurred_on,
+    money: ['amount_cents'],
+  },
 })
 
 const deleteSavingsEntry = defineMutation<string>({

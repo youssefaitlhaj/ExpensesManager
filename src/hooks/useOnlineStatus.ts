@@ -1,17 +1,15 @@
 import { useEffect, useState } from 'react'
-import { onlineManager } from '@tanstack/react-query'
+import { isNetworkOnline, subscribeNetwork } from '@/lib/syncGate'
 
 /**
- * Reads React Query's online manager rather than `navigator.onLine` directly.
- * That manager is what decides whether a write goes out or waits in the queue,
- * so anything the UI says about being offline has to come from the same place
- * -- otherwise the banner and the queue can disagree, and one of them is
- * lying to the user.
+ * Whether the device has a network. Deliberately not React Query's online
+ * flag: that one also goes false while the write queue is held for a conflict,
+ * which is a different thing to tell the user about.
  */
 export function useOnlineStatus(): boolean {
-  const [online, setOnline] = useState(() => onlineManager.isOnline())
+  const [online, setOnline] = useState(isNetworkOnline)
 
-  useEffect(() => onlineManager.subscribe(setOnline), [])
+  useEffect(() => subscribeNetwork(setOnline), [])
 
   return online
 }

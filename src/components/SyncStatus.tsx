@@ -1,5 +1,6 @@
 import { useMutationState } from '@tanstack/react-query'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
+import { isQueueHeld } from '@/lib/syncGate'
 import { useTranslation } from '@/lib/i18n'
 import { Spinner } from './Spinner'
 
@@ -42,6 +43,17 @@ export function SyncStatus() {
     return (
       <p role="status" className="bg-bad/10 px-4 py-2 text-center text-sm text-bad">
         {t('app.syncFailed', { count: failed })}
+      </p>
+    )
+  }
+
+  // Online, with writes still waiting: the queue is being held for an answer
+  // the user postponed. Saying "offline" here would be a lie, and saying
+  // nothing would leave the changes looking saved.
+  if (queued > 0 && isQueueHeld()) {
+    return (
+      <p role="status" className="bg-warn/15 px-4 py-2 text-center text-sm text-warn-text">
+        {t('sync.held')}
       </p>
     )
   }

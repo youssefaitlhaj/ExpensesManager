@@ -1,8 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render } from '@testing-library/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { AuthProvider } from './AuthProvider'
-import type { Session } from '@supabase/supabase-js'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { act, render, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query'
+import { AuthProvider, useAuth } from './AuthProvider'
+import { rememberUser } from './offlineSession'
+import type { Session, User } from '@supabase/supabase-js'
 
 type AuthChangeCallback = (event: string, session: Session | null) => void
 
@@ -90,5 +91,85 @@ describe('AuthProvider query cache clearing', () => {
     authStateCallback('INITIAL_SESSION', sessionFor('user-a'))
 
     expect(client.getQueryData(['categories'])).toEqual([{ id: 'cat-1' }])
+  })
+})
+
+describe('AuthProvider with no network', () => {
+  function Probe() {
+    const { session, loading } = useAuth()
+    if (loading) return <p>loading</p>
+    return <p>{session ? `signed in as ${session.user.email}` : 'signed out'}</p>
+  }
+
+  function renderProbe() {
+    return render(
+      <QueryClientProvider client={new QueryClient()}>
+        <AuthProvider>
+          <Probe />
+        </AuthProvider>
+      </QueryClientProvider>,
+    )
+  }
+
+  beforeEach(() => {
+    rememberUser({ id: 'user-1', email: 'alice@test.dev' } as User)
+    onlineManager.setOnline(false)
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    onlineManager.setOnline(true)
+    rememberUser(null)
+  })
+
+  it('opens as the last signed-in user when the token cannot be refreshed', async () => {
+    // What Supabase returns offline once the stored access token has expired.
+    getSession.mockResolvedValue({ data: { session: null } })
+    renderProbe()
+
+    expect(await screen.findByText('signed in as alice@test.dev')).toBeInTheDocument()
+  })
+
+  it('does not sit on the spinner when getSession never answers', async () => {
+    vi.useFakeTimers()
+    getSession.mockReturnValue(new Promise(() => {}))
+    renderProbe()
+
+    expect(screen.getByText('loading')).toBeInTheDocument()
+    await act(async () => {
+      vi.advanceTimersByTime(3000)
+    })
+    expect(screen.getByText('signed in as alice@test.dev')).toBeInTheDocument()
+  })
+
+  it('stops loading on the first auth event, whatever getSession does', async () => {
+    // Supabase emits INITIAL_SESSION as soon as the app subscribes, often
+    // well before getSession answers -- and once it did not end the loading
+    // state, the app showed a spinner and nothing else, for good.
+    rememberUser(null)
+    getSession.mockReturnValue(new Promise(() => {}))
+    renderProbe()
+
+    await act(async () => {
+      authStateCallback('INITIAL_SESSION', null)
+    })
+
+    expect(screen.getByText('signed out')).toBeInTheDocument()
+  })
+
+  it('shows the login page when nobody has signed in on this device', async () => {
+    rememberUser(null)
+    getSession.mockResolvedValue({ data: { session: null } })
+    renderProbe()
+
+    expect(await screen.findByText('signed out')).toBeInTheDocument()
+  })
+
+  it('still trusts the server when there is a network', async () => {
+    onlineManager.setOnline(true)
+    getSession.mockResolvedValue({ data: { session: null } })
+    renderProbe()
+
+    expect(await screen.findByText('signed out')).toBeInTheDocument()
   })
 })

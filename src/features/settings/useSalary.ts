@@ -84,6 +84,20 @@ const setSalary = defineMutation<{ month: MonthKey; amountCents: number }>({
     client.invalidateQueries({ queryKey: ['dashboard'] })
     client.invalidateQueries({ queryKey: ['savings-balance'] })
   },
+  conflict: {
+    section: 'salary',
+    server: async ({ month }) => {
+      const { data } = await supabase
+        .from('monthly_salaries')
+        .select('amount_cents')
+        .eq('month', month)
+        .maybeSingle()
+      return data
+    },
+    local: ({ amountCents }) => ({ amount_cents: amountCents }),
+    caption: ({ month }) => month,
+    money: ['amount_cents'],
+  },
 })
 
 export const useSetSalary = () => useOfflineMutation(setSalary)

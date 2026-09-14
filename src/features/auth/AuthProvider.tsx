@@ -1,8 +1,9 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
-import { useQueryClient } from '@tanstack/react-query'
+import { onlineManager, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { persister } from '@/lib/queryClient'
+import { offlineSession, readLastUser, rememberUser } from './offlineSession'
 
 type AuthValue = {
   session: Session | null
@@ -12,6 +13,10 @@ type AuthValue = {
 }
 
 const AuthContext = createContext<AuthValue | null>(null)
+
+/** Long enough that a slow-but-working network still wins, short enough that
+ *  a dead one is not a wait. */
+const OFFLINE_FALLBACK_MS = 3000
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
@@ -24,16 +29,44 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const userIdRef = useRef<string | null>(null)
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      userIdRef.current = data.session?.user.id ?? null
-      setSession(data.session)
-      setLoading(false)
+    let settled = false
 
-      // Anything written offline and still queued from a previous run goes
-      // out now. It waits for the session on purpose: sent any earlier it
-      // would be rejected as unauthenticated, and a rejected write is gone.
-      if (data.session) void queryClient.resumePausedMutations()
-    })
+    const start = (next: Session | null) => {
+      if (settled) return
+      settled = true
+      userIdRef.current = next?.user.id ?? null
+      setSession(next)
+      setLoading(false)
+    }
+
+    // With no network, getSession() either returns nothing (the stored token
+    // has expired and cannot be refreshed) or does not return at all -- and
+    // the app sat on a spinner forever, or bounced to a login page it could
+    // not submit. Neither is right for a device that already knows who is
+    // using it and is holding a week of their data.
+    const fallback = () => {
+      const last = readLastUser()
+      // Nobody has signed in on this device, so there is nothing to show but
+      // the login page -- even though it cannot be submitted offline.
+      start(last ? offlineSession(last) : null)
+    }
+
+    const timer = window.setTimeout(fallback, OFFLINE_FALLBACK_MS)
+
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (data.session) {
+          rememberUser(data.session.user)
+          start(data.session)
+        } else if (!onlineManager.isOnline()) {
+          fallback()
+        } else {
+          start(null)
+        }
+      })
+      .catch(fallback)
+      .finally(() => window.clearTimeout(timer))
 
     const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
       const previousUserId = userIdRef.current
@@ -55,10 +88,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       userIdRef.current = nextUserId
+      rememberUser(next?.user ?? null)
       setSession(next)
+      // Supabase fires INITIAL_SESSION as soon as this subscribes, which is
+      // usually the first thing to arrive. It has to end the loading state as
+      // well as claim the boot, or the offline fallback is blocked from
+      // running and the app sits on the spinner for good.
+      settled = true
+      setLoading(false)
     })
 
-    return () => sub.subscription.unsubscribe()
+    return () => {
+      window.clearTimeout(timer)
+      sub.subscription.unsubscribe()
+    }
   }, [queryClient])
 
   const value: AuthValue = {

@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { QueryClient, QueryClientProvider, onlineManager, useMutation } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, useMutation } from '@tanstack/react-query'
+import { setNetworkOnlineForTest } from '@/lib/syncGate'
 import { SyncStatus } from './SyncStatus'
 
 /** Stands in for any of the app's writes; what matters is that it is made
@@ -39,11 +40,11 @@ async function queueWrite() {
 
 beforeEach(() => {
   client = new QueryClient({ defaultOptions: { mutations: { retry: 0 } } })
-  onlineManager.setOnline(true)
+  setNetworkOnlineForTest(true)
 })
 
 afterEach(() => {
-  onlineManager.setOnline(true)
+  setNetworkOnlineForTest(true)
   vi.restoreAllMocks()
 })
 
@@ -54,7 +55,7 @@ describe('SyncStatus', () => {
   })
 
   it('explains that offline changes are kept, not lost', () => {
-    onlineManager.setOnline(false)
+    setNetworkOnlineForTest(false)
     renderStatus()
     expect(screen.getByRole('status')).toHaveTextContent(
       'Changes are saved on this device and sent when you are back',
@@ -72,7 +73,7 @@ describe('SyncStatus', () => {
   })
 
   it('counts what is waiting to be sent', async () => {
-    onlineManager.setOnline(false)
+    setNetworkOnlineForTest(false)
     renderStatus()
 
     await queueWrite()

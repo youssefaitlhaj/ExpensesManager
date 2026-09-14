@@ -15,3 +15,23 @@ window.matchMedia = (query: string) =>
     removeListener: () => {},
     dispatchEvent: () => false,
   }) as MediaQueryList
+
+// This jsdom build ships no Storage, and the app legitimately uses one: the
+// language choice, the persisted query cache, and who to open as when there
+// is no network. An in-memory stand-in is closer to a browser than an
+// exception is.
+if (!('localStorage' in window) || window.localStorage === undefined) {
+  const store = new Map<string, string>()
+  const storage: Storage = {
+    get length() {
+      return store.size
+    },
+    key: (i) => [...store.keys()][i] ?? null,
+    getItem: (k) => store.get(k) ?? null,
+    setItem: (k, v) => void store.set(k, String(v)),
+    removeItem: (k) => void store.delete(k),
+    clear: () => store.clear(),
+  }
+  Object.defineProperty(window, 'localStorage', { value: storage, configurable: true })
+  Object.defineProperty(window, 'sessionStorage', { value: storage, configurable: true })
+}

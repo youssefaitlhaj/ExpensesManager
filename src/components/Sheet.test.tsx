@@ -1,10 +1,10 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { onlineManager } from '@tanstack/react-query'
+import { setNetworkOnlineForTest } from '@/lib/syncGate'
 import { Sheet } from './Sheet'
 
-afterEach(() => onlineManager.setOnline(true))
+afterEach(() => setNetworkOnlineForTest(true))
 
 describe('Sheet', () => {
   it('closes on Escape', async () => {
@@ -31,7 +31,7 @@ describe('Sheet', () => {
   })
 
   it('leaves the offline banner to the outer sheet', () => {
-    onlineManager.setOnline(false)
+    setNetworkOnlineForTest(false)
     render(
       <Sheet open title="Outer" onClose={vi.fn()}>
         <Sheet nested open title="Inner" onClose={vi.fn()}>

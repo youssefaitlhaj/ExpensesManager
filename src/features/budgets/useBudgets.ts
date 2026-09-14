@@ -54,6 +54,24 @@ const setBudget = defineMutation<{ month: MonthKey; categoryId: string; amountCe
     if (error) throw error
   },
   invalidate: invalidateBudgets,
+  conflict: {
+    section: 'budgets',
+    server: async ({ month, categoryId }) => {
+      const { data } = await supabase
+        .from('budgets')
+        .select('amount_cents')
+        .eq('month', month)
+        .eq('category_id', categoryId)
+        .maybeSingle()
+      return data
+    },
+    local: ({ amountCents }) => ({ amount_cents: amountCents }),
+    caption: ({ categoryId }, _server, client) => {
+      const categories = client.getQueryData<{ id: string; name: string }[]>(['categories'])
+      return categories?.find((category) => category.id === categoryId)?.name ?? ''
+    },
+    money: ['amount_cents'],
+  },
 })
 
 const copyBudgets = defineMutation<{ from: MonthKey; to: MonthKey }, number>({

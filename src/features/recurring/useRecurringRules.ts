@@ -65,6 +65,20 @@ const updateRule = defineMutation<RuleInput & { id: string }>({
     if (error) throw error
   },
   invalidate: invalidateRules,
+  conflict: {
+    section: 'recurring',
+    server: async ({ id }) => {
+      const { data } = await supabase
+        .from('recurring_rules')
+        .select('label, amount_cents, day_of_month')
+        .eq('id', id)
+        .maybeSingle()
+      return data
+    },
+    local: ({ label, amount_cents, day_of_month }) => ({ label, amount_cents, day_of_month }),
+    caption: (vars, server) => (server?.label as string) ?? vars.label,
+    money: ['amount_cents'],
+  },
 })
 
 const deleteRule = defineMutation<string>({

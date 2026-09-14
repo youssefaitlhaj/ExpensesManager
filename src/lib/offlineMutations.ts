@@ -13,6 +13,27 @@ import { onlineManager, useMutation, useQueryClient, type QueryClient } from '@t
  * start, so hooks are built from these definitions instead of duplicating
  * them.
  */
+/** The part of the app a queued write belongs to, used to group the rows in
+ *  the conflict dialog. Each value is an i18n key suffix. */
+export type ConflictSection = 'expenses' | 'budgets' | 'salary' | 'recurring' | 'savings'
+
+/**
+ * How to tell whether a queued write has been overtaken by a change made
+ * somewhere else. Optional: a write that creates a row cannot clash with
+ * anything, and nothing is gained by asking about one.
+ */
+export type ConflictSpec<TVars> = {
+  section: ConflictSection
+  /** The row as the database holds it right now, or null if it is gone. */
+  server: (vars: TVars) => Promise<Record<string, unknown> | null>
+  /** The values this device is queueing, keyed the same way. */
+  local: (vars: TVars) => Record<string, unknown>
+  /** What to call the row: "Rent". */
+  caption: (vars: TVars, server: Record<string, unknown> | null, client: QueryClient) => string
+  /** Fields holding cent amounts, so they read as money and not as integers. */
+  money?: string[]
+}
+
 export type MutationDef<TVars, TData = void> = {
   /** Matched against a restored mutation to recover its function. */
   key: readonly unknown[]
@@ -25,6 +46,9 @@ export type MutationDef<TVars, TData = void> = {
    *  the cache, so it is persisted and survives a reload alongside the paused
    *  write itself. */
   optimistic?: (client: QueryClient, vars: TVars) => void
+  /** Omit for writes that cannot clash -- a create, or a row nobody else
+   *  touches. */
+  conflict?: ConflictSpec<TVars>
 }
 
 const REGISTRY: MutationDef<never, never>[] = []
@@ -32,6 +56,15 @@ const REGISTRY: MutationDef<never, never>[] = []
 export function defineMutation<TVars, TData = void>(def: MutationDef<TVars, TData>) {
   REGISTRY.push(def as unknown as MutationDef<never, never>)
   return def
+}
+
+/** The definition a queued write came from, matched the way React Query
+ *  matches its own defaults: by key. */
+export function findDefinition(key: readonly unknown[] | undefined) {
+  if (!key) return undefined
+  return REGISTRY.find(
+    (def) => def.key.length === key.length && def.key.every((part, i) => part === key[i]),
+  )
 }
 
 function optionsFor<TVars, TData>(def: MutationDef<TVars, TData>, client: QueryClient) {

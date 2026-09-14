@@ -6,6 +6,7 @@ import { useMountTransition } from '@/hooks/useMountTransition'
 import { useTranslation, type TranslationKey } from '@/lib/i18n'
 import { MonthSwitcher } from './MonthSwitcher'
 import { SyncStatus } from './SyncStatus'
+import { SyncConflictGate } from './SyncConflictGate'
 import { LogoMark } from './LogoMark'
 
 const MENU_EXIT_MS = 150
@@ -90,6 +91,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <div className="flex-1">
         <SyncStatus />
+        <SyncConflictGate />
 
         <header className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3">
           <Link to="/" className="flex items-center gap-2.5 text-base font-semibold tracking-tight md:hidden">

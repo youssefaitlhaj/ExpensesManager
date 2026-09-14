@@ -130,6 +130,21 @@ const updateExpense = defineMutation<ExpenseInput & { id: string }>({
     ])
   },
   invalidate: invalidateExpenses,
+  conflict: {
+    section: 'expenses',
+    server: async ({ id }) => {
+      const { data } = await supabase
+        .from('expenses')
+        .select('label, amount_cents, occurred_on')
+        .eq('id', id)
+        .maybeSingle()
+      return data
+    },
+    local: ({ label, amount_cents, occurred_on }) => ({ label, amount_cents, occurred_on }),
+    caption: (vars, server) =>
+      (server?.label as string) ?? vars.label ?? '',
+    money: ['amount_cents'],
+  },
 })
 
 const deleteExpense = defineMutation<string>({
