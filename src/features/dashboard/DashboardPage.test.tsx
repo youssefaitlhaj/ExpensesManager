@@ -62,6 +62,19 @@ vi.mock('@/features/savings/useSavingsBalance', () => ({
   }),
 }))
 
+vi.mock('@/features/expenses/useExpenseHistory', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/expenses/useExpenseHistory')>()),
+  useExpenseHistory: () => ({
+    data: [
+      { id: 'x1', category_id: 'c1', amount_cents: 90000, occurred_on: '2026-06-10', label: null },
+      { id: 'x2', category_id: 'c1', amount_cents: 40000, occurred_on: '2026-07-04', label: null },
+      { id: 'x3', category_id: 'c2', amount_cents: 15000, occurred_on: '2026-07-09', label: null },
+    ],
+    isLoading: false,
+    error: null,
+  }),
+}))
+
 function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
@@ -129,6 +142,16 @@ describe('DashboardPage', () => {
     expect(rows.map((row) => row.textContent)).toEqual([
       'Groceries30%$400.00',
       'Dining11%$150.00',
+    ])
+  })
+
+  it('compares every month up to this one, fun spending included', () => {
+    state.data = populated
+    renderPage()
+    const table = screen.getByRole('table', { name: 'Month by month' })
+    expect(within(table).getAllByRole('row').map((row) => row.textContent)).toEqual([
+      'June 2026$900.00',
+      'July 2026$550.00',
     ])
   })
 

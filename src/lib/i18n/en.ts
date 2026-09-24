@@ -71,6 +71,10 @@ export const en = {
   'common.done': 'Done',
   'common.month_one': '{{count}} month',
   'common.month_other': '{{count}} months',
+  'charts.previousChart': 'Previous chart',
+  'charts.nextChart': 'Next chart',
+  'charts.slideOf': 'Chart {{index}} of {{count}}',
+  'charts.spent': 'Spent',
 
   // Errors (translation keys, never displayed raw)
   'errors.enterAmount': 'Enter an amount',
@@ -136,6 +140,8 @@ export const en = {
   'dashboard.overPacePrefix': 'At this pace you finish the month over budget by',
   'dashboard.overPaceSuffix': ', leaving nothing to save.',
   'dashboard.byCategory': 'By category',
+  'dashboard.charts': 'Spending charts',
+  'dashboard.monthlyComparison': 'Month by month',
   'dashboard.noSpendingYet': 'No spending recorded this month yet.',
   'dashboard.total': 'Total',
   'dashboard.spendingByCategory': 'Spending by category',
@@ -166,6 +172,8 @@ export const en = {
   'expenses.noMatchesDescription': 'No expense this month matches your search and category filter.',
   'expenses.byCategory': 'By category',
   'expenses.byLabel': 'By label',
+  'expenses.charts': 'Expense charts',
+  'expenses.monthlyComparison': 'Month by month',
   'expenses.otherSlice': 'Other',
   'expenses.spendingBreakdown': 'Spending breakdown',
   'expenses.noExpensesMonth': 'No expenses this month',

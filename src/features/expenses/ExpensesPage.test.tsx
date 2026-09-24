@@ -38,6 +38,19 @@ vi.mock('./useExpenses', async (importOriginal) => ({
   useDeleteExpense: () => ({ mutate: vi.fn() }),
 }))
 
+// June is only in the history: the month-by-month bars reach back past the
+// month the list shows.
+const history = [
+  ...expenses,
+  { id: 'j1', category_id: 'cat-groceries', amount_cents: 700, occurred_on: '2026-06-12', label: 'Coffee' },
+  { id: 'j2', category_id: 'cat-rent', amount_cents: 90000, occurred_on: '2026-06-01', label: 'Rent' },
+]
+
+vi.mock('./useExpenseHistory', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./useExpenseHistory')>()),
+  useExpenseHistory: () => ({ data: history, isLoading: false, error: null }),
+}))
+
 vi.mock('@/features/categories/useCategories', () => ({
   useCategories: () => ({ data: [groceries, rent], isLoading: false }),
 }))
@@ -95,7 +108,10 @@ describe('ExpensesPage search', () => {
   it('keeps the day grouping and per-day subtotals for the matches', async () => {
     renderPage()
     await userEvent.type(search(), 'coffee')
-    const days = screen.getAllByRole('group')
+    // The chart carousel's slides are groups too; only the list's days count.
+    const days = screen
+      .getAllByRole('group')
+      .filter((group) => group.getAttribute('aria-roledescription') !== 'slide')
     expect(days).toHaveLength(2)
     expect(within(days[0]).getByTestId('day-subtotal')).toHaveTextContent('$40.00')
     expect(within(days[1]).getByTestId('day-subtotal')).toHaveTextContent('$40.00')
@@ -104,8 +120,25 @@ describe('ExpensesPage search', () => {
   it('totals only the matching expenses in the header', async () => {
     renderPage()
     await userEvent.type(search(), 'coffee')
-    // Stated twice: the page header's subtitle and the donut's centre.
-    expect(screen.getAllByText('$80.00')).toHaveLength(2)
+    // Stated three times: the page header's subtitle, the donut's centre and
+    // the month-by-month chart's screen-reader table.
+    expect(screen.getAllByText('$80.00')).toHaveLength(3)
+  })
+
+  it('narrows the month-by-month bars with the same search and category', async () => {
+    renderPage()
+    const bars = () =>
+      within(screen.getByRole('table', { name: 'Month by month' }))
+        .getAllByRole('row')
+        .map((row) => row.textContent)
+
+    expect(bars()).toEqual(['June 2026$907.00', 'July 2026$179.00'])
+
+    await userEvent.type(search(), 'coffee')
+    expect(bars()).toEqual(['June 2026$7.00', 'July 2026$80.00'])
+
+    await userEvent.selectOptions(screen.getByLabelText('Filter by category'), 'cat-groceries')
+    expect(bars()).toEqual(['June 2026$7.00', 'July 2026$65.00'])
   })
 
   it('switches the donut to a label breakdown for the selected category', async () => {
@@ -123,7 +156,8 @@ describe('ExpensesPage search', () => {
     await userEvent.selectOptions(screen.getByLabelText('Filter by category'), 'cat-groceries')
     // $99.00 has no description, so the search drops it from both list and chart.
     expect(screen.queryByRole('cell', { name: 'Unlabelled' })).not.toBeInTheDocument()
-    expect(screen.getAllByText('$65.00')).toHaveLength(2)
+    // Header, donut centre, and July's row in the month-by-month table.
+    expect(screen.getAllByText('$65.00')).toHaveLength(3)
   })
 
   it('tells the user when nothing matches', async () => {

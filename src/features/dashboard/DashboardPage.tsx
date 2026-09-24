@@ -10,11 +10,15 @@ import { CategoryDonut } from './CategoryDonut'
 import { BudgetBars } from './BudgetBars'
 import { SavingsBalanceCard } from './SavingsBalanceCard'
 import { FunSpendingCard } from './FunSpendingCard'
+import { ChartCarousel } from '@/components/ChartCarousel'
+import { MonthlyBarChart } from '@/components/MonthlyBarChart'
+import { monthlyTotals, useExpenseHistory } from '@/features/expenses/useExpenseHistory'
 
 export function DashboardPage() {
   const { t } = useTranslation()
   const { month } = useMonthParam()
   const { data, isLoading, error } = useMonthDashboard(month)
+  const { data: history } = useExpenseHistory(month)
 
   if (isLoading) return <PageSkeleton rows={4} />
   if (error || !data) {
@@ -43,7 +47,19 @@ export function DashboardPage() {
       <SummaryCard data={data} />
       <BurnRateCard data={data} />
       <SavingsBalanceCard month={month} currency={data.currency} locale={data.locale} />
-      <CategoryDonut data={data} />
+      <ChartCarousel label={t('dashboard.charts')}>
+        <CategoryDonut data={data} />
+        {/* Every expense, fun included -- the same whole-month total the
+            donut's hole shows, so the current month's bar matches it. */}
+        <MonthlyBarChart
+          title={t('dashboard.monthlyComparison')}
+          totals={monthlyTotals(history ?? [], month)}
+          month={month}
+          currency={data.currency}
+          locale={data.locale}
+          stagger={4}
+        />
+      </ChartCarousel>
       <BudgetBars data={data} />
       <FunSpendingCard data={data} />
     </div>

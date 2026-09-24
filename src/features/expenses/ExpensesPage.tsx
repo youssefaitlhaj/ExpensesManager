@@ -18,6 +18,9 @@ import { useExpenses, useDeleteExpense } from './useExpenses'
 import { ExpenseForm } from './ExpenseForm'
 import { ExpenseList } from './ExpenseList'
 import { ExpenseDonut } from './ExpenseDonut'
+import { ChartCarousel } from '@/components/ChartCarousel'
+import { MonthlyBarChart } from '@/components/MonthlyBarChart'
+import { monthlyTotals, useExpenseHistory } from './useExpenseHistory'
 
 export function ExpensesPage() {
   const { t } = useTranslation()
@@ -25,22 +28,28 @@ export function ExpensesPage() {
   const { data: settings } = useSettings()
   const { data: categories } = useCategories()
   const { data: expenses, isLoading, error } = useExpenses(month)
+  const { data: history } = useExpenseHistory(month)
   const remove = useDeleteExpense()
 
   const [editing, setEditing] = useState<ExpenseWithCategory | 'new' | null>(null)
   const [filter, setFilter] = useState('')
   const [search, setSearch] = useState('')
 
-  const visible = useMemo(() => {
+  const matches = useMemo(() => {
     const needle = search.trim().toLowerCase()
-    return (expenses ?? []).filter(
-      (e) =>
-        (!filter || e.category_id === filter) &&
-        // Label only: it is the caption the list shows and the donut slices
-        // by, so a search narrows the chart to slices you can see.
-        (!needle || (e.label ?? '').toLowerCase().includes(needle)),
-    )
-  }, [expenses, filter, search])
+    return (e: { category_id: string; label: string | null }) =>
+      (!filter || e.category_id === filter) &&
+      // Label only: it is the caption the list shows and the donut slices
+      // by, so a search narrows the chart to slices you can see.
+      (!needle || (e.label ?? '').toLowerCase().includes(needle))
+  }, [filter, search])
+
+  const visible = useMemo(() => (expenses ?? []).filter(matches), [expenses, matches])
+  // The same filter over every month, so the bars compare like with like.
+  const totals = useMemo(
+    () => monthlyTotals((history ?? []).filter(matches), month),
+    [history, matches, month],
+  )
 
   const filtering = filter !== '' || search.trim() !== ''
 
@@ -111,12 +120,22 @@ export function ExpensesPage() {
         />
       ) : (
         <>
-          <ExpenseDonut
-            expenses={visible}
-            currency={settings.currency}
-            locale={settings.locale}
-            categoryId={filter}
-          />
+          <ChartCarousel label={t('expenses.charts')}>
+            <ExpenseDonut
+              expenses={visible}
+              currency={settings.currency}
+              locale={settings.locale}
+              categoryId={filter}
+            />
+            <MonthlyBarChart
+              title={t('expenses.monthlyComparison')}
+              totals={totals}
+              month={month}
+              currency={settings.currency}
+              locale={settings.locale}
+              stagger={1}
+            />
+          </ChartCarousel>
           <ExpenseList
             expenses={visible}
             currency={settings.currency}

@@ -67,6 +67,10 @@ export const fr: Record<keyof typeof en, string> = {
   'common.done': 'Terminé',
   'common.month_one': '{{count}} mois',
   'common.month_other': '{{count}} mois',
+  'charts.previousChart': 'Graphique précédent',
+  'charts.nextChart': 'Graphique suivant',
+  'charts.slideOf': 'Graphique {{index}} sur {{count}}',
+  'charts.spent': 'Dépensé',
 
   // Errors
   'errors.enterAmount': 'Saisissez un montant',
@@ -132,6 +136,8 @@ export const fr: Record<keyof typeof en, string> = {
   'dashboard.overPacePrefix': 'À ce rythme, vous terminerez le mois en dépassement de budget de',
   'dashboard.overPaceSuffix': ", ne laissant rien à épargner.",
   'dashboard.byCategory': 'Par catégorie',
+  'dashboard.charts': 'Graphiques des dépenses',
+  'dashboard.monthlyComparison': 'Mois par mois',
   'dashboard.noSpendingYet': 'Aucune dépense enregistrée ce mois-ci pour le moment.',
   'dashboard.total': 'Total',
   'dashboard.spendingByCategory': 'Dépenses par catégorie',
@@ -162,6 +168,8 @@ export const fr: Record<keyof typeof en, string> = {
   'expenses.noMatchesDescription': 'Aucune dépense de ce mois ne correspond à votre recherche et au filtre de catégorie.',
   'expenses.byCategory': 'Par catégorie',
   'expenses.byLabel': 'Par libellé',
+  'expenses.charts': 'Graphiques des dépenses',
+  'expenses.monthlyComparison': 'Mois par mois',
   'expenses.otherSlice': 'Autres',
   'expenses.spendingBreakdown': 'Répartition des dépenses',
   'expenses.noExpensesMonth': 'Aucune dépense ce mois-ci',

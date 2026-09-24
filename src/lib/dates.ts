@@ -50,3 +50,11 @@ export function isSameMonth(month: MonthKey, d: Date): boolean {
 export function todayISO(now: Date = new Date()): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 }
+
+/** A compact axis label: 'Jul', or "Jul '26" when `withYear` is set. */
+export function shortMonthLabel(month: MonthKey, locale = 'en-US', withYear = false): string {
+  const { year, monthIndex } = parseMonth(month)
+  const date = new Date(year, monthIndex, 1)
+  const name = new Intl.DateTimeFormat(locale, { month: 'short' }).format(date)
+  return withYear ? `${name} '${String(year).slice(2)}` : name
+}

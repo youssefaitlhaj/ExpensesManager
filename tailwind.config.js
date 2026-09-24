@@ -85,6 +85,15 @@ export default {
           from: { opacity: '1', transform: 'scale(1)' },
           to: { opacity: '0', transform: 'scale(0.96)' },
         },
+        // A chart carousel's incoming slide, from the side it was swiped from.
+        'slide-in-right': {
+          from: { opacity: '0', transform: 'translateX(40%)' },
+          to: { opacity: '1', transform: 'translateX(0)' },
+        },
+        'slide-in-left': {
+          from: { opacity: '0', transform: 'translateX(-40%)' },
+          to: { opacity: '1', transform: 'translateX(0)' },
+        },
         // Content settling into place on load.
         'rise-in': {
           from: { opacity: '0', transform: 'translateY(8px)' },
@@ -113,6 +122,8 @@ export default {
         'slide-down': 'slide-down 200ms ease-in both',
         'scale-in': 'scale-in 200ms cubic-bezier(0.16, 1, 0.3, 1) both',
         'scale-out': 'scale-out 150ms ease-in both',
+        'slide-in-right': 'slide-in-right 280ms cubic-bezier(0.16, 1, 0.3, 1) both',
+        'slide-in-left': 'slide-in-left 280ms cubic-bezier(0.16, 1, 0.3, 1) both',
         'rise-in': 'rise-in 320ms cubic-bezier(0.16, 1, 0.3, 1) both',
         shimmer: 'shimmer 1.6s infinite',
         'logo-spin': 'logo-spin 700ms linear infinite',
