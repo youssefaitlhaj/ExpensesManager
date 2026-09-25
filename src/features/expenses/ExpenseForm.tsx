@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/Button'
 import { Input } from '@/components/Input'
+import { DatePicker } from '@/components/DatePicker'
 import { Select } from '@/components/Select'
 import { Textarea } from '@/components/Textarea'
 import { Sheet } from '@/components/Sheet'
@@ -120,7 +121,7 @@ export function ExpenseForm({ expense, defaultDate, onDone }: Props) {
         ))}
       </Select>
 
-      <Input label={t('expenses.date')} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+      <DatePicker label={t('expenses.date')} value={date} onChange={setDate} />
       <Input
         label={t('expenses.labelOptional')}
         maxLength={LABEL_MAX}

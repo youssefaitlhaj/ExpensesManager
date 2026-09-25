@@ -57,7 +57,7 @@ describe('ProjectExpenseForm', () => {
 
   it('defaults the date to the supplied default', () => {
     renderForm(base)
-    expect(screen.getByLabelText('Date')).toHaveValue('2026-08-17')
+    expect(screen.getByLabelText('Date')).toHaveAttribute('data-value', '2026-08-17')
   })
 
   it('requires a label', async () => {
@@ -113,7 +113,7 @@ describe('ProjectExpenseForm', () => {
 
     expect(screen.getByLabelText('What for')).toHaveValue('Registration')
     expect(screen.getByLabelText('Amount')).toHaveValue('1200.00')
-    expect(screen.getByLabelText('Date')).toHaveValue('2026-08-03')
+    expect(screen.getByLabelText('Date')).toHaveAttribute('data-value', '2026-08-03')
 
     await user.click(screen.getByRole('button', { name: 'Save' }))
 

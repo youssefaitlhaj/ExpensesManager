@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase'
 import { addMonths, monthOf, type MonthKey } from '@/lib/dates'
 import { sumCents } from '@/lib/money'
 import type { Expense } from '@/lib/types'
+import { materializeRecurring } from '@/features/recurring/materialize'
 
 /** Just the columns the month-comparison chart and its filters read. */
 export type HistoryExpense = Pick<
@@ -20,6 +21,7 @@ export function useExpenseHistory(month: MonthKey) {
   return useQuery({
     queryKey: expenseHistoryKey(month),
     queryFn: async (): Promise<HistoryExpense[]> => {
+      await materializeRecurring(month)
       const { data, error } = await supabase
         .from('expenses')
         .select('id, category_id, amount_cents, occurred_on, label')

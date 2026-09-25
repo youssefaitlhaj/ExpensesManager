@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/Button'
 import { Input } from '@/components/Input'
+import { DatePicker } from '@/components/DatePicker'
 import { parseAmount } from '@/lib/money'
 import { mapDbError } from '@/lib/dbError'
 import { todayISO } from '@/lib/dates'
@@ -104,12 +105,7 @@ export function ProjectForm({ project, onDone }: Props) {
         onChange={(e) => setTarget(e.target.value)}
       />
 
-      <Input
-        label={t('projects.startedOn')}
-        type="date"
-        value={startedOn}
-        onChange={(e) => setStartedOn(e.target.value)}
-      />
+      <DatePicker label={t('projects.startedOn')} value={startedOn} onChange={setStartedOn} />
 
       <Input
         label={t('expenses.noteOptional')}

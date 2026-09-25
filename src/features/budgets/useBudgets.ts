@@ -2,7 +2,7 @@ import { useQuery, type QueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { getHouseholdId } from '@/lib/useHouseholdId'
 import { defineMutation, useOfflineMutation } from '@/lib/offlineMutations'
-import type { Budget } from '@/lib/types'
+import type { Budget, DashboardPayload } from '@/lib/types'
 import type { MonthKey } from '@/lib/dates'
 
 export const budgetsKey = (month: MonthKey) => ['budgets', month] as const
@@ -25,6 +25,35 @@ function invalidateBudgets(client: QueryClient) {
   // ['savings-balance'] — the accrued savings figure is derived from the
   // same spend/budget data.
   client.invalidateQueries({ queryKey: ['savings-balance'] })
+}
+
+/**
+ * A budget is a plain stored figure, not a total the database derives, so it
+ * can be shown the moment it is typed: in the month's list and in the
+ * dashboard's budget bars. Spending, remaining and savings are left to the
+ * refetch once the write lands.
+ */
+function patchBudget(client: QueryClient, month: MonthKey, categoryId: string, amountCents: number) {
+  client.setQueryData<Budget[]>(budgetsKey(month), (rows) => {
+    if (!rows) return rows
+    const others = rows.filter((row) => row.category_id !== categoryId)
+    if (amountCents === 0) return others
+    const existing = rows.find((row) => row.category_id === categoryId)
+    return [
+      ...others,
+      existing
+        ? { ...existing, amount_cents: amountCents }
+        : { id: `pending:${categoryId}`, household_id: '', category_id: categoryId, month, amount_cents: amountCents },
+    ]
+  })
+  client.setQueryData<DashboardPayload>(['dashboard', month], (data) =>
+    data && {
+      ...data,
+      categories: data.categories.map((c) =>
+        c.category_id === categoryId ? { ...c, budget_cents: amountCents === 0 ? null : amountCents } : c,
+      ),
+    },
+  )
 }
 
 const setBudget = defineMutation<{ month: MonthKey; categoryId: string; amountCents: number }>({
@@ -53,6 +82,8 @@ const setBudget = defineMutation<{ month: MonthKey; categoryId: string; amountCe
     )
     if (error) throw error
   },
+  optimistic: (client, { month, categoryId, amountCents }) =>
+    patchBudget(client, month, categoryId, amountCents),
   invalidate: invalidateBudgets,
   conflict: {
     section: 'budgets',

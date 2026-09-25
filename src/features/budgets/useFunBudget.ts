@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase'
 import { getHouseholdId } from '@/lib/useHouseholdId'
 import { defineMutation, useOfflineMutation } from '@/lib/offlineMutations'
 import type { MonthKey } from '@/lib/dates'
+import type { DashboardPayload } from '@/lib/types'
 
 export const funBudgetKey = (month: MonthKey) => ['fun-budget', month] as const
 
@@ -46,6 +47,14 @@ const setFunBudget = defineMutation<{ month: MonthKey; amountCents: number }>({
       { onConflict: 'household_id,month' },
     )
     if (error) throw error
+  },
+  // Shown at once, like a category budget: the override is a stored figure.
+  optimistic: (client, { month, amountCents }) => {
+    const value = amountCents === 0 ? null : amountCents
+    client.setQueryData(funBudgetKey(month), value)
+    client.setQueryData<DashboardPayload>(['dashboard', month], (data) =>
+      data && { ...data, fun_budget_cents: value },
+    )
   },
   invalidate: (client, { month }) => {
     client.invalidateQueries({ queryKey: funBudgetKey(month) })

@@ -47,7 +47,7 @@ beforeEach(() => {
 describe('ExpenseForm', () => {
   it('defaults the date to the supplied default', () => {
     renderForm({ defaultDate: '2026-07-26', onDone: vi.fn() })
-    expect(screen.getByLabelText('Date')).toHaveValue('2026-07-26')
+    expect(screen.getByLabelText('Date')).toHaveAttribute('data-value', '2026-07-26')
   })
 
   it('creates an expense with cents, category, and date', async () => {

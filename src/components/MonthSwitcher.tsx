@@ -1,6 +1,7 @@
 import { addMonths, monthLabel } from '@/lib/dates'
 import { useMonthParam } from '@/hooks/useMonthParam'
-import { useTranslation } from '@/lib/i18n'
+import { localeForLanguage, useTranslation } from '@/lib/i18n'
+import { MonthPicker } from '@/components/DatePicker'
 
 export function MonthSwitcher() {
   const { t, language } = useTranslation()
@@ -16,9 +17,26 @@ export function MonthSwitcher() {
       >
         ‹
       </button>
-      <span className="min-w-[9rem] text-center text-sm font-medium">
-        {monthLabel(month, language === 'fr' ? 'fr-FR' : 'en-US')}
-      </span>
+      {/* The title jumps anywhere -- another year is one tap on the year, not
+          twelve on the arrows. */}
+      <MonthPicker
+        label={t('datePicker.chooseMonth')}
+        value={month}
+        onChange={(next) => next && setMonth(next)}
+        renderTrigger={({ ref, open, toggle }) => (
+          <button
+            ref={ref}
+            type="button"
+            aria-label={`${t('datePicker.chooseMonth')}: ${monthLabel(month, localeForLanguage(language))}`}
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            onClick={toggle}
+            className="min-w-[9rem] rounded-lg px-2 py-1.5 text-center text-sm font-medium capitalize transition hover:bg-slate-100"
+          >
+            {monthLabel(month, localeForLanguage(language))}
+          </button>
+        )}
+      />
       <button
         type="button"
         aria-label={t('app.nextMonth')}

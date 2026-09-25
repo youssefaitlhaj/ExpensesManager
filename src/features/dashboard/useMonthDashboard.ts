@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import type { MonthKey } from '@/lib/dates'
 import type { DashboardPayload } from '@/lib/types'
+import { materializeRecurring } from '@/features/recurring/materialize'
 
 export const dashboardKey = (month: MonthKey) => ['dashboard', month] as const
 
@@ -14,10 +15,7 @@ export function useMonthDashboard(month: MonthKey) {
   return useQuery({
     queryKey: dashboardKey(month),
     queryFn: async (): Promise<DashboardPayload> => {
-      const { error: rpcError } = await supabase.rpc('ensure_recurring_materialized', {
-        p_month: month,
-      })
-      if (rpcError) throw rpcError
+      await materializeRecurring(month)
 
       const { data, error } = await supabase.rpc('month_dashboard', { p_month: month })
       if (error) throw error

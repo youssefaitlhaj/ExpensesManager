@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/Button'
 import { Input } from '@/components/Input'
+import { DatePicker } from '@/components/DatePicker'
 import { parseAmount } from '@/lib/money'
 import { mapDbError } from '@/lib/dbError'
 import { useTranslation, type TranslationKey } from '@/lib/i18n'
@@ -101,7 +102,7 @@ export function SavingsEntryForm({ entry, defaultDate, onDone }: Props) {
         error={amountError ? t(amountError as TranslationKey) : undefined}
         onChange={(e) => setAmount(e.target.value)}
       />
-      <Input label={t('expenses.date')} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+      <DatePicker label={t('expenses.date')} value={date} onChange={setDate} />
       <Input
         label={t('expenses.noteOptional')}
         maxLength={200}

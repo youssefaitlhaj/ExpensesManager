@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/Button'
 import { Input } from '@/components/Input'
+import { DatePicker, MonthPicker } from '@/components/DatePicker'
 import { Select } from '@/components/Select'
 import { parseAmount } from '@/lib/money'
 import { mapDbError } from '@/lib/dbError'
@@ -40,9 +41,7 @@ export function RecurringForm({
   )
   const [active, setActive] = useState(rule?.is_active ?? true)
   const [isLoan, setIsLoan] = useState(rule?.is_loan ?? defaultIsLoan)
-  // <input type="month"> works in 'YYYY-MM', one char shorter than the
-  // MonthKey ('YYYY-MM-01') the rest of the app and the database use.
-  const [endMonth, setEndMonth] = useState(rule?.end_month?.slice(0, 7) ?? '')
+  const [endMonth, setEndMonth] = useState(rule?.end_month ?? '')
 
   const [errors, setErrors] = useState<Record<string, string>>({})
 
@@ -73,7 +72,7 @@ export function RecurringForm({
     // The database itself requires end_month >= start_month when set — check
     // it here too so the error reads in terms of the form's own fields
     // rather than a raw constraint violation.
-    const endMonthValue = endMonth === '' ? null : `${endMonth}-01`
+    const endMonthValue = endMonth === '' ? null : endMonth
     if (endMonthValue && endMonthValue < startMonth) {
       next.endMonth = 'errors.endMonthTooEarly'
     }
@@ -175,21 +174,20 @@ export function RecurringForm({
         </div>
       </div>
 
-      <Input
+      <DatePicker
         label={t('recurring.firstCharge')}
-        type="date"
         value={startDate}
         error={errors.startDate ? t(errors.startDate as TranslationKey) : undefined}
-        onChange={(e) => setStartDate(e.target.value)}
+        onChange={setStartDate}
       />
       <p className="-mt-2 text-xs text-muted">{t('recurring.firstChargeHint')}</p>
 
-      <Input
+      <MonthPicker
         label={t('recurring.endMonthOptional')}
-        type="month"
+        optional
         value={endMonth}
         error={errors.endMonth ? t(errors.endMonth as TranslationKey) : undefined}
-        onChange={(e) => setEndMonth(e.target.value)}
+        onChange={setEndMonth}
       />
       <p className="-mt-2 text-xs text-muted">{t('recurring.endMonthHint')}</p>
 

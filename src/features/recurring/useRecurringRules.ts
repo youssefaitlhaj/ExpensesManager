@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase'
 import { getHouseholdId } from '@/lib/useHouseholdId'
 import { defineMutation, useOfflineMutation } from '@/lib/offlineMutations'
 import type { RecurringRule, RepeatUnit } from '@/lib/types'
+import { materializeThroughNow } from './materialize'
 
 export const recurringKey = ['recurring'] as const
 
@@ -41,6 +42,18 @@ function invalidateRules(client: QueryClient) {
   client.invalidateQueries({ queryKey: ['savings-balance'] })
 }
 
+/** Puts a saved rule in the cached list at once, so the Recurring and Loans
+ *  pages show it before -- or, offline, long before -- the write lands. */
+function patchRules(client: QueryClient, rule: RuleInput & { id: string }) {
+  client.setQueryData<RecurringRule[]>(recurringKey, (rules) => {
+    if (!rules) return rules
+    const existing = rules.find((r) => r.id === rule.id)
+    return existing
+      ? rules.map((r) => (r.id === rule.id ? { ...r, ...rule } : r))
+      : [...rules, { ...rule, household_id: '' }]
+  })
+}
+
 const createRule = defineMutation<RuleInput>({
   key: ['recurring', 'create'],
   run: async (input, client) => {
@@ -51,7 +64,10 @@ const createRule = defineMutation<RuleInput>({
       .from('recurring_rules')
       .insert({ ...input, household_id: householdId })
     if (error) throw error
+    // Before the invalidation below, so the refetches find the new charges.
+    await materializeThroughNow(input.start_month)
   },
+  optimistic: (client, input) => patchRules(client, { ...input, id: `pending:${crypto.randomUUID()}` }),
   invalidate: invalidateRules,
 })
 
@@ -67,7 +83,11 @@ const updateRule = defineMutation<RuleInput & { id: string }>({
   run: async ({ id, ...changes }) => {
     const { error } = await supabase.from('recurring_rules').update(changes).eq('id', id)
     if (error) throw error
+    // The trigger regenerates this month onward; a start moved earlier also
+    // needs the months before it filled in.
+    await materializeThroughNow(changes.start_month)
   },
+  optimistic: patchRules,
   invalidate: invalidateRules,
   conflict: {
     section: 'recurring',
@@ -91,6 +111,8 @@ const deleteRule = defineMutation<string>({
     const { error } = await supabase.from('recurring_rules').delete().eq('id', id)
     if (error) throw error
   },
+  optimistic: (client, id) =>
+    client.setQueryData<RecurringRule[]>(recurringKey, (rules) => rules?.filter((r) => r.id !== id)),
   invalidate: invalidateRules,
 })
 

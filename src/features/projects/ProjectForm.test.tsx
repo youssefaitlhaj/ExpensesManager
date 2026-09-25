@@ -145,7 +145,7 @@ describe('ProjectForm', () => {
 
     expect(screen.getByLabelText('Name')).toHaveValue('Driving licence')
     expect(screen.getByLabelText('Target (optional)')).toHaveValue('5000.00')
-    expect(screen.getByLabelText('Started on')).toHaveValue('2026-03-01')
+    expect(screen.getByLabelText('Started on')).toHaveAttribute('data-value', '2026-03-01')
 
     await user.click(screen.getByRole('button', { name: 'Save' }))
 

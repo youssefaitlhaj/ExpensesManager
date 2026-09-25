@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -40,6 +40,9 @@ function renderForm(props: Parameters<typeof RecurringForm>[0]) {
 }
 
 beforeEach(() => {
+  // Pinned so the month picker, which opens on the current year, is stable.
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(2026, 8, 25))
   vi.clearAllMocks()
   createMutate.mockResolvedValue(undefined)
   updateMutate.mockResolvedValue(undefined)
@@ -78,6 +81,8 @@ const monthlyFromJuly = {
   start_month: '2026-07-01',
 }
 
+afterEach(() => vi.useRealTimers())
+
 describe('RecurringForm', () => {
   it('creates a monthly rule from the viewed month by default', async () => {
     const user = userEvent.setup()
@@ -104,8 +109,8 @@ describe('RecurringForm', () => {
     await fillBasics(user, 'Insurance', '300')
     await user.clear(screen.getByLabelText('Repeats every'))
     await user.type(screen.getByLabelText('Repeats every'), '3')
-    await user.clear(screen.getByLabelText('First charge on'))
-    await user.type(screen.getByLabelText('First charge on'), '2026-07-31')
+    await user.click(screen.getByLabelText('First charge on'))
+    await user.click(screen.getByRole('button', { name: 'Friday, July 31, 2026' }))
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(createMutate).toHaveBeenCalledWith(
@@ -158,18 +163,6 @@ describe('RecurringForm', () => {
     expect(createMutate).not.toHaveBeenCalled()
   })
 
-  it('requires a first charge date', async () => {
-    const user = userEvent.setup()
-    renderForm({ onDone: vi.fn() })
-
-    await fillBasics(user)
-    await user.clear(screen.getByLabelText('First charge on'))
-    await user.click(screen.getByRole('button', { name: 'Save' }))
-
-    expect(await screen.findByText('Pick a date')).toBeInTheDocument()
-    expect(createMutate).not.toHaveBeenCalled()
-  })
-
   it('requires a label', async () => {
     const user = userEvent.setup()
     renderForm({ onDone: vi.fn() })
@@ -191,7 +184,7 @@ describe('RecurringForm', () => {
 
     expect(screen.getByLabelText('Repeats every')).toHaveValue(2)
     expect(screen.getByLabelText('Repeat unit')).toHaveValue('week')
-    expect(screen.getByLabelText('First charge on')).toHaveValue('2026-01-15')
+    expect(screen.getByLabelText('First charge on')).toHaveAttribute('data-value', '2026-01-15')
 
     const amount = screen.getByLabelText('Amount')
     await user.clear(amount)
@@ -219,7 +212,8 @@ describe('RecurringForm', () => {
     renderForm({ onDone: vi.fn() })
 
     await fillBasics(user)
-    await user.type(screen.getByLabelText('End month (optional)'), '2026-12')
+    await user.click(screen.getByLabelText('End month (optional)'))
+    await user.click(screen.getByRole('button', { name: 'December 2026' }))
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(createMutate).toHaveBeenCalledWith(
@@ -230,7 +224,7 @@ describe('RecurringForm', () => {
   it('prefills an existing end month for editing', () => {
     renderForm({ rule: rule({ end_month: '2026-12-01' }), onDone: vi.fn() })
 
-    expect(screen.getByLabelText('End month (optional)')).toHaveValue('2026-12')
+    expect(screen.getByLabelText('End month (optional)')).toHaveAttribute('data-value', '2026-12-01')
   })
 
   it('rejects an end month before the first charge', async () => {
@@ -240,7 +234,8 @@ describe('RecurringForm', () => {
       onDone: vi.fn(),
     })
 
-    await user.type(screen.getByLabelText('End month (optional)'), '2026-01')
+    await user.click(screen.getByLabelText('End month (optional)'))
+    await user.click(screen.getByRole('button', { name: 'January 2026' }))
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(await screen.findByText('End month can’t be before the first charge')).toBeInTheDocument()

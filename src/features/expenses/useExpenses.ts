@@ -4,6 +4,7 @@ import { getHouseholdId } from '@/lib/useHouseholdId'
 import { defineMutation, useOfflineMutation } from '@/lib/offlineMutations'
 import { addMonths, monthOf, type MonthKey } from '@/lib/dates'
 import type { ExpenseWithCategory } from '@/lib/types'
+import { materializeRecurring } from '@/features/recurring/materialize'
 
 export const expensesKey = (month: MonthKey) => ['expenses', month] as const
 
@@ -11,6 +12,8 @@ export function useExpenses(month: MonthKey) {
   return useQuery({
     queryKey: expensesKey(month),
     queryFn: async (): Promise<ExpenseWithCategory[]> => {
+      // Like the dashboard: a month opened here first is still complete.
+      await materializeRecurring(month)
       const { data, error } = await supabase
         .from('expenses')
         .select('*, category:categories(id, name, color)')
