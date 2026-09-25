@@ -6,9 +6,10 @@ import { parseAmount } from '@/lib/money'
 import { mapDbError } from '@/lib/dbError'
 import { useTranslation, type TranslationKey } from '@/lib/i18n'
 import { useMonthParam } from '@/hooks/useMonthParam'
+import { isSameMonth, monthOf, todayISO } from '@/lib/dates'
 import { useCategories } from '@/features/categories/useCategories'
 import { useSettings } from '@/features/settings/useSettings'
-import type { RecurringRule } from '@/lib/types'
+import type { RecurringRule, RepeatUnit } from '@/lib/types'
 import { useCreateRule, useUpdateRule } from './useRecurringRules'
 
 export function RecurringForm({
@@ -30,14 +31,18 @@ export function RecurringForm({
   const [label, setLabel] = useState(rule?.label ?? '')
   const [amount, setAmount] = useState(rule ? (rule.amount_cents / 100).toFixed(2) : '')
   const [categoryId, setCategoryId] = useState(rule?.category_id ?? '')
-  const [day, setDay] = useState(String(rule?.day_of_month ?? 1))
+  const [every, setEvery] = useState(String(rule?.repeat_every ?? 1))
+  const [unit, setUnit] = useState<RepeatUnit>(rule?.repeat_unit ?? 'month')
+  // A new rule's first charge defaults like a new expense's date: today in the
+  // current month, the 1st in any other.
+  const [startDate, setStartDate] = useState(
+    rule?.start_date ?? (isSameMonth(month, new Date()) ? todayISO() : month),
+  )
   const [active, setActive] = useState(rule?.is_active ?? true)
   const [isLoan, setIsLoan] = useState(rule?.is_loan ?? defaultIsLoan)
   // <input type="month"> works in 'YYYY-MM', one char shorter than the
   // MonthKey ('YYYY-MM-01') the rest of the app and the database use.
   const [endMonth, setEndMonth] = useState(rule?.end_month?.slice(0, 7) ?? '')
-
-  const startMonth = rule?.start_month ?? month
 
   const [errors, setErrors] = useState<Record<string, string>>({})
 
@@ -57,10 +62,13 @@ export function RecurringForm({
 
     if (!categoryId) next.category = 'errors.pickCategory'
 
-    const dayNumber = Number(day)
-    if (!Number.isInteger(dayNumber) || dayNumber < 1 || dayNumber > 28) {
-      next.day = 'errors.pickDay'
+    const everyNumber = Number(every)
+    if (!Number.isInteger(everyNumber) || everyNumber < 1 || everyNumber > 366) {
+      next.every = 'errors.pickInterval'
     }
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate)) next.startDate = 'errors.pickDate'
+    const startMonth = monthOf(startDate)
 
     // The database itself requires end_month >= start_month when set — check
     // it here too so the error reads in terms of the form's own fields
@@ -77,8 +85,12 @@ export function RecurringForm({
       label: label.trim(),
       amount_cents: cents,
       category_id: categoryId,
-      day_of_month: dayNumber,
-      // A new rule starts in the month you are viewing; editing never moves it.
+      repeat_unit: unit,
+      repeat_every: everyNumber,
+      start_date: startDate,
+      // Derived from start_date by the database too; sent so the payload
+      // stays whole for anything still reading the old columns.
+      day_of_month: Number(startDate.slice(8, 10)),
       start_month: startMonth,
       end_month: endMonthValue,
       is_active: active,
@@ -129,16 +141,48 @@ export function RecurringForm({
         ))}
       </Select>
 
+      <div className="flex items-start gap-2">
+        <div className="w-24 shrink-0">
+          <Input
+            label={t('recurring.repeatsEvery')}
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={366}
+            value={every}
+            error={errors.every ? t(errors.every as TranslationKey) : undefined}
+            onChange={(e) => setEvery(e.target.value)}
+          />
+        </div>
+        {/* Visually labelled by "Repeats every" beside it; the hidden label
+            names it on its own for screen readers. The unit's plural follows
+            the number, so it reads "every 1 month" / "every 3 months". */}
+        <div className="flex-1 pt-6">
+          <Select
+            id="rule-repeat-unit"
+            label={t('recurring.repeatUnit')}
+            hideLabel
+            value={unit}
+            onChange={(e) => setUnit(e.target.value as RepeatUnit)}
+            className="w-full"
+          >
+            {(['day', 'week', 'month', 'year'] as const).map((u) => (
+              <option key={u} value={u}>
+                {t(`recurring.unit.${u}`, { count: Number(every) || 1 })}
+              </option>
+            ))}
+          </Select>
+        </div>
+      </div>
+
       <Input
-        label={t('recurring.dayOfMonth')}
-        type="number"
-        min={1}
-        max={28}
-        value={day}
-        error={errors.day ? t(errors.day as TranslationKey) : undefined}
-        onChange={(e) => setDay(e.target.value)}
+        label={t('recurring.firstCharge')}
+        type="date"
+        value={startDate}
+        error={errors.startDate ? t(errors.startDate as TranslationKey) : undefined}
+        onChange={(e) => setStartDate(e.target.value)}
       />
-      <p className="-mt-2 text-xs text-muted">{t('recurring.dayHint')}</p>
+      <p className="-mt-2 text-xs text-muted">{t('recurring.firstChargeHint')}</p>
 
       <Input
         label={t('recurring.endMonthOptional')}

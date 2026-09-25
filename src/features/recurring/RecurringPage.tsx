@@ -10,14 +10,15 @@ import { Card } from '@/components/Card'
 import { Money } from '@/components/Money'
 import { useSettings } from '@/features/settings/useSettings'
 import { useCategories } from '@/features/categories/useCategories'
-import { currentMonthKey, monthLabel } from '@/lib/dates'
-import { useTranslation } from '@/lib/i18n'
+import { currentMonthKey, monthLabel, todayISO } from '@/lib/dates'
+import { localeForLanguage, useTranslation } from '@/lib/i18n'
 import type { RecurringRule } from '@/lib/types'
 import { useRecurringRules, useDeleteRule } from './useRecurringRules'
 import { RecurringForm } from './RecurringForm'
+import { scheduleSummary } from './schedule'
 
 export function RecurringPage() {
-  const { t } = useTranslation()
+  const { t, language } = useTranslation()
   const { data: rules, isLoading, error } = useRecurringRules()
   const { data: settings } = useSettings()
   const { data: categories } = useCategories()
@@ -54,7 +55,7 @@ export function RecurringPage() {
                     {!rule.is_active && <span className="ml-2 text-xs text-muted">{t('recurring.paused')}</span>}
                   </p>
                   <p className="text-xs text-muted">
-                    {nameOf(rule.category_id)} · {t('recurring.day', { day: rule.day_of_month })}
+                    {nameOf(rule.category_id)} · {scheduleSummary(rule, t, localeForLanguage(language), todayISO())}
                     {rule.end_month && (
                       <span className={rule.end_month < currentMonthKey() ? 'text-bad' : ''}>
                         {' '}

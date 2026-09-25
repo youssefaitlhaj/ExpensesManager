@@ -14,20 +14,21 @@ import { CHART_TOOLTIP_STYLE, CHART_TOOLTIP_ITEM_STYLE } from '@/lib/chartToolti
 import { splitRemaining } from '@/domain/savings'
 import { projectSavings } from '@/domain/projection'
 import { sumCents, formatMoney } from '@/lib/money'
-import { currentMonthKey } from '@/lib/dates'
-import { useTranslation } from '@/lib/i18n'
+import { currentMonthKey, todayISO } from '@/lib/dates'
+import { localeForLanguage, useTranslation } from '@/lib/i18n'
 import { useSettings } from '@/features/settings/useSettings'
 import { useCategories } from '@/features/categories/useCategories'
 import { useSavingsBalance } from '@/features/savings/useSavingsBalance'
 import { useMonthDashboard } from '@/features/dashboard/useMonthDashboard'
 import { useRecurringRules, useDeleteRule } from '@/features/recurring/useRecurringRules'
 import { RecurringForm } from '@/features/recurring/RecurringForm'
+import { monthlyEquivalentCents, scheduleSummary } from '@/features/recurring/schedule'
 import type { RecurringRule } from '@/lib/types'
 
 const DEFAULT_IMPACT_MONTHS = 12
 
 export function LoansPage() {
-  const { t } = useTranslation()
+  const { t, language } = useTranslation()
   const month = currentMonthKey()
   const { data: rules, isLoading, error } = useRecurringRules()
   const { data: settings } = useSettings()
@@ -48,7 +49,9 @@ export function LoansPage() {
   const activeLoans = loans.filter(
     (r) => r.is_active && r.start_month <= month && (!r.end_month || r.end_month >= month),
   )
-  const totalMonthlyLoanCents = sumCents(activeLoans.map((r) => r.amount_cents))
+  // A loan paid quarterly or weekly counts at its monthly average, so the
+  // total and the projections below compare like with like.
+  const totalMonthlyLoanCents = sumCents(activeLoans.map(monthlyEquivalentCents))
 
   const nameOf = (id: string) => categories?.find((c) => c.id === id)?.name ?? t('recurring.unknown')
 
@@ -210,7 +213,7 @@ export function LoansPage() {
                       {!rule.is_active && <span className="ml-2 text-xs text-muted">{t('recurring.paused')}</span>}
                     </p>
                     <p className="text-xs text-muted">
-                      {nameOf(rule.category_id)} · {t('recurring.day', { day: rule.day_of_month })}
+                      {nameOf(rule.category_id)} · {scheduleSummary(rule, t, localeForLanguage(language), todayISO())}
                     </p>
                   </div>
                   <Money

@@ -23,15 +23,24 @@ export type MonthlySalary = {
   amount_cents: number
 }
 
+export type RepeatUnit = 'day' | 'week' | 'month' | 'year'
+
 export type RecurringRule = {
   id: string
   household_id: string
   category_id: string
   label: string
   amount_cents: number
+  /** Derived from start_date by the database; kept for older readers. */
   day_of_month: number
+  /** Derived from start_date by the database; kept for older readers. */
   start_month: string
   end_month: string | null
+  /** Charges every `repeat_every` of these, counted from `start_date`. */
+  repeat_unit: RepeatUnit
+  repeat_every: number
+  /** ISO date of the first charge; it also fixes the schedule's phase. */
+  start_date: string
   is_active: boolean
   is_loan: boolean
 }

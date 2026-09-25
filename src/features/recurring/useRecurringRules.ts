@@ -2,7 +2,7 @@ import { useQuery, type QueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { getHouseholdId } from '@/lib/useHouseholdId'
 import { defineMutation, useOfflineMutation } from '@/lib/offlineMutations'
-import type { RecurringRule } from '@/lib/types'
+import type { RecurringRule, RepeatUnit } from '@/lib/types'
 
 export const recurringKey = ['recurring'] as const
 
@@ -24,6 +24,9 @@ export type RuleInput = {
   category_id: string
   label: string
   amount_cents: number
+  repeat_unit: RepeatUnit
+  repeat_every: number
+  start_date: string
   day_of_month: number
   start_month: string
   end_month: string | null
@@ -54,7 +57,8 @@ const createRule = defineMutation<RuleInput>({
 
 /**
  * Updating a rule also rewrites the expenses it already generated for this
- * month and the months ahead -- done by a database trigger (0016), not here,
+ * month and the months ahead -- regenerating them outright when the schedule
+ * changed -- done by a database trigger (0016, 0017), not here,
  * so it holds for every path that edits a rule. Earlier months keep what was
  * actually spent, which is why `['expenses']` is invalidated wholesale.
  */
