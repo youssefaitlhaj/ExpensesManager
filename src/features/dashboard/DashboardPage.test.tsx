@@ -62,6 +62,10 @@ vi.mock('@/features/savings/useSavingsBalance', () => ({
   }),
 }))
 
+vi.mock('@/features/categories/useCategories', () => ({
+  useCategories: () => ({ data: [], isLoading: false, error: null }),
+}))
+
 vi.mock('@/features/expenses/useExpenseHistory', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/expenses/useExpenseHistory')>()),
   useExpenseHistory: () => ({

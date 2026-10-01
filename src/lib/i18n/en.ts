@@ -171,6 +171,18 @@ export const en = {
   'dashboard.includesPrefix': 'Includes',
   'dashboard.includesSuffix': 'from {{month}} — still moving as you spend.',
 
+  'insights.title': 'Insights',
+  'insights.comparedSoFar': 'Compared with the same days of your last 3 months.',
+  'insights.comparedWhole': 'Compared with the 3 months before.',
+  'insights.budgetOver': '{{name}} is {{amount}} over budget.',
+  'insights.budgetPace': '{{name}}: at this pace you will go {{amount}} over budget.',
+  'insights.totalAbove': 'You are spending {{percent}}% more than usual overall ({{amount}} more).',
+  'insights.categoryAbove': '{{name}} is {{percent}}% above usual ({{amount}} more).',
+  'insights.bigExpense': '{{amount}} for {{label}} is your largest one-off expense since {{month}}.',
+  'insights.totalBelow': 'You have spent {{amount}} less than usual overall.',
+  'insights.categoryBelow': '{{name}}: {{amount}} less than usual.',
+  'insights.unknownCategory': 'A deleted category',
+
   // Expenses
   'expenses.title': 'Expenses',
   'expenses.loadError': 'Could not load expenses.',

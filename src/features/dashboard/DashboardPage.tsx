@@ -10,15 +10,19 @@ import { CategoryDonut } from './CategoryDonut'
 import { BudgetBars } from './BudgetBars'
 import { SavingsBalanceCard } from './SavingsBalanceCard'
 import { FunSpendingCard } from './FunSpendingCard'
+import { InsightsCard } from './InsightsCard'
+import { useCategories } from '@/features/categories/useCategories'
 import { ChartCarousel } from '@/components/ChartCarousel'
 import { MonthlyBarChart } from '@/components/MonthlyBarChart'
 import { monthlyTotals, useExpenseHistory } from '@/features/expenses/useExpenseHistory'
+import type { Category, DashboardPayload } from '@/lib/types'
 
 export function DashboardPage() {
   const { t } = useTranslation()
   const { month } = useMonthParam()
   const { data, isLoading, error } = useMonthDashboard(month)
   const { data: history } = useExpenseHistory(month)
+  const { data: categories } = useCategories()
 
   if (isLoading) return <PageSkeleton rows={4} />
   if (error || !data) {
@@ -45,6 +49,7 @@ export function DashboardPage() {
   return (
     <div className="flex flex-col gap-4">
       <SummaryCard data={data} />
+      <InsightsCard data={data} history={history ?? []} categoryNames={namesOf(data, categories ?? [])} />
       <BurnRateCard data={data} />
       <SavingsBalanceCard month={month} currency={data.currency} locale={data.locale} />
       <ChartCarousel label={t('dashboard.charts')}>
@@ -64,4 +69,12 @@ export function DashboardPage() {
       <FunSpendingCard data={data} />
     </div>
   )
+}
+
+/** The payload's names cover this month's categories even if archived since;
+ *  the category list covers the ones with nothing spent this month. */
+function namesOf(data: DashboardPayload, categories: Category[]): Map<string, string> {
+  const names = new Map(categories.map((c) => [c.id, c.name]))
+  for (const c of [...data.categories, ...data.fun_categories]) names.set(c.category_id, c.name)
+  return names
 }

@@ -167,6 +167,18 @@ export const fr: Record<keyof typeof en, string> = {
   'dashboard.includesPrefix': 'Inclut',
   'dashboard.includesSuffix': 'de {{month}} — toujours en mouvement au fur et à mesure de vos dépenses.',
 
+  'insights.title': 'À retenir',
+  'insights.comparedSoFar': 'Comparé aux mêmes jours de vos 3 derniers mois.',
+  'insights.comparedWhole': 'Comparé aux 3 mois précédents.',
+  'insights.budgetOver': '{{name}} dépasse son budget de {{amount}}.',
+  'insights.budgetPace': '{{name}} : à ce rythme, vous dépasserez le budget de {{amount}}.',
+  'insights.totalAbove': 'Vous dépensez {{percent}} % de plus que d’habitude ({{amount}} de plus).',
+  'insights.categoryAbove': '{{name}} est {{percent}} % au-dessus de l’habitude ({{amount}} de plus).',
+  'insights.bigExpense': '{{amount}} pour {{label}} : votre plus grosse dépense ponctuelle depuis {{month}}.',
+  'insights.totalBelow': 'Vous avez dépensé {{amount}} de moins que d’habitude.',
+  'insights.categoryBelow': '{{name}} : {{amount}} de moins que d’habitude.',
+  'insights.unknownCategory': 'Une catégorie supprimée',
+
   // Expenses
   'expenses.title': 'Dépenses',
   'expenses.loadError': 'Impossible de charger les dépenses.',

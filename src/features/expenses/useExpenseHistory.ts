@@ -5,10 +5,11 @@ import { sumCents } from '@/lib/money'
 import type { Expense } from '@/lib/types'
 import { materializeRecurring } from '@/features/recurring/materialize'
 
-/** Just the columns the month-comparison chart and its filters read. */
+/** Just the columns the month-comparison chart, its filters and the
+ *  dashboard's insights read. */
 export type HistoryExpense = Pick<
   Expense,
-  'id' | 'category_id' | 'amount_cents' | 'occurred_on' | 'label'
+  'id' | 'category_id' | 'amount_cents' | 'occurred_on' | 'label' | 'recurring_rule_id'
 >
 
 // Under the 'expenses' prefix on purpose: every expense mutation already
@@ -24,7 +25,7 @@ export function useExpenseHistory(month: MonthKey) {
       await materializeRecurring(month)
       const { data, error } = await supabase
         .from('expenses')
-        .select('id, category_id, amount_cents, occurred_on, label')
+        .select('id, category_id, amount_cents, occurred_on, label, recurring_rule_id')
         .lt('occurred_on', addMonths(month, 1))
         .order('occurred_on', { ascending: true })
       if (error) throw error
