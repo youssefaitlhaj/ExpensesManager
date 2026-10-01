@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import type { Session, User } from '@supabase/supabase-js'
+import { isAuthRetryableFetchError, type Session, type User } from '@supabase/supabase-js'
 import { onlineManager, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { persister } from '@/lib/queryClient'
@@ -55,11 +55,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     supabase.auth
       .getSession()
-      .then(({ data }) => {
+      .then(({ data, error }) => {
         if (data.session) {
           rememberUser(data.session.user)
           start(data.session)
-        } else if (!onlineManager.isOnline()) {
+        } else if (isAuthRetryableFetchError(error) || !onlineManager.isOnline()) {
+          // A refresh that failed for want of a network. Safari can report
+          // itself online on a connection that reaches nothing, so the error
+          // is the better witness of the two.
           fallback()
         } else {
           start(null)
@@ -69,6 +72,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .finally(() => window.clearTimeout(timer))
 
     const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
+      // Offline with an expired access token, Supabase cannot refresh it and
+      // emits INITIAL_SESSION with null -- while keeping the session stored,
+      // because nobody signed out. Taken at its word, that forgot the last
+      // user and showed a login page that cannot be submitted offline. When
+      // someone has signed in on this device, leave the call to getSession
+      // (or the fallback timer), which can tell offline from signed out.
+      if (event === 'INITIAL_SESSION' && !next && readLastUser()) return
+
       const previousUserId = userIdRef.current
       const nextUserId = next?.user.id ?? null
 
@@ -88,7 +99,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       userIdRef.current = nextUserId
-      rememberUser(next?.user ?? null)
+      // Only a real sign-out forgets the user; other events without a session
+      // can be a network failure, not a decision to leave.
+      if (next) rememberUser(next.user)
+      else if (event === 'SIGNED_OUT') rememberUser(null)
       setSession(next)
       // Supabase fires INITIAL_SESSION as soon as this subscribes, which is
       // usually the first thing to arrive. It has to end the loading state as

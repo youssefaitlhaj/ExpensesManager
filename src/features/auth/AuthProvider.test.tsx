@@ -2,8 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { act, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query'
 import { AuthProvider, useAuth } from './AuthProvider'
-import { rememberUser } from './offlineSession'
-import type { Session, User } from '@supabase/supabase-js'
+import { readLastUser, rememberUser } from './offlineSession'
+import { AuthRetryableFetchError, type Session, type User } from '@supabase/supabase-js'
 
 type AuthChangeCallback = (event: string, session: Session | null) => void
 
@@ -155,6 +155,39 @@ describe('AuthProvider with no network', () => {
     })
 
     expect(screen.getByText('signed out')).toBeInTheDocument()
+  })
+
+  it('stays signed in when Supabase reports no session before getSession answers', async () => {
+    // Offline with an expired access token, Supabase emits INITIAL_SESSION
+    // with null -- it could not refresh, but it has not signed anyone out.
+    // Treating that as a sign-out erased the remembered user and showed the
+    // login page to someone who could not reach the server to use it.
+    let answer: (value: unknown) => void = () => {}
+    getSession.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    renderProbe()
+
+    await act(async () => {
+      authStateCallback('INITIAL_SESSION', null)
+    })
+    await act(async () => {
+      answer({ data: { session: null } })
+    })
+
+    expect(screen.getByText('signed in as alice@test.dev')).toBeInTheDocument()
+    expect(readLastUser()?.id).toBe('user-1')
+  })
+
+  it('opens offline even when the browser claims to be online', async () => {
+    // Safari reports navigator.onLine true on a network that reaches nothing,
+    // so the failed refresh itself is the reliable sign there is no network.
+    onlineManager.setOnline(true)
+    getSession.mockResolvedValue({
+      data: { session: null },
+      error: new AuthRetryableFetchError('Failed to fetch', 0),
+    })
+    renderProbe()
+
+    expect(await screen.findByText('signed in as alice@test.dev')).toBeInTheDocument()
   })
 
   it('shows the login page when nobody has signed in on this device', async () => {
