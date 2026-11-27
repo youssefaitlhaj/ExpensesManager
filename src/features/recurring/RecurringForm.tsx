@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { Button } from '@/components/Button'
 import { Input } from '@/components/Input'
 import { DatePicker, MonthPicker } from '@/components/DatePicker'
@@ -11,7 +11,7 @@ import { isSameMonth, monthOf, todayISO } from '@/lib/dates'
 import { useCategories } from '@/features/categories/useCategories'
 import { useSettings } from '@/features/settings/useSettings'
 import type { RecurringRule, RepeatUnit } from '@/lib/types'
-import { useCreateRule, useUpdateRule } from './useRecurringRules'
+import { useCreateRule, useRecurringRules, useUpdateRule } from './useRecurringRules'
 
 export function RecurringForm({
   rule,
@@ -26,6 +26,7 @@ export function RecurringForm({
   const { month } = useMonthParam()
   const { data: categories } = useCategories()
   const { data: settings } = useSettings()
+  const { data: rules } = useRecurringRules()
   const create = useCreateRule()
   const update = useUpdateRule()
 
@@ -42,6 +43,14 @@ export function RecurringForm({
   const [active, setActive] = useState(rule?.is_active ?? true)
   const [isLoan, setIsLoan] = useState(rule?.is_loan ?? defaultIsLoan)
   const [endMonth, setEndMonth] = useState(rule?.end_month ?? '')
+  const [bank, setBank] = useState(rule?.bank ?? '')
+
+  // Banks already typed on other rules, offered as suggestions so the same
+  // account isn't spelled three ways.
+  const knownBanks = useMemo(
+    () => [...new Set(rules?.map((r) => r.bank).filter((b): b is string => !!b))].sort(),
+    [rules],
+  )
 
   const [errors, setErrors] = useState<Record<string, string>>({})
 
@@ -94,6 +103,7 @@ export function RecurringForm({
       end_month: endMonthValue,
       is_active: active,
       is_loan: isLoan,
+      bank: bank.trim() === '' ? null : bank.trim(),
     }
 
     try {
@@ -139,6 +149,21 @@ export function RecurringForm({
           </option>
         ))}
       </Select>
+
+      <Input
+        id="rule-bank"
+        label={t('recurring.bankOptional')}
+        list="rule-bank-options"
+        maxLength={60}
+        autoComplete="off"
+        value={bank}
+        onChange={(e) => setBank(e.target.value)}
+      />
+      <datalist id="rule-bank-options">
+        {knownBanks.map((b) => (
+          <option key={b} value={b} />
+        ))}
+      </datalist>
 
       <div className="flex items-start gap-2">
         <div className="w-24 shrink-0">

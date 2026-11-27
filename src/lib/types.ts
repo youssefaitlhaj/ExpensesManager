@@ -43,6 +43,8 @@ export type RecurringRule = {
   start_date: string
   is_active: boolean
   is_loan: boolean
+  /** Which bank account the charge comes out of; shown on the Recurring page only. */
+  bank: string | null
 }
 
 export type Budget = {

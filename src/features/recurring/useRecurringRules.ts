@@ -33,6 +33,7 @@ export type RuleInput = {
   end_month: string | null
   is_active: boolean
   is_loan: boolean
+  bank: string | null
 }
 
 function invalidateRules(client: QueryClient) {

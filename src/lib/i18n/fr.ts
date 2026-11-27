@@ -316,6 +316,7 @@ export const fr: Record<keyof typeof en, string> = {
     "Laissez vide pour répéter indéfiniment, ou choisissez le dernier mois où cela doit encore s'appliquer — cela arrête de générer des dépenses tout mois suivant automatiquement, sans avoir à revenir la mettre en pause ou la supprimer.",
   'recurring.active': 'Active',
   'recurring.isLoan': "Ceci est un prêt ou un paiement de crédit",
+  'recurring.bankOptional': 'Banque (facultatif)',
 
   // Loans
   'loans.title': 'Prêts',

@@ -12,6 +12,9 @@ const updateMutate = vi.fn()
 vi.mock('./useRecurringRules', () => ({
   useCreateRule: () => ({ mutateAsync: createMutate, isPending: false }),
   useUpdateRule: () => ({ mutateAsync: updateMutate, isPending: false }),
+  useRecurringRules: () => ({
+    data: [{ bank: 'CIH' }, { bank: null }, { bank: 'Attijariwafa' }, { bank: 'CIH' }],
+  }),
 }))
 
 vi.mock('@/features/categories/useCategories', () => ({
@@ -62,6 +65,7 @@ const rule = (over: Partial<RecurringRule> = {}): RecurringRule => ({
   end_month: null,
   is_active: true,
   is_loan: false,
+  bank: null,
   ...over,
 })
 
@@ -99,6 +103,7 @@ describe('RecurringForm', () => {
       end_month: null,
       is_active: true,
       is_loan: false,
+      bank: null,
     })
   })
 
@@ -204,6 +209,7 @@ describe('RecurringForm', () => {
       end_month: null,
       is_active: true,
       is_loan: false,
+      bank: null,
     })
   })
 
@@ -257,6 +263,39 @@ describe('RecurringForm', () => {
       end_month: null,
       is_active: true,
       is_loan: true,
+      bank: null,
     })
+  })
+
+  it('saves the bank, trimmed', async () => {
+    const user = userEvent.setup()
+    renderForm({ onDone: vi.fn() })
+
+    await fillBasics(user)
+    await user.type(screen.getByLabelText('Bank (optional)'), '  CIH  ')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(createMutate).toHaveBeenCalledWith(expect.objectContaining({ bank: 'CIH' }))
+  })
+
+  it('prefills an existing bank and clears it to null', async () => {
+    const user = userEvent.setup()
+    renderForm({ rule: rule({ bank: 'CIH' }), onDone: vi.fn() })
+
+    const input = screen.getByLabelText('Bank (optional)')
+    expect(input).toHaveValue('CIH')
+    await user.clear(input)
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(updateMutate).toHaveBeenCalledWith(expect.objectContaining({ bank: null }))
+  })
+
+  it('suggests banks already used on other rules, once each', () => {
+    renderForm({ onDone: vi.fn() })
+
+    const options = [...document.querySelectorAll('#rule-bank-options option')].map((o) =>
+      o.getAttribute('value'),
+    )
+    expect(options).toEqual(['Attijariwafa', 'CIH'])
   })
 })

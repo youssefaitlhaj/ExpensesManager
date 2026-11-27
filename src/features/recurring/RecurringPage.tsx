@@ -55,7 +55,8 @@ export function RecurringPage() {
                     {!rule.is_active && <span className="ml-2 text-xs text-muted">{t('recurring.paused')}</span>}
                   </p>
                   <p className="text-xs text-muted">
-                    {nameOf(rule.category_id)} · {scheduleSummary(rule, t, localeForLanguage(language), todayISO())}
+                    {nameOf(rule.category_id)} · {rule.bank && <>{rule.bank} · </>}
+                    {scheduleSummary(rule, t, localeForLanguage(language), todayISO())}
                     {rule.end_month && (
                       <span className={rule.end_month < currentMonthKey() ? 'text-bad' : ''}>
                         {' '}

@@ -21,6 +21,7 @@ const rules: RecurringRule[] = [
     end_month: null,
     is_active: true,
     is_loan: true,
+    bank: null,
   },
 ]
 

@@ -320,6 +320,7 @@ export const en = {
     'Leave blank to repeat indefinitely, or pick the last month this should still apply — it stops generating expenses in any month after that on its own, no need to come back and pause or delete it.',
   'recurring.active': 'Active',
   'recurring.isLoan': 'This is a loan or credit payment',
+  'recurring.bankOptional': 'Bank (optional)',
 
   // Loans
   'loans.title': 'Loans',
