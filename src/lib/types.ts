@@ -145,3 +145,29 @@ export type SavingsBalance = {
   current_month_cents: number
   avg_monthly_save_cents: number
 }
+
+/** Money lent to or borrowed from a person. Its own ledger: never part of budgets, charts or statistics. */
+export type Debt = {
+  id: string
+  household_id: string
+  /** 'lent': they owe the household. 'borrowed': the household owes them. */
+  direction: 'lent' | 'borrowed'
+  person: string
+  /** Minor units of `currency`. */
+  amount_cents: number
+  currency: string
+  occurred_on: string
+  note: string | null
+  created_at: string
+}
+
+export type DebtRepayment = {
+  id: string
+  household_id: string
+  debt_id: string
+  amount_cents: number
+  occurred_on: string
+  created_at: string
+}
+
+export type DebtWithRepayments = Debt & { debt_repayments: DebtRepayment[] }

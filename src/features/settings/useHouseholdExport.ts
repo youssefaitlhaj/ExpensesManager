@@ -5,7 +5,8 @@ import { todayISO } from '@/lib/dates'
 // before the rows that reference it. Note that import_household_data does not
 // restore either table: export exists so a backup is complete, but re-importing
 // projects would need old-id -> new-id remapping that no other table requires.
-const TABLES = ['categories', 'recurring_rules', 'budgets', 'monthly_salaries', 'savings_entries', 'expenses', 'projects', 'project_expenses'] as const
+// `debts` / `debt_repayments` (lent & borrowed) are exported on the same terms.
+const TABLES = ['categories', 'recurring_rules', 'budgets', 'monthly_salaries', 'savings_entries', 'expenses', 'projects', 'project_expenses', 'debts', 'debt_repayments'] as const
 
 /**
  * Every query here is scoped to the caller's own household by RLS — no

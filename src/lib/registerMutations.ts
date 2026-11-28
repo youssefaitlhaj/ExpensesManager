@@ -6,6 +6,7 @@
 import '@/features/budgets/useBudgets'
 import '@/features/budgets/useFunBudget'
 import '@/features/categories/useCategories'
+import '@/features/debts/useDebts'
 import '@/features/expenses/useExpenses'
 import '@/features/projects/useProjectExpenses'
 import '@/features/projects/useProjects'

@@ -13,6 +13,8 @@ import { SavingsPage } from '@/features/savings/SavingsPage'
 import { ProjectsPage } from '@/features/projects/ProjectsPage'
 import { ProjectDetailPage } from '@/features/projects/ProjectDetailPage'
 import { MorePage } from '@/features/more/MorePage'
+import { DebtsPage } from '@/features/debts/DebtsPage'
+import { DebtDetailPage } from '@/features/debts/DebtDetailPage'
 
 export default function App() {
   return (
@@ -41,6 +43,8 @@ export default function App() {
         <Route path="/categories" element={<Navigate to="/settings#categories" replace />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/more" element={<MorePage />} />
+        <Route path="/debts" element={<DebtsPage />} />
+        <Route path="/debts/:id" element={<DebtDetailPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
