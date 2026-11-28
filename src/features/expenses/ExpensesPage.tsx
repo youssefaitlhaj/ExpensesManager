@@ -93,16 +93,13 @@ export function ExpensesPage() {
             label={t('expenses.filterByCategory')}
             hideLabel
             value={filter}
-            onChange={(e) => setFilter(e.target.value)}
+            onChange={setFilter}
             className="w-full"
-          >
-            <option value="">{t('expenses.allCategories')}</option>
-            {categories?.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </Select>
+            options={[
+              { value: '', label: t('expenses.allCategories') },
+              ...(categories ?? []).map((c) => ({ value: c.id, label: c.name })),
+            ]}
+          />
         </div>
       </div>
 

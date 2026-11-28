@@ -26,7 +26,7 @@ export function MonthsSlider({ id, months, onChange, max = 60 }: Props) {
         max={max}
         value={months}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="w-full accent-accent"
+        className="w-full"
       />
     </div>
   )

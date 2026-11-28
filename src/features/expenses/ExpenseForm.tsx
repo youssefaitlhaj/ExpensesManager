@@ -111,15 +111,10 @@ export function ExpenseForm({ expense, defaultDate, onDone }: Props) {
         label={t('expenses.category')}
         value={categoryId}
         error={categoryError ? t(categoryError as TranslationKey) : undefined}
-        onChange={(e) => setCategoryId(e.target.value)}
-      >
-        <option value="">{t('expenses.selectEllipsis')}</option>
-        {categories?.map((category) => (
-          <option key={category.id} value={category.id}>
-            {category.name}
-          </option>
-        ))}
-      </Select>
+        onChange={setCategoryId}
+        placeholder={t('expenses.selectEllipsis')}
+        options={(categories ?? []).map((category) => ({ value: category.id, label: category.name }))}
+      />
 
       <DatePicker label={t('expenses.date')} value={date} onChange={setDate} />
       <Input

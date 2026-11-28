@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ExpensesPage } from './ExpensesPage'
 import type { ExpenseWithCategory } from '@/lib/types'
+import { pickOption } from '@/test/pickOption'
 
 const groceries = { id: 'cat-groceries', name: 'Groceries', color: '#12a150' }
 const rent = { id: 'cat-rent', name: 'Rent', color: '#3b6ef6' }
@@ -100,7 +101,7 @@ describe('ExpensesPage search', () => {
   it('combines the label search with the selected category', async () => {
     renderPage()
     await userEvent.type(search(), 'coffee')
-    await userEvent.selectOptions(screen.getByLabelText('Filter by category'), 'cat-groceries')
+    await pickOption(userEvent, 'Filter by category', 'Groceries')
     expect(screen.getAllByRole('listitem')).toHaveLength(2)
     expect(screen.queryByText('Coffee table')).not.toBeInTheDocument()
   })
@@ -137,14 +138,14 @@ describe('ExpensesPage search', () => {
     await userEvent.type(search(), 'coffee')
     expect(bars()).toEqual(['June 2026$7.00', 'July 2026$80.00'])
 
-    await userEvent.selectOptions(screen.getByLabelText('Filter by category'), 'cat-groceries')
+    await pickOption(userEvent, 'Filter by category', 'Groceries')
     expect(bars()).toEqual(['June 2026$7.00', 'July 2026$65.00'])
   })
 
   it('switches the donut to a label breakdown for the selected category', async () => {
     renderPage()
     expect(screen.getByRole('heading', { name: 'By category' })).toBeInTheDocument()
-    await userEvent.selectOptions(screen.getByLabelText('Filter by category'), 'cat-groceries')
+    await pickOption(userEvent, 'Filter by category', 'Groceries')
     expect(screen.getByRole('heading', { name: 'By label' })).toBeInTheDocument()
     expect(screen.getByRole('cell', { name: 'Coffee beans' })).toBeInTheDocument()
     expect(screen.queryByRole('cell', { name: 'Coffee table' })).not.toBeInTheDocument()
@@ -153,7 +154,7 @@ describe('ExpensesPage search', () => {
   it('charts only what the search leaves in the list', async () => {
     renderPage()
     await userEvent.type(search(), 'coffee')
-    await userEvent.selectOptions(screen.getByLabelText('Filter by category'), 'cat-groceries')
+    await pickOption(userEvent, 'Filter by category', 'Groceries')
     // $99.00 has no description, so the search drops it from both list and chart.
     expect(screen.queryByRole('cell', { name: 'Unlabelled' })).not.toBeInTheDocument()
     // Header, donut centre, and July's row in the month-by-month table.

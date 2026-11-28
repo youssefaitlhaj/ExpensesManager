@@ -3,6 +3,8 @@ import { Button } from '@/components/Button'
 import { Input } from '@/components/Input'
 import { DatePicker, MonthPicker } from '@/components/DatePicker'
 import { Select } from '@/components/Select'
+import { Combobox } from '@/components/Combobox'
+import { Checkbox } from '@/components/Checkbox'
 import { parseAmount } from '@/lib/money'
 import { mapDbError } from '@/lib/dbError'
 import { useTranslation, type TranslationKey } from '@/lib/i18n'
@@ -103,7 +105,8 @@ export function RecurringForm({
       end_month: endMonthValue,
       is_active: active,
       is_loan: isLoan,
-      bank: bank.trim() === '' ? null : bank.trim(),
+      // A bank typed with different capitals reuses the saved spelling.
+      bank: bank.trim() === '' ? null : (knownBanks.find((b) => b.toLowerCase() === bank.trim().toLowerCase()) ?? bank.trim()),
     }
 
     try {
@@ -142,32 +145,23 @@ export function RecurringForm({
           label={t('expenses.category')}
           value={categoryId}
           error={errors.category ? t(errors.category as TranslationKey) : undefined}
-          onChange={(e) => setCategoryId(e.target.value)}
-          className="w-full"
-        >
-          <option value="">{t('expenses.selectEllipsis')}</option>
-          {categories?.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </Select>
+          onChange={setCategoryId}
+          placeholder={t('expenses.selectEllipsis')}
+          options={(categories ?? []).map((c) => ({ value: c.id, label: c.name }))}
+        />
       </div>
 
-      <Input
+      <Combobox
         id="rule-bank"
         label={t('recurring.bankOptional')}
-        list="rule-bank-options"
+        placeholder={t('recurring.bankPlaceholder')}
         maxLength={60}
-        autoComplete="off"
         value={bank}
-        onChange={(e) => setBank(e.target.value)}
+        onChange={setBank}
+        suggestions={knownBanks}
+        newHint={(typed) => t('recurring.bankNewHint', { bank: typed })}
+        clearLabel={t('recurring.noBank')}
       />
-      <datalist id="rule-bank-options">
-        {knownBanks.map((b) => (
-          <option key={b} value={b} />
-        ))}
-      </datalist>
 
       <div className="flex items-start gap-2">
         <div className="w-24 shrink-0">
@@ -191,15 +185,13 @@ export function RecurringForm({
             label={t('recurring.repeatUnit')}
             hideLabel
             value={unit}
-            onChange={(e) => setUnit(e.target.value as RepeatUnit)}
+            onChange={(v) => setUnit(v as RepeatUnit)}
             className="w-full"
-          >
-            {(['day', 'week', 'month', 'year'] as const).map((u) => (
-              <option key={u} value={u}>
-                {t(`recurring.unit.${u}`, { count: Number(every) || 1 })}
-              </option>
-            ))}
-          </Select>
+            options={(['day', 'week', 'month', 'year'] as const).map((u) => ({
+              value: u,
+              label: t(`recurring.unit.${u}`, { count: Number(every) || 1 }),
+            }))}
+          />
         </div>
       </div>
 
@@ -223,14 +215,12 @@ export function RecurringForm({
       </p>
 
       <div className="flex flex-wrap gap-x-6 gap-y-2">
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />
+        <Checkbox checked={active} onChange={setActive}>
           {t('recurring.active')}
-        </label>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={isLoan} onChange={(e) => setIsLoan(e.target.checked)} />
+        </Checkbox>
+        <Checkbox checked={isLoan} onChange={setIsLoan}>
           {t('recurring.isLoan')}
-        </label>
+        </Checkbox>
       </div>
 
       {errors.server && (

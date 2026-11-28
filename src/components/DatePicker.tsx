@@ -1,14 +1,13 @@
 import {
   useEffect,
   useId,
-  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
   type RefObject,
 } from 'react'
-import { createPortal } from 'react-dom'
+import { usePopover } from './popover'
 import { addMonths, daysInMonth, monthOf, todayISO, currentMonthKey, type MonthKey } from '@/lib/dates'
 import { localeForLanguage, useTranslation } from '@/lib/i18n'
 
@@ -54,87 +53,6 @@ function weekStart(locale: string): 0 | 1 {
 // ---------------------------------------------------------------------------
 
 const PANEL_WIDTH = 296
-const GAP = 6
-const MARGIN = 8
-
-function usePopover(anchor: RefObject<HTMLElement | null>) {
-  const [open, setOpen] = useState(false)
-  const panel = useRef<HTMLDivElement>(null)
-  const [position, setPosition] = useState<{ top: number; left: number } | null>(null)
-
-  // Fixed to the viewport, not the form: pickers live in sheets that sit at
-  // the bottom of a phone screen, where "below the field" is off the edge.
-  useLayoutEffect(() => {
-    if (!open) {
-      setPosition(null)
-      return
-    }
-    const place = () => {
-      const rect = anchor.current?.getBoundingClientRect()
-      if (!rect) return
-      const height = panel.current?.offsetHeight ?? 360
-      const width = Math.min(PANEL_WIDTH, window.innerWidth - MARGIN * 2)
-      const left = Math.min(Math.max(rect.left, MARGIN), window.innerWidth - width - MARGIN)
-      const below = rect.bottom + GAP
-      const fitsBelow = below + height <= window.innerHeight - MARGIN
-      const above = rect.top - GAP - height
-      const top = fitsBelow || above < MARGIN ? Math.min(below, window.innerHeight - height - MARGIN) : above
-      setPosition({ top: Math.max(top, MARGIN), left })
-    }
-    place()
-    window.addEventListener('resize', place)
-    window.addEventListener('scroll', place, true)
-    return () => {
-      window.removeEventListener('resize', place)
-      window.removeEventListener('scroll', place, true)
-    }
-  }, [open, anchor])
-
-  useEffect(() => {
-    if (!open) return
-    const onPointer = (e: PointerEvent) => {
-      const target = e.target as Node
-      if (panel.current?.contains(target) || anchor.current?.contains(target)) return
-      setOpen(false)
-    }
-    // Capture phase, and stopped there: Escape closes the calendar only, not
-    // the sheet it was opened from (which listens on the window too).
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      e.stopImmediatePropagation()
-      setOpen(false)
-      anchor.current?.focus()
-    }
-    document.addEventListener('pointerdown', onPointer)
-    window.addEventListener('keydown', onKey, true)
-    return () => {
-      document.removeEventListener('pointerdown', onPointer)
-      window.removeEventListener('keydown', onKey, true)
-    }
-  }, [open, anchor])
-
-  const render = (label: string, children: ReactNode) =>
-    open &&
-    createPortal(
-      <div
-        ref={panel}
-        role="dialog"
-        aria-label={label}
-        style={{
-          position: 'fixed',
-          top: position?.top ?? -9999,
-          left: position?.left ?? -9999,
-          width: `min(${PANEL_WIDTH}px, calc(100vw - ${MARGIN * 2}px))`,
-        }}
-        className="z-[60] animate-scale-in rounded-2xl border border-line bg-surface p-3 shadow-overlay"
-      >
-        {children}
-      </div>,
-      document.body,
-    )
-
-  return { open, setOpen, render }
-}
 
 // ---------------------------------------------------------------------------
 // Pieces shared by both pickers
@@ -411,7 +329,8 @@ export function DatePicker({ label, value, onChange, error, optional }: DatePick
   const locale = localeForLanguage(language)
   const id = useId()
   const trigger = useRef<HTMLButtonElement>(null)
-  const { open, setOpen, render } = usePopover(trigger)
+  const { open, setOpen, render: renderPanel } = usePopover(trigger, { width: PANEL_WIDTH })
+  const render = (label: string, children: ReactNode) => renderPanel(children, { role: 'dialog', 'aria-label': label })
 
   const today = todayISO()
   const [view, setView] = useState<View>('days')
@@ -620,7 +539,8 @@ export function MonthPicker({ label, value, onChange, error, optional, hideLabel
   const locale = localeForLanguage(language)
   const id = useId()
   const trigger = useRef<HTMLButtonElement>(null)
-  const { open, setOpen, render } = usePopover(trigger)
+  const { open, setOpen, render: renderPanel } = usePopover(trigger, { width: PANEL_WIDTH })
+  const render = (label: string, children: ReactNode) => renderPanel(children, { role: 'dialog', 'aria-label': label })
   const [view, setView] = useState<Exclude<View, 'days'>>('months')
   const [year, setYear] = useState(parts(value || currentMonthKey())[0])
 

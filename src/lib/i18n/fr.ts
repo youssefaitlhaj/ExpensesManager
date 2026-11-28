@@ -316,6 +316,9 @@ export const fr: Record<keyof typeof en, string> = {
   'recurring.active': 'Active',
   'recurring.isLoan': "Ceci est un prêt ou un paiement de crédit",
   'recurring.bankOptional': 'Banque (facultatif)',
+  'recurring.bankPlaceholder': 'Choisissez une banque ou saisissez-en une nouvelle',
+  'recurring.bankNewHint': '« {{bank}} » sera ajoutée à vos banques à l’enregistrement.',
+  'recurring.noBank': 'Aucune banque',
 
   // Loans
   'loans.title': 'Prêts',

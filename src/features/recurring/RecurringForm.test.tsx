@@ -1,10 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import { RecurringForm } from './RecurringForm'
 import type { RecurringRule } from '@/lib/types'
+import { pickOption } from '@/test/pickOption'
 
 const createMutate = vi.fn()
 const updateMutate = vi.fn()
@@ -72,7 +73,7 @@ const rule = (over: Partial<RecurringRule> = {}): RecurringRule => ({
 async function fillBasics(user: ReturnType<typeof userEvent.setup>, label = 'Rent', amount = '800') {
   await user.type(screen.getByLabelText('Label'), label)
   await user.type(screen.getByLabelText('Amount'), amount)
-  await user.selectOptions(screen.getByLabelText('Category'), 'cat-rent')
+  await pickOption(user, 'Category', 'Rent')
 }
 
 // The form is rendered for July 2026, a month other than today's, so a new
@@ -136,7 +137,7 @@ describe('RecurringForm', () => {
     await fillBasics(user, 'Cleaner', '50')
     await user.clear(screen.getByLabelText('Repeats every'))
     await user.type(screen.getByLabelText('Repeats every'), '10')
-    await user.selectOptions(screen.getByLabelText('Repeat unit'), 'day')
+    await pickOption(user, 'Repeat unit', 'days')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(createMutate).toHaveBeenCalledWith(
@@ -148,11 +149,11 @@ describe('RecurringForm', () => {
     const user = userEvent.setup()
     renderForm({ onDone: vi.fn() })
 
-    const unit = screen.getByLabelText('Repeat unit')
-    expect(within(unit).getByRole('option', { name: 'month' })).toBeInTheDocument()
+    const unit = screen.getByRole('combobox', { name: 'Repeat unit' })
+    expect(unit).toHaveTextContent('month')
     await user.clear(screen.getByLabelText('Repeats every'))
     await user.type(screen.getByLabelText('Repeats every'), '3')
-    expect(within(unit).getByRole('option', { name: 'months' })).toBeInTheDocument()
+    expect(unit).toHaveTextContent('months')
   })
 
   it.each(['0', '367', '1.5'])('rejects an interval of %s', async (value) => {
@@ -173,7 +174,7 @@ describe('RecurringForm', () => {
     renderForm({ onDone: vi.fn() })
 
     await user.type(screen.getByLabelText('Amount'), '800')
-    await user.selectOptions(screen.getByLabelText('Category'), 'cat-rent')
+    await pickOption(user, 'Category', 'Rent')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(await screen.findByText('Enter a label')).toBeInTheDocument()
@@ -188,7 +189,7 @@ describe('RecurringForm', () => {
     })
 
     expect(screen.getByLabelText('Repeats every')).toHaveValue(2)
-    expect(screen.getByLabelText('Repeat unit')).toHaveValue('week')
+    expect(screen.getByRole('combobox', { name: 'Repeat unit' })).toHaveTextContent('week')
     expect(screen.getByLabelText('First charge on')).toHaveAttribute('data-value', '2026-01-15')
 
     const amount = screen.getByLabelText('Amount')
@@ -290,12 +291,38 @@ describe('RecurringForm', () => {
     expect(updateMutate).toHaveBeenCalledWith(expect.objectContaining({ bank: null }))
   })
 
-  it('suggests banks already used on other rules, once each', () => {
+  it('lists banks already used on other rules, once each, in a themed list', async () => {
+    const user = userEvent.setup()
     renderForm({ onDone: vi.fn() })
 
-    const options = [...document.querySelectorAll('#rule-bank-options option')].map((o) =>
-      o.getAttribute('value'),
-    )
+    await user.click(screen.getByRole('combobox', { name: 'Bank (optional)' }))
+    const options = screen.getAllByRole('option').map((o) => o.textContent)
     expect(options).toEqual(['Attijariwafa', 'CIH'])
+  })
+
+  it('picks a saved bank from the list', async () => {
+    const user = userEvent.setup()
+    renderForm({ onDone: vi.fn() })
+
+    await fillBasics(user)
+    await user.click(screen.getByRole('combobox', { name: 'Bank (optional)' }))
+    await user.click(screen.getByRole('option', { name: 'Attijariwafa' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(createMutate).toHaveBeenCalledWith(expect.objectContaining({ bank: 'Attijariwafa' }))
+  })
+
+  it('says a new bank is added on save, and reuses a saved spelling', async () => {
+    const user = userEvent.setup()
+    renderForm({ onDone: vi.fn() })
+
+    await fillBasics(user)
+    await user.type(screen.getByRole('combobox', { name: 'Bank (optional)' }), 'Revolut')
+    expect(screen.getByText('“Revolut” is added to your banks when you save.')).toBeInTheDocument()
+
+    await user.clear(screen.getByRole('combobox', { name: 'Bank (optional)' }))
+    await user.type(screen.getByRole('combobox', { name: 'Bank (optional)' }), 'cih')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(createMutate).toHaveBeenCalledWith(expect.objectContaining({ bank: 'CIH' }))
   })
 })

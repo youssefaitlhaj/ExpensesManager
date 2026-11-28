@@ -183,24 +183,20 @@ export function SettingsPage() {
           id="currency"
           label={t('settings.currency')}
           value={currency}
-          onChange={(e) => setCurrency(e.target.value)}
-        >
-          {CURRENCIES.map((code) => (
-            <option key={code} value={code}>
-              {code}
-            </option>
-          ))}
-        </Select>
+          onChange={setCurrency}
+          options={CURRENCIES.map((code) => ({ value: code, label: code }))}
+        />
 
         <Select
           id="language"
           label={t('app.language')}
           value={language}
-          onChange={(e) => setLanguage(e.target.value as Language)}
-        >
-          <option value="en">{t('app.languageEnglish')}</option>
-          <option value="fr">{t('app.languageFrench')}</option>
-        </Select>
+          onChange={(v) => setLanguage(v as Language)}
+          options={[
+            { value: 'en', label: t('app.languageEnglish') },
+            { value: 'fr', label: t('app.languageFrench') },
+          ]}
+        />
 
         <Input
           label={t('settings.savePercentage')}

@@ -3,6 +3,7 @@ import { render, screen, waitForElementToBeRemoved, within } from '@testing-libr
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ExpenseForm } from './ExpenseForm'
+import { pickOption } from '@/test/pickOption'
 
 const createMutate = vi.fn()
 const updateMutate = vi.fn()
@@ -56,7 +57,7 @@ describe('ExpenseForm', () => {
     renderForm({ defaultDate: '2026-07-26', onDone })
 
     await user.type(screen.getByLabelText('Amount'), '24.99')
-    await user.selectOptions(screen.getByLabelText('Category'), 'cat-groceries')
+    await pickOption(user, 'Category', 'Groceries')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(createMutate).toHaveBeenCalledWith({
@@ -74,7 +75,7 @@ describe('ExpenseForm', () => {
     renderForm({ defaultDate: '2026-07-26', onDone: vi.fn() })
 
     await user.type(screen.getByLabelText('Amount'), '10')
-    await user.selectOptions(screen.getByLabelText('Category'), 'cat-rent')
+    await pickOption(user, 'Category', 'Rent')
     await user.type(screen.getByLabelText('Label (optional)'), '  weekly shop  ')
     await user.type(screen.getByLabelText('Description (optional)'), '  the big one  ')
     await user.click(screen.getByRole('button', { name: 'Save' }))
@@ -129,7 +130,7 @@ describe('ExpenseForm', () => {
     renderForm({ defaultDate: '2026-07-26', onDone: vi.fn() })
 
     await user.type(screen.getByLabelText('Amount'), '0')
-    await user.selectOptions(screen.getByLabelText('Category'), 'cat-rent')
+    await pickOption(user, 'Category', 'Rent')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(await screen.findByText('Amount must be more than zero')).toBeInTheDocument()
@@ -141,7 +142,7 @@ describe('ExpenseForm', () => {
     renderForm({ defaultDate: '2026-07-26', onDone: vi.fn() })
 
     await user.type(screen.getByLabelText('Amount'), 'abc')
-    await user.selectOptions(screen.getByLabelText('Category'), 'cat-rent')
+    await pickOption(user, 'Category', 'Rent')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(await screen.findByText('Enter a valid amount')).toBeInTheDocument()

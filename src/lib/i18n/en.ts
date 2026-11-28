@@ -320,6 +320,9 @@ export const en = {
   'recurring.active': 'Active',
   'recurring.isLoan': 'This is a loan or credit payment',
   'recurring.bankOptional': 'Bank (optional)',
+  'recurring.bankPlaceholder': 'Choose a bank or type a new one',
+  'recurring.bankNewHint': '“{{bank}}” is added to your banks when you save.',
+  'recurring.noBank': 'No bank',
 
   // Loans
   'loans.title': 'Loans',
