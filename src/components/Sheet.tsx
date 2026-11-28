@@ -57,8 +57,10 @@ export function Sheet({ open, title, onClose, children, nested }: Props) {
             : 'animate-slide-down sm:animate-scale-out'
         }`}
       >
-        <div className="flex shrink-0 items-center justify-between px-5 pb-3 pt-5">
-          <h2 className="text-base font-semibold tracking-tight">{title}</h2>
+        {/* The grab handle says "this is a sheet" on a phone; desktop shows a dialog. */}
+        <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-line sm:hidden" />
+        <div className="flex shrink-0 items-center justify-between px-5 pb-3 pt-3 sm:pt-5">
+          <h2 className="text-[17px] font-semibold tracking-tight">{title}</h2>
           <button
             type="button"
             onClick={onClose}

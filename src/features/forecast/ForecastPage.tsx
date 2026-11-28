@@ -21,6 +21,7 @@ import { useSettings } from '@/features/settings/useSettings'
 import { useSalary } from '@/features/settings/useSalary'
 import { useMonthDashboard } from '@/features/dashboard/useMonthDashboard'
 import { useSavingsBalance } from '@/features/savings/useSavingsBalance'
+import { chartColor } from '@/lib/theme'
 
 const toMajorUnits = (cents: number) => (cents / 100).toFixed(2)
 
@@ -152,7 +153,7 @@ export function ForecastPage() {
         <div className="grid grid-cols-2 gap-4 border-t border-line pt-3">
           <div>
             <CardLabel>
-              <span className="mr-1.5 inline-block h-2 w-2 rounded-full align-middle" style={{ backgroundColor: '#1e3a5f' }} />
+              <span className="mr-1.5 inline-block h-2 w-2 rounded-full align-middle" style={{ backgroundColor: chartColor.accent }} />
               {t('forecast.atYourRealPace')}
             </CardLabel>
             <p className="text-lg font-semibold tabular-nums">
@@ -161,7 +162,7 @@ export function ForecastPage() {
           </div>
           <div>
             <CardLabel>
-              <span className="mr-1.5 inline-block h-2 w-2 rounded-full align-middle" style={{ backgroundColor: '#d8b878' }} />
+              <span className="mr-1.5 inline-block h-2 w-2 rounded-full align-middle" style={{ backgroundColor: chartColor.highlight }} />
               {t('forecast.withTheseNumbers')}
             </CardLabel>
             <p data-testid="forecast-whatif" className="text-lg font-semibold tabular-nums text-accent-ink">
@@ -177,7 +178,7 @@ export function ForecastPage() {
                 dataKey="month"
                 tickLine={false}
                 axisLine={false}
-                tick={{ fontSize: 11, fill: '#94a3b8' }}
+                tick={{ fontSize: 11, fill: chartColor.muted }}
                 ticks={[0, months]}
                 tickFormatter={(m) => (m === 0 ? t('forecast.now') : t('forecast.monthN', { month: m }))}
               />
@@ -191,8 +192,8 @@ export function ForecastPage() {
                   name === 'real' ? t('forecast.realPace') : t('forecast.whatIf'),
                 ]}
               />
-              <Line type="monotone" dataKey="real" stroke="#1e3a5f" strokeWidth={2} dot={false} />
-              <Line type="monotone" dataKey="whatIf" stroke="#d8b878" strokeWidth={2} dot={false} />
+              <Line type="monotone" dataKey="real" stroke={chartColor.accent} strokeWidth={2} dot={false} />
+              <Line type="monotone" dataKey="whatIf" stroke={chartColor.highlight} strokeWidth={2} dot={false} />
             </LineChart>
           </ResponsiveContainer>
         </div>

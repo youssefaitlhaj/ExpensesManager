@@ -24,6 +24,7 @@ import { useRecurringRules, useDeleteRule } from '@/features/recurring/useRecurr
 import { RecurringForm } from '@/features/recurring/RecurringForm'
 import { monthlyEquivalentCents, scheduleSummary } from '@/features/recurring/schedule'
 import type { RecurringRule } from '@/lib/types'
+import { chartColor } from '@/lib/theme'
 
 const DEFAULT_IMPACT_MONTHS = 12
 
@@ -217,8 +218,8 @@ export function LoansPage({ embedded = false }: { embedded?: boolean }) {
                           name === 'withLoans' ? t('loans.withTheseLoans') : t('loans.withoutTheseLoans'),
                         ]}
                       />
-                      <Line type="monotone" dataKey="withLoans" stroke="#1e3a5f" strokeWidth={2} dot={false} />
-                      <Line type="monotone" dataKey="withoutLoans" stroke="#d8b878" strokeWidth={2} dot={false} />
+                      <Line type="monotone" dataKey="withLoans" stroke={chartColor.accent} strokeWidth={2} dot={false} />
+                      <Line type="monotone" dataKey="withoutLoans" stroke={chartColor.highlight} strokeWidth={2} dot={false} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>

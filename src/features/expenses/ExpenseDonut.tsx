@@ -69,7 +69,7 @@ export function ExpenseDonut({ expenses, currency, locale, categoryId }: Props) 
           {
             key: 'other',
             label: t('expenses.otherSlice'),
-            color: '#94a3b8',
+            color: 'rgb(var(--line-strong))',
             cents: sumCents(ranked.slice(MAX_SLICES - 1).map((s) => s.cents)),
           },
         ]

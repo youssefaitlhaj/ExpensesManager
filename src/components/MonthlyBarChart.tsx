@@ -5,6 +5,7 @@ import { monthLabel, shortMonthLabel, type MonthKey } from '@/lib/dates'
 import { CHART_TOOLTIP_STYLE, CHART_TOOLTIP_ITEM_STYLE } from '@/lib/chartTooltip'
 import { localeForLanguage, useTranslation } from '@/lib/i18n'
 import type { MonthTotal } from '@/features/expenses/useExpenseHistory'
+import { chartColor } from '@/lib/theme'
 
 type Props = {
   title: string
@@ -44,13 +45,13 @@ export function MonthlyBarChart({ title, totals, month, currency, locale, stagge
               axisLine={false}
               interval="preserveStartEnd"
               minTickGap={8}
-              tick={{ fontSize: 11, fill: '#6b7280' }}
+              tick={{ fontSize: 11, fill: chartColor.muted }}
             />
             <Tooltip
               cursor={{ fill: 'rgb(148 163 184 / 0.15)' }}
               contentStyle={CHART_TOOLTIP_STYLE}
               itemStyle={CHART_TOOLTIP_ITEM_STYLE}
-              labelStyle={{ color: '#ffffff', fontWeight: 600 }}
+              labelStyle={{ color: chartColor.surface, fontWeight: 600 }}
               labelFormatter={(_, payload) => {
                 const key = payload?.[0]?.payload?.month as MonthKey | undefined
                 return key ? monthLabel(key, dateLocale) : ''
@@ -59,7 +60,7 @@ export function MonthlyBarChart({ title, totals, month, currency, locale, stagge
             />
             <Bar dataKey="cents" radius={[4, 4, 0, 0]} maxBarSize={36} animationDuration={600}>
               {bars.map((bar) => (
-                <Cell key={bar.month} fill={bar.month === month ? '#1e3a5f' : '#cbd5e1'} />
+                <Cell key={bar.month} fill={bar.month === month ? chartColor.accent : chartColor.steel} />
               ))}
             </Bar>
           </BarChart>

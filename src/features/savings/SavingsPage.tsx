@@ -21,6 +21,7 @@ import type { SavingsEntry } from '@/lib/types'
 import { useSavingsEntries, useDeleteSavingsEntry } from './useSavingsEntries'
 import { useSavingsBalance } from './useSavingsBalance'
 import { SavingsEntryForm } from './SavingsEntryForm'
+import { chartColor } from '@/lib/theme'
 
 export function SavingsPage() {
   const { t } = useTranslation()
@@ -118,7 +119,7 @@ export function SavingsPage() {
                 labelFormatter={(label) => `Month ${label}`}
                 formatter={(value) => [formatMoney(Number(value ?? 0), currency, locale), t('savings.balance')]}
               />
-              <Line type="monotone" dataKey="balanceCents" stroke="#1e3a5f" strokeWidth={2} dot={false} />
+              <Line type="monotone" dataKey="balanceCents" stroke={chartColor.accent} strokeWidth={2} dot={false} />
             </LineChart>
           </ResponsiveContainer>
         </div>
