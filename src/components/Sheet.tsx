@@ -48,14 +48,16 @@ export function Sheet({ open, title, onClose, children, nested }: Props) {
         aria-modal="true"
         aria-label={title}
         // Rises from the bottom edge on mobile where it's a true sheet, and
-        // scales in place on desktop where it's a centred dialog.
-        className={`relative w-full max-w-md rounded-t-2xl bg-white p-5 shadow-overlay sm:rounded-2xl ${
+        // scales in place on desktop where it's a centred dialog. Capped at
+        // the viewport's height: the header stays put and the body scrolls,
+        // so a long form never runs off a phone screen with Save out of reach.
+        className={`relative flex max-h-[90dvh] w-full max-w-md flex-col rounded-t-2xl bg-white shadow-overlay sm:rounded-2xl ${
           entering
             ? 'animate-slide-up sm:animate-scale-in'
             : 'animate-slide-down sm:animate-scale-out'
         }`}
       >
-        <div className="mb-4 flex items-center justify-between">
+        <div className="flex shrink-0 items-center justify-between px-5 pb-3 pt-5">
           <h2 className="text-base font-semibold tracking-tight">{title}</h2>
           <button
             type="button"
@@ -66,12 +68,16 @@ export function Sheet({ open, title, onClose, children, nested }: Props) {
             ✕
           </button>
         </div>
-        {!online && !nested && (
-          <p role="status" className="mb-3 rounded-lg bg-warn/15 px-3 py-2 text-sm text-warn-text">
-            {t('app.offlineSaveQueued')}
-          </p>
-        )}
-        {children}
+        {/* Padded inside the scroll area, not outside it, so focus rings on
+            the edge fields aren't clipped. */}
+        <div className="overflow-y-auto overscroll-contain px-5 pb-5 pt-1">
+          {!online && !nested && (
+            <p role="status" className="mb-3 rounded-lg bg-warn/15 px-3 py-2 text-sm text-warn-text">
+              {t('app.offlineSaveQueued')}
+            </p>
+          )}
+          {children}
+        </div>
       </div>
     </div>
   )

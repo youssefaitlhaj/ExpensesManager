@@ -127,28 +127,32 @@ export function RecurringForm({
         error={errors.label ? t(errors.label as TranslationKey) : undefined}
         onChange={(e) => setLabel(e.target.value)}
       />
-      <Input
-        label={t('expenses.amount')}
-        inputMode="decimal"
-        value={amount}
-        error={errors.amount ? t(errors.amount as TranslationKey) : undefined}
-        onChange={(e) => setAmount(e.target.value)}
-      />
-
-      <Select
-        id="rule-category"
-        label={t('expenses.category')}
-        value={categoryId}
-        error={errors.category ? t(errors.category as TranslationKey) : undefined}
-        onChange={(e) => setCategoryId(e.target.value)}
-      >
-        <option value="">{t('expenses.selectEllipsis')}</option>
-        {categories?.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.name}
-          </option>
-        ))}
-      </Select>
+      {/* Paired fields share a row; min-w-0 lets a long category name or
+          date shrink inside its column instead of pushing the row wider. */}
+      <div className="grid grid-cols-2 items-start gap-3 [&>*]:min-w-0">
+        <Input
+          label={t('expenses.amount')}
+          inputMode="decimal"
+          value={amount}
+          error={errors.amount ? t(errors.amount as TranslationKey) : undefined}
+          onChange={(e) => setAmount(e.target.value)}
+        />
+        <Select
+          id="rule-category"
+          label={t('expenses.category')}
+          value={categoryId}
+          error={errors.category ? t(errors.category as TranslationKey) : undefined}
+          onChange={(e) => setCategoryId(e.target.value)}
+          className="w-full"
+        >
+          <option value="">{t('expenses.selectEllipsis')}</option>
+          {categories?.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </Select>
+      </div>
 
       <Input
         id="rule-bank"
@@ -199,32 +203,35 @@ export function RecurringForm({
         </div>
       </div>
 
-      <DatePicker
-        label={t('recurring.firstCharge')}
-        value={startDate}
-        error={errors.startDate ? t(errors.startDate as TranslationKey) : undefined}
-        onChange={setStartDate}
-      />
-      <p className="-mt-2 text-xs text-muted">{t('recurring.firstChargeHint')}</p>
+      <div className="grid grid-cols-2 items-start gap-3 [&>*]:min-w-0">
+        <DatePicker
+          label={t('recurring.firstCharge')}
+          value={startDate}
+          error={errors.startDate ? t(errors.startDate as TranslationKey) : undefined}
+          onChange={setStartDate}
+        />
+        <MonthPicker
+          label={t('recurring.endMonthOptional')}
+          optional
+          value={endMonth}
+          error={errors.endMonth ? t(errors.endMonth as TranslationKey) : undefined}
+          onChange={setEndMonth}
+        />
+      </div>
+      <p className="-mt-2 text-xs text-muted">
+        {t('recurring.firstChargeHint')} {t('recurring.endMonthHint')}
+      </p>
 
-      <MonthPicker
-        label={t('recurring.endMonthOptional')}
-        optional
-        value={endMonth}
-        error={errors.endMonth ? t(errors.endMonth as TranslationKey) : undefined}
-        onChange={setEndMonth}
-      />
-      <p className="-mt-2 text-xs text-muted">{t('recurring.endMonthHint')}</p>
-
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />
-        {t('recurring.active')}
-      </label>
-
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={isLoan} onChange={(e) => setIsLoan(e.target.checked)} />
-        {t('recurring.isLoan')}
-      </label>
+      <div className="flex flex-wrap gap-x-6 gap-y-2">
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />
+          {t('recurring.active')}
+        </label>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={isLoan} onChange={(e) => setIsLoan(e.target.checked)} />
+          {t('recurring.isLoan')}
+        </label>
+      </div>
 
       {errors.server && (
         <p role="alert" className="rounded-lg bg-bad/10 px-3 py-2 text-sm text-bad">{t(errors.server as TranslationKey)}</p>

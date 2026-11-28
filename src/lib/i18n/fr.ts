@@ -310,10 +310,9 @@ export const fr: Record<keyof typeof en, string> = {
   'recurring.unit.year_one': 'an',
   'recurring.unit.year_other': 'ans',
   'recurring.firstCharge': 'Premier prélèvement le',
-  'recurring.firstChargeHint': 'Chaque prélèvement suivant se compte à partir de cette date. Dans un mois plus court, un jour comme le 31 passe au dernier jour du mois.',
+  'recurring.firstChargeHint': 'Les prélèvements suivants se comptent depuis le premier ; un 31 passe au dernier jour d’un mois plus court.',
   'recurring.endMonthOptional': 'Mois de fin (facultatif)',
-  'recurring.endMonthHint':
-    "Laissez vide pour répéter indéfiniment, ou choisissez le dernier mois où cela doit encore s'appliquer — cela arrête de générer des dépenses tout mois suivant automatiquement, sans avoir à revenir la mettre en pause ou la supprimer.",
+  'recurring.endMonthHint': 'Laissez le mois de fin vide pour répéter indéfiniment.',
   'recurring.active': 'Active',
   'recurring.isLoan': "Ceci est un prêt ou un paiement de crédit",
   'recurring.bankOptional': 'Banque (facultatif)',

@@ -314,10 +314,9 @@ export const en = {
   'recurring.unit.year_one': 'year',
   'recurring.unit.year_other': 'years',
   'recurring.firstCharge': 'First charge on',
-  'recurring.firstChargeHint': 'Every later charge counts from this date. In a shorter month, a day like the 31st moves to the month’s last day.',
+  'recurring.firstChargeHint': 'Later charges count from the first; a 31st falls on a shorter month’s last day.',
   'recurring.endMonthOptional': 'End month (optional)',
-  'recurring.endMonthHint':
-    'Leave blank to repeat indefinitely, or pick the last month this should still apply — it stops generating expenses in any month after that on its own, no need to come back and pause or delete it.',
+  'recurring.endMonthHint': 'Leave the end month blank to repeat indefinitely.',
   'recurring.active': 'Active',
   'recurring.isLoan': 'This is a loan or credit payment',
   'recurring.bankOptional': 'Bank (optional)',
