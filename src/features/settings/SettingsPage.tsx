@@ -249,6 +249,11 @@ export function SettingsPage() {
           <Button variant="secondary" onClick={signOut}>{t('settings.signOut')}</Button>
         </div>
       </Card>
+
+      <p data-testid="app-version" className="pb-2 text-center text-xs text-muted">
+        Expenger {t('settings.version', { version: __APP_VERSION__ })}
+        {__APP_BUILD__ && <span className="tabular-nums"> · {__APP_BUILD__}</span>}
+      </p>
     </section>
   )
 }

@@ -559,6 +559,7 @@ export const fr: Record<keyof typeof en, string> = {
   'debts.errors.whoBorrowed': 'Qui vous a prêté l’argent ?',
   'debts.errors.belowRepaid': 'C’est moins que les {{amount}} déjà remboursés.',
   'debts.errors.overLeft': 'Il ne reste que {{amount}} à rembourser.',
+  'settings.version': 'version {{version}}',
   'settings.title': 'Paramètres',
   'settings.loadError': 'Impossible de charger les paramètres.',
   'settings.income': 'Revenu',

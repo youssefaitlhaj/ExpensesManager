@@ -280,3 +280,10 @@ describe('SettingsPage appearance', () => {
     expect(screen.getByText('Groceries')).toBeInTheDocument()
   })
 })
+
+describe('SettingsPage version', () => {
+  it('shows the app version', () => {
+    renderPage()
+    expect(screen.getByTestId('app-version')).toHaveTextContent('Expenger version 2.0.0')
+  })
+})

@@ -562,6 +562,7 @@ export const en = {
   'debts.errors.whoBorrowed': 'Who lent you the money?',
   'debts.errors.belowRepaid': 'That’s less than the {{amount}} already paid back.',
   'debts.errors.overLeft': 'Only {{amount}} is left to pay back.',
+  'settings.version': 'version {{version}}',
   'settings.title': 'Settings',
   'settings.loadError': 'Could not load settings.',
   'settings.income': 'Income',
