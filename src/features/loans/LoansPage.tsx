@@ -27,7 +27,12 @@ import type { RecurringRule } from '@/lib/types'
 
 const DEFAULT_IMPACT_MONTHS = 12
 
-export function LoansPage() {
+/**
+ * Loans: recurring rules flagged as loans, with what they cost the month.
+ * Shown inside Recurring under its Loans switch (`embedded`), which replaces
+ * the page heading with a total and an add button.
+ */
+export function LoansPage({ embedded = false }: { embedded?: boolean }) {
   const { t, language } = useTranslation()
   const month = currentMonthKey()
   const { data: rules, isLoading, error } = useRecurringRules()
@@ -99,6 +104,23 @@ export function LoansPage() {
 
   return (
     <section className="flex flex-col gap-4">
+      {embedded ? (
+        <div className="flex items-center justify-between gap-3 px-0.5">
+          <p className="text-sm text-muted">
+            {totalMonthlyLoanCents > 0 && (
+              <>
+                {t('loans.totalMonthlyPayment')}{' '}
+                <span className="font-semibold text-ink">
+                  <Money cents={totalMonthlyLoanCents} currency={settings.currency} locale={settings.locale} />
+                </span>
+              </>
+            )}
+          </p>
+          <Button size="sm" variant="secondary" onClick={() => setEditing('new')}>
+            {t('loans.addLoan')}
+          </Button>
+        </div>
+      ) : (
       <PageHeader
         title={t('loans.title')}
         subtitle={
@@ -113,6 +135,7 @@ export function LoansPage() {
         }
         action={<Button onClick={() => setEditing('new')}>{t('loans.addLoan')}</Button>}
       />
+      )}
 
       {loans.length === 0 ? (
         <EmptyState

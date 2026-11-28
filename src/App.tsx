@@ -8,9 +8,7 @@ import { CategoriesPage } from '@/features/categories/CategoriesPage'
 import { ExpensesPage } from '@/features/expenses/ExpensesPage'
 import { BudgetsPage } from '@/features/budgets/BudgetsPage'
 import { RecurringPage } from '@/features/recurring/RecurringPage'
-import { LoansPage } from '@/features/loans/LoansPage'
 import { ForecastPage } from '@/features/forecast/ForecastPage'
-import { SandboxPage } from '@/features/sandbox/SandboxPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
 import { SavingsPage } from '@/features/savings/SavingsPage'
 import { ProjectsPage } from '@/features/projects/ProjectsPage'
@@ -36,11 +34,11 @@ export default function App() {
         <Route path="/budgets" element={<BudgetsPage />} />
         <Route path="/savings" element={<SavingsPage />} />
         <Route path="/recurring" element={<RecurringPage />} />
-        <Route path="/loans" element={<LoansPage />} />
+        <Route path="/loans" element={<Navigate to="/recurring?show=loans" replace />} />
         <Route path="/projects" element={<ProjectsPage />} />
         <Route path="/projects/:id" element={<ProjectDetailPage />} />
         <Route path="/forecast" element={<ForecastPage />} />
-        <Route path="/sandbox" element={<SandboxPage />} />
+        <Route path="/sandbox" element={<Navigate to="/forecast?mode=scenario" replace />} />
         <Route path="/categories" element={<CategoriesPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/more" element={<MorePage />} />

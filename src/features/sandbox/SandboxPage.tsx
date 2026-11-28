@@ -29,7 +29,11 @@ const toCents = (input: string) => {
   return Number.isFinite(value) && value >= 0 ? Math.round(value * 100) : 0
 }
 
-export function SandboxPage() {
+/**
+ * The simulator: try expenses that don't exist yet and see the month change.
+ * Shown inside Forecast as "Try a scenario" (`embedded`, no heading of its own).
+ */
+export function SandboxPage({ embedded = false }: { embedded?: boolean }) {
   const { t } = useTranslation()
   const month = currentMonthKey()
   const { data: settings, isLoading: settingsLoading } = useSettings()
@@ -150,7 +154,11 @@ export function SandboxPage() {
 
   return (
     <section className="flex flex-col gap-4">
-      <PageHeader title={t('sandbox.title')} subtitle={t('sandbox.subtitle')} />
+      {embedded ? (
+        <p className="px-0.5 text-sm text-muted">{t('sandbox.subtitle')}</p>
+      ) : (
+        <PageHeader title={t('sandbox.title')} subtitle={t('sandbox.subtitle')} />
+      )}
 
       <Card stagger={1}>
         <CardTitle

@@ -14,10 +14,36 @@ import { useCategories } from '@/features/categories/useCategories'
 import { useSettings } from '@/features/settings/useSettings'
 import { useBudgets, useSetBudget, useCopyBudgets } from './useBudgets'
 import { useFunBudget, useSetFunBudget } from './useFunBudget'
+import { useMonthDashboard } from '@/features/dashboard/useMonthDashboard'
+import { budgetLevel, budgetPercent } from '@/domain/budgetStatus'
+
+const BAR_COLOR = { ok: 'bg-accent', warning: 'bg-warn', over: 'bg-bad', none: 'bg-line-strong' } as const
+
+/** A budget's progress bar: accent while comfortable, amber near the limit, red over it. */
+function Bar({ spent, budget, label }: { spent: number; budget: number; label: string }) {
+  const level = budgetLevel(spent, budget)
+  const pct = Math.round(budgetPercent(spent, budget))
+  return (
+    <div
+      role="progressbar"
+      aria-label={label}
+      aria-valuenow={pct}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      className="h-1.5 overflow-hidden rounded-full bg-surface-2"
+    >
+      <div
+        className={`h-full rounded-full transition-[width] duration-700 ease-out ${BAR_COLOR[level]}`}
+        style={{ width: `${Math.min(100, pct)}%` }}
+      />
+    </div>
+  )
+}
 
 export function BudgetsPage() {
   const { t } = useTranslation()
   const { month } = useMonthParam()
+  const { data: dashboard } = useMonthDashboard(month)
   const { data: categories } = useCategories()
   const { data: settings } = useSettings()
   const { data: budgets, isLoading, error } = useBudgets(month)
@@ -145,34 +171,56 @@ export function BudgetsPage() {
     )
   }
 
+  // Spent so far against each budget, from the same figures Home uses.
+  const spentOf = (id: string) => dashboard?.categories.find((c) => c.category_id === id)?.spent_cents ?? 0
+  const budgetOf = (id: string) => visibleBudgets.find((b) => b.category_id === id)?.amount_cents ?? 0
+  const totalBudgeted = sumCents(visibleBudgets.map((b) => b.amount_cents))
+  const spentBudgeted = sumCents(visibleBudgets.map((b) => spentOf(b.category_id)))
+
   return (
     <section className="flex flex-col gap-4">
-      <PageHeader
-        title={t('budgets.title')}
-        subtitle={
-          <>
-            {t('budgets.totalBudgeted')}{' '}
-            <span data-testid="budget-total" className="font-medium text-ink">
-              <Money
-                cents={sumCents(visibleBudgets.map((b) => b.amount_cents))}
-                currency={settings.currency}
-                locale={settings.locale}
-              />
+      <PageHeader title={t('budgets.title')} />
+
+      <Card stagger={1}>
+        <div>
+          <p className="text-[12.5px] font-medium text-muted">{t('budgets.spentOfBudgeted')}</p>
+          <p className="mt-0.5 text-[28px] font-semibold leading-tight tracking-[-0.03em] tabular-nums">
+            <Money cents={spentBudgeted} currency={settings.currency} locale={settings.locale} />{' '}
+            <span className="text-base font-medium text-muted">
+              {t('budgets.of')}{' '}
+              <span data-testid="budget-total">
+                <Money cents={totalBudgeted} currency={settings.currency} locale={settings.locale} />
+              </span>
             </span>
-          </>
-        }
-        action={
-          <Button variant="secondary" onClick={onCopy} disabled={copyBudgets.isPending}>
+          </p>
+        </div>
+        <Bar spent={spentBudgeted} budget={totalBudgeted} label={t('budgets.spentOfBudgeted')} />
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+          <p className="text-xs text-muted">{t('budgets.perMonthHint')}</p>
+          <Button size="sm" variant="secondary" onClick={onCopy} disabled={copyBudgets.isPending}>
             {t('budgets.copyFrom', { month: monthLabel(previous, settings.locale) })}
           </Button>
-        }
-      />
+        </div>
+      </Card>
 
       {notice && <p role="status" className="text-sm text-muted">{notice}</p>}
 
-      <Card stagger={1}>
+      <Card stagger={2} className="border-highlight/60">
         <CardTitle>{t('budgets.funBudget')}</CardTitle>
         <p className="text-sm text-muted">{t('budgets.funBudgetHint')}</p>
+        {dashboard && (
+          <div className="flex flex-col gap-2">
+            <p className="text-sm tabular-nums">
+              <span className="font-semibold">
+                <Money cents={dashboard.fun_spent_cents} currency={settings.currency} locale={settings.locale} />
+              </span>{' '}
+              <span className="text-muted">{t('budgets.spentOnFun')}</span>
+            </p>
+            {dashboard.fun_budget_cents ? (
+              <Bar spent={dashboard.fun_spent_cents} budget={dashboard.fun_budget_cents} label={t('budgets.funBudget')} />
+            ) : null}
+          </div>
+        )}
         <Input
           label={t('expenses.amount')}
           inputMode="decimal"
@@ -187,7 +235,8 @@ export function BudgetsPage() {
       <Card variant="flush">
         <ul className="divide-y divide-line">
           {budgetableCategories.map((category) => (
-            <li key={category.id} className="flex items-center gap-3 px-4 py-3">
+            <li key={category.id} className="flex flex-col gap-2 px-4 py-3.5">
+              <div className="flex items-center gap-3">
               <span
                 className="h-2.5 w-2.5 shrink-0 rounded-full"
                 style={{ backgroundColor: category.color }}
@@ -205,18 +254,32 @@ export function BudgetsPage() {
                   value={drafts[category.id] ?? ''}
                   onChange={(e) => setDrafts((d) => ({ ...d, [category.id]: e.target.value }))}
                   onBlur={() => commit(category.id)}
-                  className="w-28 rounded-lg border border-line-strong px-3 py-1.5 text-right text-sm tabular-nums"
+                  className="h-10 w-28 rounded-lg border border-line-strong bg-surface px-3 text-right text-base tabular-nums focus:border-accent-ink focus:outline-none focus:ring-2 focus:ring-accent-ink/30"
                 />
                 {errors[category.id] && (
                   <span role="alert" className="text-xs text-bad">{t(errors[category.id] as TranslationKey)}</span>
                 )}
               </div>
+              </div>
+              {budgetOf(category.id) > 0 && (
+                <div className="flex items-center gap-2.5">
+                  <div className="flex-1">
+                    <Bar
+                      spent={spentOf(category.id)}
+                      budget={budgetOf(category.id)}
+                      label={t('dashboard.categoryBudgetUsage', { name: category.name })}
+                    />
+                  </div>
+                  <span className="w-28 text-right text-xs tabular-nums text-muted">
+                    <Money cents={spentOf(category.id)} currency={settings.currency} locale={settings.locale} /> {t('budgets.spent')}
+                  </span>
+                </div>
+              )}
             </li>
           ))}
         </ul>
       </Card>
 
-      <p className="text-xs text-muted">{t('budgets.perMonthHint')}</p>
     </section>
   )
 }

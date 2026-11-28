@@ -2,6 +2,11 @@ import { useEffect, useState } from 'react'
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
 import { Card, CardTitle, CardLabel } from '@/components/Card'
 import { PageHeader } from '@/components/PageHeader'
+import { useSearchParams } from 'react-router-dom'
+import { Segmented } from '@/components/Segmented'
+import { MonthlyBarChart } from '@/components/MonthlyBarChart'
+import { SandboxPage } from '@/features/sandbox/SandboxPage'
+import { monthlyTotals, useExpenseHistory } from '@/features/expenses/useExpenseHistory'
 import { PageSkeleton } from '@/components/Skeleton'
 import { Input } from '@/components/Input'
 import { Money } from '@/components/Money'
@@ -28,6 +33,12 @@ const toCents = (input: string) => {
 }
 
 export function ForecastPage() {
+  const [params, setParams] = useSearchParams()
+  const mode: 'forecast' | 'scenario' = params.get('mode') === 'scenario' ? 'scenario' : 'forecast'
+  const setMode = (next: 'forecast' | 'scenario') =>
+    setParams(next === 'scenario' ? { mode: 'scenario' } : {}, { replace: true })
+  const thisMonth = currentMonthKey()
+  const { data: history } = useExpenseHistory(thisMonth)
   const { t } = useTranslation()
   const month = currentMonthKey()
   const { data: settings, isLoading: settingsLoading } = useSettings()
@@ -80,7 +91,32 @@ export function ForecastPage() {
 
   return (
     <section className="flex flex-col gap-4">
-      <PageHeader title={t('forecast.title')} subtitle={t('forecast.subtitle')} />
+      <PageHeader title={t('forecast.title')} />
+      {/* The simulator lives here as a mode: both answer "what if". */}
+      <Segmented
+        label={t('forecast.mode')}
+        value={mode}
+        onChange={setMode}
+        options={[
+          { value: 'forecast', label: t('forecast.title') },
+          { value: 'scenario', label: t('forecast.tryScenario') },
+        ]}
+      />
+      {mode === 'scenario' ? (
+        <SandboxPage embedded />
+      ) : (
+      <>
+      <p className="px-0.5 text-sm text-muted">{t('forecast.subtitle')}</p>
+      {settings && (
+        <MonthlyBarChart
+          title={t('dashboard.monthlyComparison')}
+          totals={monthlyTotals(history ?? [], thisMonth)}
+          month={thisMonth}
+          currency={settings.currency}
+          locale={settings.locale}
+          stagger={1}
+        />
+      )}
 
       <Card stagger={1}>
         <CardTitle>{t('forecast.yourNumbers')}</CardTitle>
@@ -174,6 +210,8 @@ export function ForecastPage() {
           </p>
         )}
       </Card>
+      </>
+      )}
     </section>
   )
 }

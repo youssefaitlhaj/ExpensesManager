@@ -263,6 +263,10 @@ export const fr: Record<keyof typeof en, string> = {
 
   // Budgets
   'budgets.title': 'Budgets',
+  'budgets.spentOfBudgeted': 'Dépensé sur le budget',
+  'budgets.of': 'sur',
+  'budgets.spentOnFun': 'dépensés en loisirs ce mois-ci',
+  'budgets.spent': 'dépensés',
   'budgets.loadError': 'Impossible de charger les budgets.',
   'budgets.totalBudgeted': 'Total budgété',
   'budgets.copyFrom': 'Copier depuis {{month}}',
@@ -353,6 +357,12 @@ export const fr: Record<keyof typeof en, string> = {
   'recurring.endMonthHint': 'Laissez le mois de fin vide pour répéter indéfiniment.',
   'recurring.active': 'Active',
   'recurring.isLoan': "Ceci est un prêt ou un paiement de crédit",
+  'recurring.add': 'Ajouter',
+  'recurring.show': 'Afficher',
+  'recurring.all': 'Tout',
+  'recurring.total': 'Total récurrent',
+  'recurring.perMonth': '/ mois',
+  'recurring.totalHint': 'Règles actives ; celles moins fréquentes comptent pour leur moyenne mensuelle.',
   'recurring.bankOptional': 'Banque (facultatif)',
   'recurring.bankPlaceholder': 'Choisissez une banque ou saisissez-en une nouvelle',
   'recurring.bankNewHint': '« {{bank}} » sera ajoutée à vos banques à l’enregistrement.',
@@ -430,6 +440,8 @@ export const fr: Record<keyof typeof en, string> = {
 
   // Forecast
   'forecast.title': 'Prévisions',
+  'forecast.mode': 'Mode',
+  'forecast.tryScenario': 'Tester un scénario',
   'forecast.loadError': 'Impossible de charger vos prévisions.',
   'forecast.subtitle': "Essayez différents chiffres et voyez comment ils changeraient votre épargne. Rien n'est enregistré ici.",
   'forecast.yourNumbers': 'Vos chiffres',

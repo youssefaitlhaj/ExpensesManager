@@ -267,6 +267,10 @@ export const en = {
 
   // Budgets
   'budgets.title': 'Budgets',
+  'budgets.spentOfBudgeted': 'Spent of budgeted',
+  'budgets.of': 'of',
+  'budgets.spentOnFun': 'spent on fun so far this month',
+  'budgets.spent': 'spent',
   'budgets.loadError': 'Could not load budgets.',
   'budgets.totalBudgeted': 'Total budgeted',
   'budgets.copyFrom': 'Copy from {{month}}',
@@ -357,6 +361,12 @@ export const en = {
   'recurring.endMonthHint': 'Leave the end month blank to repeat indefinitely.',
   'recurring.active': 'Active',
   'recurring.isLoan': 'This is a loan or credit payment',
+  'recurring.add': 'Add',
+  'recurring.show': 'Show',
+  'recurring.all': 'All',
+  'recurring.total': 'Recurring total',
+  'recurring.perMonth': '/ month',
+  'recurring.totalHint': 'Active rules; ones that repeat less often count at their monthly average.',
   'recurring.bankOptional': 'Bank (optional)',
   'recurring.bankPlaceholder': 'Choose a bank or type a new one',
   'recurring.bankNewHint': '“{{bank}}” is added to your banks when you save.',
@@ -433,6 +443,8 @@ export const en = {
 
   // Forecast
   'forecast.title': 'Forecast',
+  'forecast.mode': 'Mode',
+  'forecast.tryScenario': 'Try a scenario',
   'forecast.loadError': 'Could not load your forecast.',
   'forecast.subtitle': "Try different numbers and see how they'd change your savings. Nothing here is saved.",
   'forecast.yourNumbers': 'Your numbers',
