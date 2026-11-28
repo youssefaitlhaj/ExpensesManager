@@ -84,6 +84,9 @@ export const AlertIcon = (p: IconProps) => (
 export const ClockIcon = (p: IconProps) => (
   <svg {...base({ strokeWidth: 2, ...p })}><circle cx="12" cy="12" r="8" /><path d="M12 8v4l2.5 2" /></svg>
 )
+export const TrashIcon = (p: IconProps) => (
+  <svg {...base(p)}><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
+)
 export const StarIcon = (p: IconProps) => (
   <svg {...base({ strokeWidth: 1.9, ...p })}><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z" /></svg>
 )

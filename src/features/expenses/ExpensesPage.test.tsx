@@ -121,25 +121,9 @@ describe('ExpensesPage search', () => {
   it('totals only the matching expenses in the header', async () => {
     renderPage()
     await userEvent.type(search(), 'coffee')
-    // Stated three times: the page header's subtitle, the donut's centre and
-    // the month-by-month chart's screen-reader table.
-    expect(screen.getAllByText('$80.00')).toHaveLength(3)
-  })
-
-  it('narrows the month-by-month bars with the same search and category', async () => {
-    renderPage()
-    const bars = () =>
-      within(screen.getByRole('table', { name: 'Month by month' }))
-        .getAllByRole('row')
-        .map((row) => row.textContent)
-
-    expect(bars()).toEqual(['June 2026$907.00', 'July 2026$179.00'])
-
-    await userEvent.type(search(), 'coffee')
-    expect(bars()).toEqual(['June 2026$7.00', 'July 2026$80.00'])
-
-    await pickOption(userEvent, 'Filter by category', 'Groceries')
-    expect(bars()).toEqual(['June 2026$7.00', 'July 2026$65.00'])
+    // Stated twice: the total above the list and the donut's centre.
+    expect(screen.getByTestId('expenses-total')).toHaveTextContent('$80.00')
+    expect(screen.getAllByText('$80.00')).toHaveLength(2)
   })
 
   it('switches the donut to a label breakdown for the selected category', async () => {
@@ -157,8 +141,8 @@ describe('ExpensesPage search', () => {
     await pickOption(userEvent, 'Filter by category', 'Groceries')
     // $99.00 has no description, so the search drops it from both list and chart.
     expect(screen.queryByRole('cell', { name: 'Unlabelled' })).not.toBeInTheDocument()
-    // Header, donut centre, and July's row in the month-by-month table.
-    expect(screen.getAllByText('$65.00')).toHaveLength(3)
+    // The total above the list and the donut centre.
+    expect(screen.getAllByText('$65.00')).toHaveLength(2)
   })
 
   it('tells the user when nothing matches', async () => {

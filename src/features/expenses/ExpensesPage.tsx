@@ -8,8 +8,8 @@ import { Select } from '@/components/Select'
 import { Input } from '@/components/Input'
 import { Money } from '@/components/Money'
 import { sumCents } from '@/lib/money'
-import { todayISO, isSameMonth } from '@/lib/dates'
-import { useTranslation } from '@/lib/i18n'
+import { todayISO, isSameMonth, monthLabel } from '@/lib/dates'
+import { localeForLanguage, useTranslation } from '@/lib/i18n'
 import { useMonthParam } from '@/hooks/useMonthParam'
 import { useSettings } from '@/features/settings/useSettings'
 import { useCategories } from '@/features/categories/useCategories'
@@ -18,17 +18,13 @@ import { useExpenses, useDeleteExpense } from './useExpenses'
 import { ExpenseForm } from './ExpenseForm'
 import { ExpenseList } from './ExpenseList'
 import { ExpenseDonut } from './ExpenseDonut'
-import { ChartCarousel } from '@/components/ChartCarousel'
-import { MonthlyBarChart } from '@/components/MonthlyBarChart'
-import { monthlyTotals, useExpenseHistory } from './useExpenseHistory'
 
 export function ExpensesPage() {
-  const { t } = useTranslation()
+  const { t, language } = useTranslation()
   const { month } = useMonthParam()
   const { data: settings } = useSettings()
   const { data: categories } = useCategories()
   const { data: expenses, isLoading, error } = useExpenses(month)
-  const { data: history } = useExpenseHistory(month)
   const remove = useDeleteExpense()
 
   const [editing, setEditing] = useState<ExpenseWithCategory | 'new' | null>(null)
@@ -46,10 +42,7 @@ export function ExpensesPage() {
 
   const visible = useMemo(() => (expenses ?? []).filter(matches), [expenses, matches])
   // The same filter over every month, so the bars compare like with like.
-  const totals = useMemo(
-    () => monthlyTotals((history ?? []).filter(matches), month),
-    [history, matches, month],
-  )
+  const monthName = monthLabel(month, localeForLanguage(language)).split(' ')[0]
 
   const filtering = filter !== '' || search.trim() !== ''
 
@@ -61,24 +54,23 @@ export function ExpensesPage() {
 
   return (
     <section className="flex flex-col gap-4">
-      <PageHeader
-        title={t('expenses.title')}
-        subtitle={
-          <>
-            {t('expenses.total')}{' '}
-            <Money
-              cents={sumCents(visible.map((e) => e.amount_cents))}
-              currency={settings.currency}
-              locale={settings.locale}
-              className="font-medium text-ink"
-            />
-          </>
-        }
-        action={<Button onClick={() => setEditing('new')}>{t('expenses.addExpense')}</Button>}
-      />
+      {/* No add button here: the tab bar's ＋ (sidebar on desktop) adds from anywhere. */}
+      <PageHeader title={t('expenses.title')} />
 
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
-        <div className="sm:flex-1">
+      <div className="flex items-end justify-between gap-3 px-0.5">
+        <div>
+          <p className="text-[12.5px] font-medium text-muted">
+            {t(filtering ? 'expenses.matchingIn' : 'expenses.spentIn', { month: monthName })}
+          </p>
+          <p data-testid="expenses-total" className="mt-0.5 text-[30px] font-semibold leading-tight tracking-[-0.03em] tabular-nums">
+            <Money cents={sumCents(visible.map((e) => e.amount_cents))} currency={settings.currency} locale={settings.locale} />
+          </p>
+        </div>
+        <p className="pb-1.5 text-[12.5px] font-medium text-muted">{t('expenses.count', { count: visible.length })}</p>
+      </div>
+
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
           <Input
             type="search"
             label={t('expenses.searchLabels')}
@@ -88,7 +80,7 @@ export function ExpensesPage() {
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-        <div className="sm:w-56">
+        <div className="w-[44%] max-w-56 shrink-0">
           <Select
             label={t('expenses.filterByCategory')}
             hideLabel
@@ -117,22 +109,6 @@ export function ExpensesPage() {
         />
       ) : (
         <>
-          <ChartCarousel label={t('expenses.charts')}>
-            <ExpenseDonut
-              expenses={visible}
-              currency={settings.currency}
-              locale={settings.locale}
-              categoryId={filter}
-            />
-            <MonthlyBarChart
-              title={t('expenses.monthlyComparison')}
-              totals={totals}
-              month={month}
-              currency={settings.currency}
-              locale={settings.locale}
-              stagger={1}
-            />
-          </ChartCarousel>
           <ExpenseList
             expenses={visible}
             currency={settings.currency}
@@ -140,6 +116,9 @@ export function ExpensesPage() {
             onEdit={setEditing}
             onDelete={(id) => remove.mutate(id)}
           />
+          {/* What the month's expenses were, by label. The month-by-month
+              bars moved to Forecast. */}
+          <ExpenseDonut expenses={visible} currency={settings.currency} locale={settings.locale} categoryId={filter} />
         </>
       )}
 
