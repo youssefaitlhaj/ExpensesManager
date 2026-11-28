@@ -19,8 +19,8 @@ const STAGGER = ['', 'stagger-1', 'stagger-2', 'stagger-3', 'stagger-4', 'stagge
  * is why card spacing drifted between pages.
  */
 export function Card({ children, variant = 'stack', stagger, className = '' }: Props) {
-  const base = 'rounded-xl border border-line bg-surface shadow-card'
-  const shape = variant === 'stack' ? 'flex flex-col gap-3 p-4' : 'overflow-hidden'
+  const base = 'rounded-[14px] border border-line bg-surface shadow-card'
+  const shape = variant === 'stack' ? 'flex flex-col gap-3 p-[18px]' : 'overflow-hidden'
   const motion = stagger ? `animate-rise-in ${STAGGER[stagger]}` : ''
 
   return <section className={`${base} ${shape} ${motion} ${className}`}>{children}</section>
@@ -33,7 +33,7 @@ export function Card({ children, variant = 'stack', stagger, className = '' }: P
 export function CardTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-3">
-      <h2 className="text-base font-semibold tracking-tight">{children}</h2>
+      <h2 className="text-[15px] font-semibold tracking-tight">{children}</h2>
       {action}
     </div>
   )
@@ -45,7 +45,7 @@ export function CardTitle({ children, action }: { children: ReactNode; action?: 
  */
 export function CardLabel({ children, title }: { children: ReactNode; title?: string }) {
   return (
-    <p title={title} className="text-xs uppercase tracking-wide text-muted">
+    <p title={title} className="text-[12.5px] font-medium text-muted">
       {children}
     </p>
   )

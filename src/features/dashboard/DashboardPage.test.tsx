@@ -108,10 +108,12 @@ describe('DashboardPage', () => {
     )
   })
 
-  it('renders the summary once there is data', () => {
+  it('leads with what is left to spend', () => {
     state.data = populated
     renderPage()
-    expect(screen.getByTestId('summary-salary')).toHaveTextContent('$5,000.00')
+    expect(screen.getByTestId('home-left')).toHaveTextContent('$1,520.00')
+    expect(screen.getByTestId('home-seg-spent')).toHaveTextContent('$1,200.00')
+    expect(screen.getByTestId('home-seg-save')).toHaveTextContent('$2,280.00')
   })
 
   it('renders the budget bars once there is data', () => {
@@ -120,19 +122,12 @@ describe('DashboardPage', () => {
     expect(screen.getByLabelText('Groceries budget usage')).toBeInTheDocument()
   })
 
-  it('renders the savings balance once there is data', () => {
+  it('leaves the savings balance, fun money and month bars to their own pages', () => {
     state.data = populated
     renderPage()
-    expect(screen.getByTestId('dash-balance-total')).toHaveTextContent('$2,780.00')
-  })
-
-  it('renders the fun spending card once there is data', () => {
-    state.data = populated
-    renderPage()
-    // Scoped to the card: fun categories also appear in the donut's breakdown.
-    const funCard = screen.getByText('Fun spending').closest('section') as HTMLElement
-    expect(funCard).toBeInTheDocument()
-    expect(within(funCard).getByText('Dining')).toBeInTheDocument()
+    expect(screen.queryByTestId('dash-balance-total')).not.toBeInTheDocument()
+    expect(screen.queryByText('Fun spending')).not.toBeInTheDocument()
+    expect(screen.queryByRole('table', { name: 'Month by month' })).not.toBeInTheDocument()
   })
 
   it('breaks the donut down over essential and fun categories together', () => {
@@ -146,16 +141,6 @@ describe('DashboardPage', () => {
     expect(rows.map((row) => row.textContent)).toEqual([
       'Groceries30%$400.00',
       'Dining11%$150.00',
-    ])
-  })
-
-  it('compares every month up to this one, fun spending included', () => {
-    state.data = populated
-    renderPage()
-    const table = screen.getByRole('table', { name: 'Month by month' })
-    expect(within(table).getAllByRole('row').map((row) => row.textContent)).toEqual([
-      'June 2026$900.00',
-      'July 2026$550.00',
     ])
   })
 

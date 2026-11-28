@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { Money } from '@/components/Money'
 import { Card, CardTitle } from '@/components/Card'
 import { budgetLevel, budgetPercent } from '@/domain/budgetStatus'
@@ -11,15 +12,32 @@ const BAR_COLOR = {
   none: 'bg-line-strong',
 } as const
 
-export function BudgetBars({ data }: { data: DashboardPayload }) {
+/**
+ * Budget progress per category. With `top`, only the categories closest to
+ * their limit, with a link to the full Budgets page — how Home shows it.
+ */
+export function BudgetBars({ data, top, seeAllHref }: { data: DashboardPayload; top?: number; seeAllHref?: string }) {
   const { t } = useTranslation()
   const { currency, locale } = data
-  const budgeted = data.categories.filter((c) => c.budget_cents && c.budget_cents > 0)
-  const unbudgeted = data.categories.filter((c) => !c.budget_cents || c.budget_cents <= 0)
+  const all = data.categories.filter((c) => c.budget_cents && c.budget_cents > 0)
+  const budgeted = top
+    ? [...all].sort((a, b) => budgetPercent(b.spent_cents, b.budget_cents) - budgetPercent(a.spent_cents, a.budget_cents)).slice(0, top)
+    : all
+  const unbudgeted = top ? [] : data.categories.filter((c) => !c.budget_cents || c.budget_cents <= 0)
 
   return (
-    <Card stagger={5}>
-      <CardTitle>{t('budgets.title')}</CardTitle>
+    <Card stagger={3}>
+      <CardTitle
+        action={
+          seeAllHref && (
+            <Link to={seeAllHref} className="text-sm font-semibold text-accent-ink hover:opacity-80">
+              {t('home.seeAll')}
+            </Link>
+          )
+        }
+      >
+        {t('budgets.title')}
+      </CardTitle>
 
       {budgeted.length === 0 ? (
         <p className="text-sm text-muted">{t('dashboard.noBudgetsSet')}</p>

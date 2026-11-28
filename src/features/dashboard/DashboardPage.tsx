@@ -4,17 +4,13 @@ import { PageSkeleton } from '@/components/Skeleton'
 import { useTranslation } from '@/lib/i18n'
 import { useMonthParam } from '@/hooks/useMonthParam'
 import { useMonthDashboard } from './useMonthDashboard'
-import { SummaryCard } from './SummaryCard'
-import { BurnRateCard } from './BurnRateCard'
+import { HomeHero } from './HomeHero'
 import { CategoryDonut } from './CategoryDonut'
 import { BudgetBars } from './BudgetBars'
-import { SavingsBalanceCard } from './SavingsBalanceCard'
-import { FunSpendingCard } from './FunSpendingCard'
 import { InsightsCard } from './InsightsCard'
 import { useCategories } from '@/features/categories/useCategories'
-import { ChartCarousel } from '@/components/ChartCarousel'
-import { MonthlyBarChart } from '@/components/MonthlyBarChart'
-import { monthlyTotals, useExpenseHistory } from '@/features/expenses/useExpenseHistory'
+import { PageHeader } from '@/components/PageHeader'
+import { useExpenseHistory } from '@/features/expenses/useExpenseHistory'
 import type { Category, DashboardPayload } from '@/lib/types'
 
 export function DashboardPage() {
@@ -31,6 +27,8 @@ export function DashboardPage() {
 
   if (data.salary_cents === 0 && data.spent_cents === 0) {
     return (
+      <div className="flex flex-col gap-4">
+      <PageHeader title={t('nav.dashboard')} />
       <EmptyState
         title={t('dashboard.setSalary')}
         description={t('dashboard.setSalaryDescription')}
@@ -43,30 +41,23 @@ export function DashboardPage() {
           </Link>
         }
       />
+      </div>
     )
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <SummaryCard data={data} />
-      <InsightsCard data={data} history={history ?? []} categoryNames={namesOf(data, categories ?? [])} />
-      <BurnRateCard data={data} />
-      <SavingsBalanceCard month={month} currency={data.currency} locale={data.locale} />
-      <ChartCarousel label={t('dashboard.charts')}>
-        <CategoryDonut data={data} />
-        {/* Every expense, fun included -- the same whole-month total the
-            donut's hole shows, so the current month's bar matches it. */}
-        <MonthlyBarChart
-          title={t('dashboard.monthlyComparison')}
-          totals={monthlyTotals(history ?? [], month)}
-          month={month}
-          currency={data.currency}
-          locale={data.locale}
-          stagger={4}
-        />
-      </ChartCarousel>
-      <BudgetBars data={data} />
-      <FunSpendingCard data={data} />
+    <div className="flex flex-col gap-4 md:gap-5">
+      <PageHeader title={t('nav.dashboard')} />
+      {/* One clear focus: what's left this month. Then what changed and the
+          budgets closest to their limit, then where the money went. The
+          savings balance lives on Savings, the month-by-month bars on
+          Forecast, and fun money on Budgets. */}
+      <HomeHero data={data} />
+      <div className="grid gap-4 md:grid-cols-2 md:items-start md:gap-5">
+        <InsightsCard data={data} history={history ?? []} categoryNames={namesOf(data, categories ?? [])} />
+        <BudgetBars data={data} top={3} seeAllHref={`/budgets?month=${month}`} />
+      </div>
+      <CategoryDonut data={data} />
     </div>
   )
 }
