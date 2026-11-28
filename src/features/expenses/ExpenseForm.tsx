@@ -146,7 +146,7 @@ export function ExpenseForm({ expense, defaultDate, onDone }: Props) {
           onClick={() => setNoteOpen(true)}
           aria-label={t('expenses.expandDescription')}
           className="absolute bottom-1.5 right-1.5 rounded-md p-2 text-muted transition
-                     hover:bg-slate-100 hover:text-ink focus:outline-none focus:ring-2 focus:ring-accent/30"
+                     hover:bg-surface-2 hover:text-ink focus:outline-none focus:ring-2 focus:ring-accent-ink/30"
         >
           <ExpandIcon />
         </button>

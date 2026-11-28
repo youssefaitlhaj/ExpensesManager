@@ -54,7 +54,7 @@ export function ConfirmDialog({
         aria-modal="true"
         aria-label={title}
         // Rises from the bottom edge on mobile, scales in place on desktop.
-        className={`relative w-full max-w-sm rounded-t-2xl bg-white p-5 shadow-overlay sm:rounded-2xl ${
+        className={`relative w-full max-w-sm rounded-t-2xl bg-surface p-5 shadow-overlay sm:rounded-2xl ${
           entering
             ? 'animate-slide-up sm:animate-scale-in'
             : 'animate-slide-down sm:animate-scale-out'

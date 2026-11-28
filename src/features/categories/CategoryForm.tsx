@@ -82,7 +82,7 @@ export function CategoryForm({ category, onDone }: { category?: Category; onDone
               aria-pressed={color === option}
               onClick={() => setColor(option)}
               style={{ backgroundColor: option }}
-              className={`h-8 w-8 rounded-full ${color === option ? 'ring-2 ring-ink ring-offset-2' : ''}`}
+              className={`h-8 w-8 rounded-full ${color === option ? 'ring-2 ring-ink ring-offset-2 ring-offset-surface' : ''}`}
             />
           ))}
         </div>
@@ -92,7 +92,7 @@ export function CategoryForm({ category, onDone }: { category?: Category; onDone
             aria-label={t('category.customColor')}
             value={color}
             onChange={(e) => setColor(e.target.value)}
-            className="h-8 w-12 cursor-pointer rounded border border-slate-300 bg-white p-0.5"
+            className="h-8 w-12 cursor-pointer rounded border border-line-strong bg-surface p-0.5"
           />
           <span className="text-xs text-muted">{t('category.pickCustomColor')}</span>
         </div>

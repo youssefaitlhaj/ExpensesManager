@@ -136,7 +136,7 @@ export function ExpenseDonut({ expenses, currency, locale, categoryId }: Props) 
         <caption className="sr-only">{t('expenses.spendingBreakdown')}</caption>
         <tbody>
           {colored.map((slice) => (
-            <tr key={slice.key} className="border-t border-slate-100">
+            <tr key={slice.key} className="border-t border-line">
               <td className="py-1.5">
                 <span
                   className="mr-2 inline-block h-2.5 w-2.5 rounded-full align-middle"

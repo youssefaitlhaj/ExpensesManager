@@ -59,7 +59,7 @@ export function SavingsPage() {
         <p data-testid="balance-total" className="text-4xl font-semibold tabular-nums">
           <Money cents={balance.total_cents} currency={currency} locale={locale} animate />
         </p>
-        <div className="flex gap-6 border-t border-slate-100 pt-3 text-xs text-muted">
+        <div className="flex gap-6 border-t border-line pt-3 text-xs text-muted">
           <span>
             {t('savings.accruedFromMonthly')}{' '}
             <span className="font-medium text-ink">
@@ -134,7 +134,7 @@ export function SavingsPage() {
         />
       ) : (
         <Card variant="flush">
-          <ul className="divide-y divide-slate-200">
+          <ul className="divide-y divide-line">
             {entries?.map((entry) => (
               <li key={entry.id} className="flex items-center gap-3 px-4 py-3">
                 <div className="min-w-0 flex-1">

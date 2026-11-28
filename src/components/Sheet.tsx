@@ -51,7 +51,7 @@ export function Sheet({ open, title, onClose, children, nested }: Props) {
         // scales in place on desktop where it's a centred dialog. Capped at
         // the viewport's height: the header stays put and the body scrolls,
         // so a long form never runs off a phone screen with Save out of reach.
-        className={`relative flex max-h-[90dvh] w-full max-w-md flex-col rounded-t-2xl bg-white shadow-overlay sm:rounded-2xl ${
+        className={`relative flex max-h-[90dvh] w-full max-w-md flex-col rounded-t-2xl bg-surface shadow-overlay sm:rounded-2xl ${
           entering
             ? 'animate-slide-up sm:animate-scale-in'
             : 'animate-slide-down sm:animate-scale-out'
@@ -63,7 +63,7 @@ export function Sheet({ open, title, onClose, children, nested }: Props) {
             type="button"
             onClick={onClose}
             aria-label={t('common.close')}
-            className="rounded-lg px-2 py-1 text-muted transition hover:bg-slate-100 hover:text-ink"
+            className="rounded-lg px-2 py-1 text-muted transition hover:bg-surface-2 hover:text-ink"
           >
             ✕
           </button>

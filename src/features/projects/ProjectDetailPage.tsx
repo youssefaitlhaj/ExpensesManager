@@ -65,7 +65,7 @@ export function ProjectDetailPage() {
 
   return (
     <section className="flex flex-col gap-4">
-      <Link to="/projects" className="text-sm text-accent hover:text-accent-soft">
+      <Link to="/projects" className="text-sm text-accent-ink hover:text-accent-ink/80">
         {t('projects.backLink')}
       </Link>
 

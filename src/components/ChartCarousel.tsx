@@ -111,7 +111,7 @@ export function ChartCarousel({ children, label }: Props) {
             type="button"
             aria-label={t('charts.previousChart')}
             onClick={() => go(-1)}
-            className="absolute -left-4 top-[10.25rem] z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-slate-200 bg-white text-lg leading-none text-muted shadow-card transition hover:bg-slate-50 active:scale-95 md:hidden"
+            className="absolute -left-4 top-[10.25rem] z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface text-lg leading-none text-muted shadow-card transition hover:bg-surface-2 active:scale-95 md:hidden"
           >
             ‹
           </button>
@@ -119,7 +119,7 @@ export function ChartCarousel({ children, label }: Props) {
             type="button"
             aria-label={t('charts.nextChart')}
             onClick={() => go(1)}
-            className="absolute -right-4 top-[10.25rem] z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-slate-200 bg-white text-lg leading-none text-muted shadow-card transition hover:bg-slate-50 active:scale-95 md:hidden"
+            className="absolute -right-4 top-[10.25rem] z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface text-lg leading-none text-muted shadow-card transition hover:bg-surface-2 active:scale-95 md:hidden"
           >
             ›
           </button>
@@ -129,7 +129,7 @@ export function ChartCarousel({ children, label }: Props) {
               <span
                 key={i}
                 className={`h-1.5 rounded-full transition-all ${
-                  i === index ? 'w-4 bg-accent' : 'w-1.5 bg-slate-300'
+                  i === index ? 'w-4 bg-accent' : 'w-1.5 bg-line-strong'
                 }`}
               />
             ))}

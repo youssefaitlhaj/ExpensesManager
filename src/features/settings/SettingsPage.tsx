@@ -217,7 +217,7 @@ export function SettingsPage() {
           {t('settings.saveHintSuffix')}
         </p>
 
-        <div className="flex gap-6 rounded-lg bg-slate-50 px-3 py-2.5 text-sm">
+        <div className="flex gap-6 rounded-lg bg-surface-2 px-3 py-2.5 text-sm">
           <span>
             {t('settings.saving')}{' '}
             <span data-testid="save-preview" className="font-medium text-good">
@@ -226,7 +226,7 @@ export function SettingsPage() {
           </span>
           <span>
             {t('settings.fun')}{' '}
-            <span data-testid="fun-preview" className="font-medium text-accent">
+            <span data-testid="fun-preview" className="font-medium text-accent-ink">
               {formatMoney(preview.funCents, currency, settings.locale)}
             </span>
           </span>
@@ -242,10 +242,10 @@ export function SettingsPage() {
 
       <Card stagger={3} className="gap-2">
         <CardTitle>{t('settings.manage')}</CardTitle>
-        <Link to="/categories" className="text-sm text-accent transition hover:text-accent-soft">
+        <Link to="/categories" className="text-sm text-accent-ink transition hover:text-accent-ink/80">
           {t('nav.categories')}
         </Link>
-        <Link to="/recurring" className="text-sm text-accent transition hover:text-accent-soft">
+        <Link to="/recurring" className="text-sm text-accent-ink transition hover:text-accent-ink/80">
           {t('settings.manageRecurring')}
         </Link>
       </Card>

@@ -37,9 +37,9 @@ export function ExpenseList({ expenses, currency, locale, onEdit, onDelete }: Pr
             key={day}
             role="group"
             aria-label={day}
-            className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-card"
+            className="overflow-hidden rounded-xl border border-line bg-surface shadow-card"
           >
-            <header className="flex items-center justify-between border-b border-slate-100 px-4 py-2">
+            <header className="flex items-center justify-between border-b border-line px-4 py-2">
               <h3 className="text-xs font-medium uppercase tracking-wide text-muted">
                 {new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short' })
                   .format(new Date(`${day}T00:00:00`))}
@@ -49,7 +49,7 @@ export function ExpenseList({ expenses, currency, locale, onEdit, onDelete }: Pr
               </span>
             </header>
 
-            <ul className="divide-y divide-slate-100">
+            <ul className="divide-y divide-line">
               {items.map((expense) => (
                 <li key={expense.id} className="flex items-center gap-3 px-4 py-3">
                   <span

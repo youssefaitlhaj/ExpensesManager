@@ -191,7 +191,7 @@ export function SandboxPage() {
         />
       ) : (
         <Card variant="flush" stagger={2}>
-          <ul className="divide-y divide-slate-200">
+          <ul className="divide-y divide-line">
             {items.map((item) => (
               <li key={item.id} className="flex items-center gap-3 px-4 py-3">
                 <p className="min-w-0 flex-1 truncate text-sm">{item.label}</p>
@@ -221,7 +221,7 @@ export function SandboxPage() {
           onChange={(e) => setSalaryInput(e.target.value)}
         />
 
-        <div className="grid grid-cols-2 gap-4 border-t border-slate-100 pt-3 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-4 border-t border-line pt-3 sm:grid-cols-3">
           <div>
             <CardLabel>{t('sandbox.expenses')}</CardLabel>
             <p data-testid="sandbox-expenses" className="text-lg font-semibold tabular-nums">
@@ -236,13 +236,13 @@ export function SandboxPage() {
           </div>
           <div>
             <CardLabel>{t('sandbox.fun')}</CardLabel>
-            <p data-testid="sandbox-fun" className="text-lg font-semibold tabular-nums text-accent">
+            <p data-testid="sandbox-fun" className="text-lg font-semibold tabular-nums text-accent-ink">
               <Money cents={funCents} currency={currency} locale={locale} />
             </p>
           </div>
         </div>
 
-        <div className="border-t border-slate-100 pt-3">
+        <div className="border-t border-line pt-3">
           <div className="flex items-baseline justify-between gap-3">
             <CardLabel>{t('sandbox.savings')}</CardLabel>
             <p data-testid="sandbox-save" className="text-lg font-semibold tabular-nums text-good">
@@ -274,7 +274,7 @@ export function SandboxPage() {
 
         <MonthsSlider id="sandbox-months" months={months} onChange={setMonths} />
 
-        <div className="grid grid-cols-2 gap-4 border-t border-slate-100 pt-3">
+        <div className="grid grid-cols-2 gap-4 border-t border-line pt-3">
           <div>
             <CardLabel>{t('sandbox.savings')}</CardLabel>
             <p data-testid="sandbox-save-after" className="text-lg font-semibold tabular-nums text-good">
@@ -287,7 +287,7 @@ export function SandboxPage() {
           </div>
           <div>
             <CardLabel>{t('sandbox.fun')}</CardLabel>
-            <p data-testid="sandbox-fun-after" className="text-lg font-semibold tabular-nums text-accent">
+            <p data-testid="sandbox-fun-after" className="text-lg font-semibold tabular-nums text-accent-ink">
               <Money
                 cents={funAfterMonths[funAfterMonths.length - 1].balanceCents}
                 currency={currency}

@@ -8,11 +8,11 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
 const styles = {
   // `accent-deep` on hover rather than a lighter tint: darkening reads as
   // "pressed" and keeps white text well clear of the contrast floor.
-  primary: 'bg-accent text-white hover:bg-accent-deep shadow-card hover:shadow-card-hover',
-  secondary: 'bg-white text-ink border border-slate-300 hover:bg-slate-50 hover:border-slate-400',
-  danger: 'bg-bad text-white hover:bg-red-700 shadow-card hover:shadow-card-hover',
+  primary: 'bg-accent text-on-accent hover:bg-accent-deep shadow-card hover:shadow-card-hover',
+  secondary: 'bg-surface text-ink border border-line-strong hover:bg-surface-2',
+  danger: 'bg-bad text-white hover:bg-bad/90 shadow-card hover:shadow-card-hover',
   // Gold carries ink text, never white — white on this gold fails contrast.
-  gold: 'bg-gold text-ink hover:bg-gold-bright shadow-card hover:shadow-card-hover',
+  gold: 'bg-highlight text-ink hover:bg-highlight/80 shadow-card hover:shadow-card-hover',
 }
 
 const sizes = {
@@ -28,7 +28,7 @@ export function Button({ variant = 'primary', size = 'md', className = '', ...pr
                   active:scale-[0.97]
                   disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100
                   focus-visible:outline-none focus-visible:ring-2
-                  focus-visible:ring-offset-2 focus-visible:ring-accent
+                  focus-visible:ring-offset-2 focus-visible:ring-accent-ink
                   ${sizes[size]} ${styles[variant]} ${className}`}
     />
   )

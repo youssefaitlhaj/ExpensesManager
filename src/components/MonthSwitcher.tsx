@@ -13,7 +13,7 @@ export function MonthSwitcher() {
         type="button"
         aria-label={t('app.previousMonth')}
         onClick={() => setMonth(addMonths(month, -1))}
-        className="rounded-lg px-3 py-1.5 text-lg leading-none text-muted hover:bg-slate-100"
+        className="rounded-lg px-3 py-1.5 text-lg leading-none text-muted hover:bg-surface-2"
       >
         ‹
       </button>
@@ -31,7 +31,7 @@ export function MonthSwitcher() {
             aria-haspopup="dialog"
             aria-expanded={open}
             onClick={toggle}
-            className="min-w-[9rem] rounded-lg px-2 py-1.5 text-center text-sm font-medium capitalize transition hover:bg-slate-100"
+            className="min-w-[9rem] rounded-lg px-2 py-1.5 text-center text-sm font-medium capitalize transition hover:bg-surface-2"
           >
             {monthLabel(month, localeForLanguage(language))}
           </button>
@@ -41,7 +41,7 @@ export function MonthSwitcher() {
         type="button"
         aria-label={t('app.nextMonth')}
         onClick={() => setMonth(addMonths(month, 1))}
-        className="rounded-lg px-3 py-1.5 text-lg leading-none text-muted hover:bg-slate-100"
+        className="rounded-lg px-3 py-1.5 text-lg leading-none text-muted hover:bg-surface-2"
       >
         ›
       </button>

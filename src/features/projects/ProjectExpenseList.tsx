@@ -31,7 +31,7 @@ export function ProjectExpenseList({ expenses, currency, locale, onEdit, onDelet
   return (
     <>
       <Card variant="flush">
-        <ul className="divide-y divide-slate-100">
+        <ul className="divide-y divide-line">
           {expenses.map((expense) => (
             <li key={expense.id} className="flex items-center gap-3 px-4 py-3">
               <div className="min-w-0 flex-1">

@@ -8,7 +8,7 @@ const BAR_COLOR = {
   ok: 'bg-good',
   warning: 'bg-warn',
   over: 'bg-bad',
-  none: 'bg-slate-300',
+  none: 'bg-line-strong',
 } as const
 
 export function BudgetBars({ data }: { data: DashboardPayload }) {
@@ -46,7 +46,7 @@ export function BudgetBars({ data }: { data: DashboardPayload }) {
                   aria-valuemin={0}
                   aria-valuemax={100}
                   data-level={level}
-                  className="h-2 overflow-hidden rounded-full bg-slate-100"
+                  className="h-2 overflow-hidden rounded-full bg-surface-2"
                 >
                   {/* Grows into place on load and eases whenever spending
                       moves it, so a budget filling up is something you see
@@ -63,7 +63,7 @@ export function BudgetBars({ data }: { data: DashboardPayload }) {
       )}
 
       {unbudgeted.length > 0 && (
-        <p data-testid="unbudgeted" className="border-t border-slate-100 pt-3 text-xs text-muted">
+        <p data-testid="unbudgeted" className="border-t border-line pt-3 text-xs text-muted">
           {t('dashboard.noBudgetPrefix')} {unbudgeted.map((c) => c.name).join(', ')}
         </p>
       )}

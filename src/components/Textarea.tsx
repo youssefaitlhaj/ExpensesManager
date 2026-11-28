@@ -29,8 +29,8 @@ export const Textarea = forwardRef<HTMLTextAreaElement, Props>(function Textarea
         ref={ref}
         aria-invalid={error ? true : undefined}
         aria-errormessage={error ? `${areaId}-error` : undefined}
-        className={`rounded-lg border border-slate-300 px-3 py-2.5 text-base
-                    focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30 ${className}`}
+        className={`rounded-lg border border-line-strong px-3 py-2.5 text-base
+                    focus:border-accent-ink focus:outline-none focus:ring-2 focus:ring-accent-ink/30 ${className}`}
       />
       {error && (
         <p id={`${areaId}-error`} role="alert" className="text-sm text-bad">

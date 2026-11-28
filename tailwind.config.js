@@ -1,3 +1,5 @@
+const token = (name) => `rgb(var(--${name}) / <alpha-value>)`
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
@@ -20,42 +22,37 @@ export default {
         '5xl': ['3rem', { lineHeight: '1', letterSpacing: '-0.03em' }],
       },
 
+      // Every colour is a theme token: a CSS variable holding RGB channels,
+      // set per colour theme and light/dark in index.css (src/lib/theme.tsx
+      // picks which). Channels rather than hex so opacity modifiers like
+      // `bg-bad/10` keep working. No component uses a fixed colour, so every
+      // theme restyles the whole app.
       colors: {
-        ink: '#12151c',
-        surface: '#ffffff',
-        muted: '#6b7280',
-
-        // Sampled from the Expenger logo (3D wallet: navy body, steel-blue
-        // facets, gold compartment), then contrast-verified by computation.
-        // These reuse the existing token NAMES so the whole app inherits the
-        // corrected palette without a rename sweep.
-        accent: '#1e3a5f', // primary — buttons, links, active (11.5:1 on white, both directions)
-        'accent-deep': '#0d1b2e', // chrome — sidebar, app bar (17.3:1 w/ white)
-        'accent-soft': '#2d5a8a', // hover on dark surfaces (7.1:1)
-        'brand-blue': '#3d7ab5', // bright facet — focus rings, chart accents (4.5:1)
-
-        // The previous gold (#d4a13a) measured 2.75:1 on white, so it could
-        // only ever be a fill. The logo's softer gold clears 9.6:1 against
-        // ink, which makes gold usable as a real UI color.
-        gold: '#d8b878', // fills, active nav (9.6:1 w/ ink text)
-        'gold-bright': '#e2c88f', // hover on gold fills (11.2:1 w/ ink)
-        'gold-deep': '#b8934e', // gold AS TEXT on navy chrome (6.0:1 on accent-deep)
-
-        good: '#12a150',
-        warn: '#d98b0b',
-        // Darker than `warn` — used for text on `bg-warn/15`, where the base
-        // `warn` hex only reaches ~2.4:1 contrast (fails WCAG AA 4.5:1).
-        'warn-text': '#92400e',
-        bad: '#d4344a',
+        canvas: token('canvas'), // page background, tinted per theme
+        surface: token('surface'), // cards, sheets, bars
+        'surface-2': token('surface-2'), // subtle fills: tracks, segmented controls, hovers
+        line: token('line'), // borders and dividers
+        'line-strong': token('line-strong'), // input borders
+        ink: token('ink'), // body text
+        muted: token('muted'), // secondary text (4.5:1 on surface and canvas)
+        accent: token('accent'), // primary fills: buttons, the add button
+        'accent-deep': token('accent-deep'), // hover on primary fills
+        'accent-ink': token('accent-ink'), // the accent as text, links, active nav
+        'on-accent': token('on-accent'), // text on primary fills
+        'accent-soft': token('accent-soft'), // tinted fill behind active nav and selections
+        highlight: token('highlight'), // the theme's second colour: savings, fun money
+        steel: token('steel'), // quiet data colour: projections, past bars
+        good: token('good'),
+        warn: token('warn'), // fills
+        'warn-text': token('warn-text'), // warning as text
+        bad: token('bad'),
       },
 
       boxShadow: {
-        // Navy-tinted rather than neutral black, so elevation reads as part
-        // of the brand.
-        card: '0 1px 2px 0 rgb(13 27 46 / 0.04), 0 1px 3px 0 rgb(13 27 46 / 0.06)',
-        'card-hover': '0 4px 10px -2px rgb(13 27 46 / 0.10), 0 2px 6px -2px rgb(13 27 46 / 0.06)',
-        lift: '0 4px 12px -2px rgb(13 27 46 / 0.12), 0 2px 6px -2px rgb(13 27 46 / 0.08)',
-        overlay: '0 20px 40px -12px rgb(13 27 46 / 0.28), 0 8px 16px -8px rgb(13 27 46 / 0.16)',
+        card: '0 1px 2px 0 rgb(0 0 0 / 0.04)',
+        'card-hover': '0 4px 10px -2px rgb(0 0 0 / 0.10), 0 2px 6px -2px rgb(0 0 0 / 0.06)',
+        lift: '0 4px 12px -2px rgb(0 0 0 / 0.14), 0 2px 6px -2px rgb(0 0 0 / 0.08)',
+        overlay: '0 20px 40px -12px rgb(0 0 0 / 0.32), 0 8px 16px -8px rgb(0 0 0 / 0.18)',
       },
 
       transitionTimingFunction: {

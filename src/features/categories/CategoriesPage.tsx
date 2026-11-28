@@ -34,7 +34,7 @@ export function CategoriesPage() {
         />
       ) : (
         <Card variant="flush">
-          <ul className="divide-y divide-slate-200">
+          <ul className="divide-y divide-line">
             {categories?.map((category) => (
               <li key={category.id} className="flex items-center gap-3 px-4 py-3">
                 <span

@@ -20,12 +20,189 @@
     U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-:root {
+/* Colour themes. Each block holds one theme in one mode as RGB channels,
+   read by the Tailwind tokens in tailwind.config.js. Evergreen light is the
+   default; src/lib/theme.tsx sets data-palette and data-theme on <html>.
+   Generated from one table and contrast-checked: ink, muted, accent-ink and
+   the status colours all clear 4.5:1 on surface (muted on canvas too). */
+:root, [data-palette="evergreen"][data-theme="light"] {
+  --canvas: 232 241 235;
+  --surface: 247 251 248;
+  --surface-2: 224 235 228;
+  --line: 209 224 214;
+  --line-strong: 185 204 191;
+  --ink: 15 26 20;
+  --muted: 82 98 90;
+  --accent: 31 92 69;
+  --accent-deep: 23 72 53;
+  --accent-ink: 31 92 69;
+  --on-accent: 255 255 255;
+  --accent-soft: 216 234 223;
+  --highlight: 217 164 65;
+  --steel: 156 197 178;
+  --good: 19 128 75;
+  --warn: 217 139 11;
+  --warn-text: 146 64 14;
+  --bad: 192 40 62;
   color-scheme: light;
 }
 
+[data-palette="evergreen"][data-theme="dark"] {
+  --canvas: 10 18 14;
+  --surface: 17 28 23;
+  --surface-2: 24 38 31;
+  --line: 34 52 43;
+  --line-strong: 47 70 57;
+  --ink: 230 238 233;
+  --muted: 154 174 163;
+  --accent: 44 122 91;
+  --accent-deep: 54 140 105;
+  --accent-ink: 143 211 179;
+  --on-accent: 255 255 255;
+  --accent-soft: 27 58 46;
+  --highlight: 226 182 92;
+  --steel: 79 138 114;
+  --good: 82 197 141;
+  --warn: 230 182 106;
+  --warn-text: 230 182 106;
+  --bad: 242 125 140;
+  color-scheme: dark;
+}
+
+[data-palette="navy"][data-theme="light"] {
+  --canvas: 232 238 245;
+  --surface: 248 250 253;
+  --surface-2: 225 232 241;
+  --line: 210 220 232;
+  --line-strong: 183 197 214;
+  --ink: 16 24 40;
+  --muted: 93 102 117;
+  --accent: 30 58 95;
+  --accent-deep: 13 27 46;
+  --accent-ink: 30 58 95;
+  --on-accent: 255 255 255;
+  --accent-soft: 220 230 242;
+  --highlight: 201 161 90;
+  --steel: 143 176 211;
+  --good: 19 128 75;
+  --warn: 217 139 11;
+  --warn-text: 146 64 14;
+  --bad: 192 40 62;
+  color-scheme: light;
+}
+
+[data-palette="navy"][data-theme="dark"] {
+  --canvas: 11 17 29;
+  --surface: 18 27 43;
+  --surface-2: 25 36 58;
+  --line: 35 49 73;
+  --line-strong: 49 65 94;
+  --ink: 232 236 242;
+  --muted: 155 167 185;
+  --accent: 47 106 163;
+  --accent-deep: 59 123 184;
+  --accent-ink: 141 184 232;
+  --on-accent: 255 255 255;
+  --accent-soft: 26 45 71;
+  --highlight: 216 184 120;
+  --steel: 95 134 179;
+  --good: 82 197 141;
+  --warn: 230 182 106;
+  --warn-text: 230 182 106;
+  --bad: 242 125 140;
+  color-scheme: dark;
+}
+
+[data-palette="graphite"][data-theme="light"] {
+  --canvas: 235 235 242;
+  --surface: 250 250 252;
+  --surface-2: 227 227 235;
+  --line: 214 214 224;
+  --line-strong: 189 189 201;
+  --ink: 17 17 19;
+  --muted: 90 90 99;
+  --accent: 24 24 27;
+  --accent-deep: 63 63 70;
+  --accent-ink: 79 70 229;
+  --on-accent: 255 255 255;
+  --accent-soft: 226 228 250;
+  --highlight: 99 102 241;
+  --steel: 180 180 188;
+  --good: 19 128 75;
+  --warn: 217 139 11;
+  --warn-text: 146 64 14;
+  --bad: 192 40 62;
+  color-scheme: light;
+}
+
+[data-palette="graphite"][data-theme="dark"] {
+  --canvas: 11 11 13;
+  --surface: 20 20 23;
+  --surface-2: 28 28 32;
+  --line: 42 42 48;
+  --line-strong: 58 58 66;
+  --ink: 237 237 239;
+  --muted: 160 160 171;
+  --accent: 236 236 239;
+  --accent-deep: 255 255 255;
+  --accent-ink: 165 180 252;
+  --on-accent: 17 17 19;
+  --accent-soft: 35 36 58;
+  --highlight: 129 140 248;
+  --steel: 82 82 91;
+  --good: 82 197 141;
+  --warn: 230 182 106;
+  --warn-text: 230 182 106;
+  --bad: 242 125 140;
+  color-scheme: dark;
+}
+
+[data-palette="ledger"][data-theme="light"] {
+  --canvas: 240 233 218;
+  --surface: 252 249 242;
+  --surface-2: 232 224 207;
+  --line: 220 210 190;
+  --line-strong: 196 183 158;
+  --ink: 28 26 22;
+  --muted: 94 88 72;
+  --accent: 15 76 92;
+  --accent-deep: 10 56 68;
+  --accent-ink: 15 76 92;
+  --on-accent: 255 255 255;
+  --accent-soft: 220 232 234;
+  --highlight: 201 133 58;
+  --steel: 157 192 200;
+  --good: 19 128 75;
+  --warn: 217 139 11;
+  --warn-text: 146 64 14;
+  --bad: 192 40 62;
+  color-scheme: light;
+}
+
+[data-palette="ledger"][data-theme="dark"] {
+  --canvas: 19 17 13;
+  --surface: 27 25 20;
+  --surface-2: 36 33 26;
+  --line: 52 48 38;
+  --line-strong: 71 65 51;
+  --ink: 238 233 222;
+  --muted: 171 163 145;
+  --accent: 42 116 134;
+  --accent-deep: 52 133 152;
+  --accent-ink: 140 200 214;
+  --on-accent: 255 255 255;
+  --accent-soft: 30 50 56;
+  --highlight: 217 160 102;
+  --steel: 76 122 134;
+  --good: 82 197 141;
+  --warn: 230 182 106;
+  --warn-text: 230 182 106;
+  --bad: 242 125 140;
+  color-scheme: dark;
+}
+
 body {
-  @apply bg-slate-50 font-sans text-ink antialiased;
+  @apply bg-canvas font-sans text-ink antialiased;
   /* Inter's disambiguated glyphs (cv11) and alternate digits — clearer at the
      small sizes this app uses for money and metadata. */
   font-feature-settings: 'cv11';
@@ -53,5 +230,78 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Native controls drawn in the theme instead of the OS's look. Selects, date
+   pickers and comboboxes are our own components; these cover what stays a
+   native element. */
+@layer base {
+  /* Number fields: no OS spinner arrows. */
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type='number'] {
+    -moz-appearance: textfield;
+  }
+  /* Search fields: no OS clear button. */
+  input[type='search']::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+  }
+  ::placeholder {
+    color: rgb(var(--muted) / 0.75);
+  }
+  ::selection {
+    background: rgb(var(--accent-soft));
+    color: rgb(var(--ink));
+  }
+  /* Scrollbars in the theme's colours. */
+  * {
+    scrollbar-color: rgb(var(--line-strong)) transparent;
+    scrollbar-width: thin;
+  }
+  /* Range sliders: a themed track and thumb. */
+  input[type='range'] {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 44px;
+    background: transparent;
+    cursor: pointer;
+  }
+  input[type='range']::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 999px;
+    background: rgb(var(--surface-2));
+  }
+  input[type='range']::-moz-range-track {
+    height: 6px;
+    border-radius: 999px;
+    background: rgb(var(--surface-2));
+  }
+  input[type='range']::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 22px;
+    height: 22px;
+    margin-top: -8px;
+    border-radius: 999px;
+    background: rgb(var(--accent));
+    border: 3px solid rgb(var(--surface));
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+  }
+  input[type='range']::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border-radius: 999px;
+    background: rgb(var(--accent));
+    border: 3px solid rgb(var(--surface));
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+  }
+  input[type='range']:focus-visible {
+    outline: none;
+  }
+  input[type='range']:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 4px rgb(var(--accent-ink) / 0.3);
   }
 }

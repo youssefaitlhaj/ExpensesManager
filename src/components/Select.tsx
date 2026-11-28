@@ -34,8 +34,8 @@ export const Select = forwardRef<HTMLSelectElement, Props>(function Select(
         ref={ref}
         aria-invalid={error ? true : undefined}
         aria-errormessage={error ? `${selectId}-error` : undefined}
-        className={`rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base transition
-                    focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30 ${className}`}
+        className={`rounded-lg border border-line-strong bg-surface px-3 py-2.5 text-base transition
+                    focus:border-accent-ink focus:outline-none focus:ring-2 focus:ring-accent-ink/30 ${className}`}
       >
         {children}
       </select>

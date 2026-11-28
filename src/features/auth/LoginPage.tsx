@@ -74,7 +74,7 @@ export function LoginPage() {
           type="button"
           aria-pressed={language === 'en'}
           onClick={() => setLanguage('en')}
-          className={`rounded-md px-2 py-1 transition ${language === 'en' ? 'bg-slate-100 font-medium text-ink' : 'text-muted hover:text-ink'}`}
+          className={`rounded-md px-2 py-1 transition ${language === 'en' ? 'bg-surface-2 font-medium text-ink' : 'text-muted hover:text-ink'}`}
         >
           {t('app.languageEnglish')}
         </button>
@@ -82,7 +82,7 @@ export function LoginPage() {
           type="button"
           aria-pressed={language === 'fr'}
           onClick={() => setLanguage('fr')}
-          className={`rounded-md px-2 py-1 transition ${language === 'fr' ? 'bg-slate-100 font-medium text-ink' : 'text-muted hover:text-ink'}`}
+          className={`rounded-md px-2 py-1 transition ${language === 'fr' ? 'bg-surface-2 font-medium text-ink' : 'text-muted hover:text-ink'}`}
         >
           {t('app.languageFrench')}
         </button>
@@ -132,7 +132,7 @@ export function LoginPage() {
         {mode === 'signin' ? t('login.noAccount') : t('login.hasAccount')}{' '}
         <button
           type="button"
-          className="font-medium text-accent underline"
+          className="font-medium text-accent-ink underline"
           onClick={() => {
             setMode(mode === 'signin' ? 'signup' : 'signin')
             setServerError(null)

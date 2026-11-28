@@ -14,7 +14,7 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
  */
 export function RowAction({ tone = 'default', className = '', ...props }: Props) {
   const toneClass =
-    tone === 'destructive' ? 'text-muted hover:text-bad' : 'text-accent hover:text-accent-soft'
+    tone === 'destructive' ? 'text-muted hover:text-bad' : 'text-accent-ink hover:text-accent-ink/80'
 
   return (
     <button

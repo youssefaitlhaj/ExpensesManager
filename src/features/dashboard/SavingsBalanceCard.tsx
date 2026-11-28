@@ -23,7 +23,7 @@ export function SavingsBalanceCard({ month, currency, locale }: Props) {
         action={
           <Link
             to={`/savings?month=${month}`}
-            className="text-xs font-medium text-accent transition hover:text-accent-soft"
+            className="text-xs font-medium text-accent-ink transition hover:text-accent-ink/80"
           >
             {t('settings.manage')}
           </Link>

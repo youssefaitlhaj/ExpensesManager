@@ -8,7 +8,7 @@ const BAR_COLOR = {
   ok: 'bg-good',
   warning: 'bg-warn',
   over: 'bg-bad',
-  none: 'bg-slate-300',
+  none: 'bg-line-strong',
 } as const
 
 /**
@@ -47,7 +47,7 @@ export function FunSpendingCard({ data }: { data: DashboardPayload }) {
           aria-valuemin={0}
           aria-valuemax={100}
           data-level={level}
-          className="h-2 overflow-hidden rounded-full bg-slate-100"
+          className="h-2 overflow-hidden rounded-full bg-surface-2"
         >
           <div
             className={`h-full rounded-full transition-[width] duration-700 ease-out ${BAR_COLOR[level]}`}
@@ -57,7 +57,7 @@ export function FunSpendingCard({ data }: { data: DashboardPayload }) {
       </div>
 
       {data.fun_categories.length > 0 ? (
-        <ul className="flex flex-col gap-1.5 border-t border-slate-100 pt-3 text-sm">
+        <ul className="flex flex-col gap-1.5 border-t border-line pt-3 text-sm">
           {data.fun_categories.map((category) => (
             <li key={category.category_id} className="flex items-center justify-between">
               <span className="flex items-center gap-2">
@@ -78,7 +78,7 @@ export function FunSpendingCard({ data }: { data: DashboardPayload }) {
           ))}
         </ul>
       ) : (
-        <p className="border-t border-slate-100 pt-3 text-xs text-muted">
+        <p className="border-t border-line pt-3 text-xs text-muted">
           {t('dashboard.noFunSpending')}
         </p>
       )}

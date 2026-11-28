@@ -7,7 +7,7 @@ const SIZES = {
 }
 
 /**
- * A brand-blue ring with one quarter left open, spinning. Replaces the bare
+ * A accent-ink ring with one quarter left open, spinning. Replaces the bare
  * word "Loading…", which the eye has to read before it means anything --
  * a turning circle is legible at a glance and in any language.
  *
@@ -29,7 +29,7 @@ export function Spinner({
     <span role="status" className={`inline-flex items-center ${className}`}>
       <span
         aria-hidden="true"
-        className={`${SIZES[size]} animate-spin rounded-full border-brand-blue/25 border-t-brand-blue`}
+        className={`${SIZES[size]} animate-spin rounded-full border-accent-ink/25 border-t-accent-ink`}
       />
       <span className="sr-only">{label ?? t('common.loading')}</span>
     </span>

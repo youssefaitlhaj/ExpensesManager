@@ -46,7 +46,7 @@ export function RecurringPage() {
         />
       ) : (
         <Card variant="flush">
-          <ul className="divide-y divide-slate-200">
+          <ul className="divide-y divide-line">
             {rules?.map((rule) => (
               <li key={rule.id} className="flex items-center gap-3 px-4 py-3">
                 <div className="min-w-0 flex-1">

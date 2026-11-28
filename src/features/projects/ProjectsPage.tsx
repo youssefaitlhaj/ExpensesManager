@@ -16,7 +16,7 @@ import { useProjectTotals } from './useProjectExpenses'
 import { ProjectForm } from './ProjectForm'
 
 const BAR_COLOR: Record<ProjectStatus, string> = {
-  none: 'bg-slate-300',
+  none: 'bg-line-strong',
   ok: 'bg-accent',
   warning: 'bg-warn',
   complete: 'bg-good',
@@ -82,7 +82,7 @@ export function ProjectsPage() {
               <Card key={project.id} stagger={(Math.min(index, 5) + 1) as 1 | 2 | 3 | 4 | 5 | 6}>
                 <Link
                   to={`/projects/${project.id}`}
-                  className="flex items-baseline justify-between gap-3 rounded-md focus:outline-none focus:ring-2 focus:ring-accent/30"
+                  className="flex items-baseline justify-between gap-3 rounded-md focus:outline-none focus:ring-2 focus:ring-accent-ink/30"
                 >
                   <span className="truncate font-medium text-ink">{project.name}</span>
                   <Money
@@ -101,7 +101,7 @@ export function ProjectsPage() {
                     aria-valuemin={0}
                     aria-valuemax={100}
                     data-level={status}
-                    className="h-2 overflow-hidden rounded-full bg-slate-100"
+                    className="h-2 overflow-hidden rounded-full bg-surface-2"
                   >
                     <div
                       className={`h-full rounded-full transition-[width] duration-700 ease-out ${BAR_COLOR[status]}`}

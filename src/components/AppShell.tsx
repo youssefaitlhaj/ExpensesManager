@@ -77,7 +77,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 className={({ isActive }) =>
                   `block rounded-lg px-3 py-2 text-sm transition ${
                     isActive
-                      ? 'bg-gold font-medium text-ink'
+                      ? 'bg-highlight font-medium text-ink'
                       : 'text-white/70 hover:bg-accent-soft hover:text-white'
                   }`
                 }
@@ -93,7 +93,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <SyncStatus />
         <SyncConflictGate />
 
-        <header className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3">
+        <header className="flex items-center justify-between border-b border-line bg-surface px-4 py-3">
           <Link to="/" className="flex items-center gap-2.5 text-base font-semibold tracking-tight md:hidden">
             <img src="/logo.png" alt="" aria-hidden="true" className="h-9 w-auto" />
             Expenger
@@ -158,7 +158,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               className={({ isActive }) =>
                 `block px-4 py-2.5 text-sm transition ${
                   isActive
-                    ? 'bg-gold font-medium text-ink'
+                    ? 'bg-highlight font-medium text-ink'
                     : 'text-white/80 hover:bg-accent-soft hover:text-white'
                 }`
               }
@@ -176,7 +176,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         onClick={() => setMenuOpen((open) => !open)}
         // White rather than navy: the logo is itself mostly navy, so on a dark
         // button its body would disappear and only the gold would read.
-        className="fixed bottom-4 right-4 z-30 flex h-14 w-14 items-center justify-center rounded-2xl border border-slate-200 bg-white shadow-lift transition hover:bg-slate-50 md:hidden"
+        className="fixed bottom-4 right-4 z-30 flex h-14 w-14 items-center justify-center rounded-2xl border border-line bg-surface shadow-lift transition hover:bg-surface-2 md:hidden"
       >
         <LogoMark open={menuOpen} className="h-9 w-auto" />
       </button>

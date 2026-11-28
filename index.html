@@ -11,7 +11,20 @@
       type="font/woff2"
       crossorigin
     />
-    <meta name="theme-color" content="#0d1b2e" />
+    <meta name="theme-color" content="#e8f1eb" />
+    <script>
+      // Apply the saved colour theme before first paint, so the page never
+      // flashes the default. Mirrors src/lib/theme.tsx.
+      (function () {
+        var palettes = ['evergreen', 'navy', 'graphite', 'ledger']
+        var p = null, a = null
+        try { p = localStorage.getItem('expenger.palette'); a = localStorage.getItem('expenger.appearance') } catch (e) {}
+        if (palettes.indexOf(p) < 0) p = 'evergreen'
+        var dark = a === 'dark' || (a !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.dataset.palette = p
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+      })()
+    </script>
     <meta name="description" content="Track your monthly salary, expenses, and budgets." />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />

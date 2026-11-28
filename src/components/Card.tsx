@@ -14,12 +14,12 @@ const STAGGER = ['', 'stagger-1', 'stagger-2', 'stagger-3', 'stagger-4', 'stagge
 
 /**
  * The single card treatment. Before this existed the string
- * `rounded-xl border border-slate-200 bg-white p-4` was retyped in 17 places
+ * `rounded-xl border border-line bg-surface p-4` was retyped in 17 places
  * across 4 diverging variants (gap-2 / gap-3 / gap-4 / no flex at all), which
  * is why card spacing drifted between pages.
  */
 export function Card({ children, variant = 'stack', stagger, className = '' }: Props) {
-  const base = 'rounded-xl border border-slate-200 bg-white shadow-card'
+  const base = 'rounded-xl border border-line bg-surface shadow-card'
   const shape = variant === 'stack' ? 'flex flex-col gap-3 p-4' : 'overflow-hidden'
   const motion = stagger ? `animate-rise-in ${STAGGER[stagger]}` : ''
 

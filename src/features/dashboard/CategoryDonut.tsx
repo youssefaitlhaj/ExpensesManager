@@ -80,7 +80,7 @@ export function CategoryDonut({ data }: { data: DashboardPayload }) {
         <caption className="sr-only">{t('dashboard.spendingByCategory')}</caption>
         <tbody>
           {slices.map((slice) => (
-            <tr key={slice.category_id} className="border-t border-slate-100">
+            <tr key={slice.category_id} className="border-t border-line">
               <td className="py-1.5">
                 <span
                   className="mr-2 inline-block h-2.5 w-2.5 rounded-full align-middle"

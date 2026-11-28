@@ -63,12 +63,12 @@ export function SummaryCard({ data }: { data: DashboardPayload }) {
         size="hero"
       />
 
-      <div className="grid grid-cols-2 gap-4 border-t border-slate-100 pt-4">
+      <div className="grid grid-cols-2 gap-4 border-t border-line pt-4">
         <Figure label={t('dashboard.salary')} cents={data.salary_cents} currency={currency} locale={locale} testId="summary-salary" />
         <Figure label={t('dashboard.spent')} cents={data.spent_cents} currency={currency} locale={locale} testId="summary-spent" />
       </div>
 
-      <div className="grid grid-cols-2 gap-4 border-t border-slate-100 pt-4">
+      <div className="grid grid-cols-2 gap-4 border-t border-line pt-4">
         <Figure
           label={t('dashboard.monthlySaving', { percent: savePercent })}
           cents={data.save_cents}
@@ -107,7 +107,7 @@ export function SummaryCard({ data }: { data: DashboardPayload }) {
 
       <p className="text-xs text-muted">{t('dashboard.recommendationsHint')}</p>
 
-      <div className="flex gap-6 border-t border-slate-100 pt-3 text-xs text-muted">
+      <div className="flex gap-6 border-t border-line pt-3 text-xs text-muted">
         <span>
           {t('dashboard.fixed')}{' '}
           <span data-testid="summary-fixed" className="font-medium text-ink">

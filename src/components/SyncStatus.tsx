@@ -63,7 +63,7 @@ export function SyncStatus() {
   return (
     <p
       role="status"
-      className="flex items-center justify-center gap-2 bg-brand-blue/10 px-4 py-2 text-center text-sm text-accent"
+      className="flex items-center justify-center gap-2 bg-accent-ink/10 px-4 py-2 text-center text-sm text-accent-ink"
     >
       <Spinner size="sm" label={t('app.syncing', { count: syncing })} />
       {t('app.syncing', { count: syncing })}

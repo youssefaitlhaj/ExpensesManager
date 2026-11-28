@@ -11,6 +11,7 @@ import { registerMutationDefaults } from '@/lib/registerMutations'
 import { installSyncGate } from '@/lib/syncGate'
 import { AuthProvider } from '@/features/auth/AuthProvider'
 import { SettingsI18nProvider } from '@/lib/i18n/SettingsI18nProvider'
+import { ThemeProvider } from '@/lib/theme'
 import App from './App'
 import './index.css'
 
@@ -29,11 +30,13 @@ createRoot(document.getElementById('root')!).render(
       persistOptions={persistOptions}
     >
       <BrowserRouter>
-        <AuthProvider>
-          <SettingsI18nProvider>
-            <App />
-          </SettingsI18nProvider>
-        </AuthProvider>
+        <ThemeProvider>
+          <AuthProvider>
+            <SettingsI18nProvider>
+              <App />
+            </SettingsI18nProvider>
+          </AuthProvider>
+        </ThemeProvider>
       </BrowserRouter>
     </PersistQueryClientProvider>
   </StrictMode>,

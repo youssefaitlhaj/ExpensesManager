@@ -69,7 +69,7 @@ export function SyncConflictDialog({ conflicts, onKeepServer, onKeepLocal, onDec
         role="alertdialog"
         aria-modal="true"
         aria-label={t('sync.conflictTitle')}
-        className={`relative flex max-h-[85vh] w-full max-w-md flex-col rounded-t-2xl bg-white p-5
+        className={`relative flex max-h-[85vh] w-full max-w-md flex-col rounded-t-2xl bg-surface p-5
                     shadow-overlay sm:rounded-2xl ${
                       entering
                         ? 'animate-slide-up sm:animate-scale-in'
@@ -85,16 +85,16 @@ export function SyncConflictDialog({ conflicts, onKeepServer, onKeepLocal, onDec
           type="button"
           onClick={() => setShowData((open) => !open)}
           aria-expanded={showData}
-          className="mt-3 self-start rounded-md text-sm font-medium text-accent underline
-                     underline-offset-2 hover:text-accent-soft focus:outline-none
-                     focus:ring-2 focus:ring-accent/30"
+          className="mt-3 self-start rounded-md text-sm font-medium text-accent-ink underline
+                     underline-offset-2 hover:text-accent-ink/80 focus:outline-none
+                     focus:ring-2 focus:ring-accent-ink/30"
         >
           {showData ? t('sync.hideChangedData') : t('sync.showChangedData')}
         </button>
 
         {showData && (
-          <div className="mt-3 flex-1 overflow-y-auto rounded-lg border border-slate-200 p-3">
-            <div className="flex justify-end gap-6 border-b border-slate-100 pb-1.5 text-xs font-medium uppercase tracking-wide text-muted">
+          <div className="mt-3 flex-1 overflow-y-auto rounded-lg border border-line p-3">
+            <div className="flex justify-end gap-6 border-b border-line pb-1.5 text-xs font-medium uppercase tracking-wide text-muted">
               <span>{t('sync.serverSide')}</span>
               <span>{t('sync.localSide')}</span>
             </div>

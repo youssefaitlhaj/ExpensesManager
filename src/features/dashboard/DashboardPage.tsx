@@ -37,7 +37,7 @@ export function DashboardPage() {
         action={
           <Link
             to={`/settings?month=${month}`}
-            className="rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-white shadow-card transition hover:bg-accent-soft active:scale-[0.97]"
+            className="rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-on-accent shadow-card transition hover:bg-accent-deep active:scale-[0.97]"
           >
             {t('dashboard.goToSettings')}
           </Link>

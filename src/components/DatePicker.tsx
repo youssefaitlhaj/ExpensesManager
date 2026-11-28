@@ -126,7 +126,7 @@ function usePopover(anchor: RefObject<HTMLElement | null>) {
           left: position?.left ?? -9999,
           width: `min(${PANEL_WIDTH}px, calc(100vw - ${MARGIN * 2}px))`,
         }}
-        className="z-[60] animate-scale-in rounded-2xl border border-slate-200 bg-white p-3 shadow-overlay"
+        className="z-[60] animate-scale-in rounded-2xl border border-line bg-surface p-3 shadow-overlay"
       >
         {children}
       </div>,
@@ -146,7 +146,7 @@ function NavButton({ label, onClick, children }: { label: string; onClick: () =>
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="flex h-8 w-8 items-center justify-center rounded-lg text-lg leading-none text-muted transition hover:bg-slate-100 hover:text-ink"
+      className="flex h-8 w-8 items-center justify-center rounded-lg text-lg leading-none text-muted transition hover:bg-surface-2 hover:text-ink"
     >
       {children}
     </button>
@@ -174,7 +174,7 @@ function Header({
           type="button"
           aria-label={titleLabel}
           onClick={onTitle}
-          className="flex items-center gap-1 rounded-lg px-2 py-1 text-sm font-semibold capitalize tracking-tight text-ink transition hover:bg-slate-100"
+          className="flex items-center gap-1 rounded-lg px-2 py-1 text-sm font-semibold capitalize tracking-tight text-ink transition hover:bg-surface-2"
         >
           {title}
           <span aria-hidden="true" className="text-xs text-muted">▾</span>
@@ -204,10 +204,10 @@ function ChoiceGrid({
           onClick={item.onSelect}
           className={`rounded-lg py-2.5 text-sm capitalize transition ${
             item.selected
-              ? 'bg-accent font-medium text-white shadow-card'
+              ? 'bg-accent font-medium text-on-accent shadow-card'
               : item.current
-                ? 'font-medium text-accent ring-1 ring-inset ring-gold hover:bg-slate-100'
-                : 'text-ink hover:bg-slate-100'
+                ? 'font-medium text-accent-ink ring-1 ring-inset ring-highlight hover:bg-surface-2'
+                : 'text-ink hover:bg-surface-2'
           }`}
         >
           {item.label}
@@ -302,7 +302,7 @@ function YearsView({
 }
 
 function Footer({ children }: { children: ReactNode }) {
-  return <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2">{children}</div>
+  return <div className="mt-3 flex items-center justify-between border-t border-line pt-2">{children}</div>
 }
 
 function FooterButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
@@ -310,7 +310,7 @@ function FooterButton({ onClick, children }: { onClick: () => void; children: Re
     <button
       type="button"
       onClick={onClick}
-      className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-accent transition hover:bg-slate-100"
+      className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-accent-ink transition hover:bg-surface-2"
     >
       {children}
     </button>
@@ -354,9 +354,9 @@ function Trigger({
       aria-invalid={error ? true : undefined}
       aria-errormessage={error ? `${id}-error` : undefined}
       onClick={onClick}
-      className={`flex items-center justify-between gap-2 rounded-lg border bg-white px-3 py-2.5 text-left text-base transition
-                  focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30
-                  ${open ? 'border-accent ring-2 ring-accent/30' : 'border-slate-300 hover:border-slate-400'}`}
+      className={`flex items-center justify-between gap-2 rounded-lg border bg-surface px-3 py-2.5 text-left text-base transition
+                  focus:border-accent-ink focus:outline-none focus:ring-2 focus:ring-accent-ink/30
+                  ${open ? 'border-accent-ink ring-2 ring-accent-ink/30' : 'border-line-strong hover:border-line-strong'}`}
     >
       <span className={value ? 'text-ink' : 'text-muted'}>{value ? display : placeholder}</span>
       <CalendarIcon />
@@ -530,14 +530,14 @@ export function DatePicker({ label, value, onChange, error, optional }: DatePick
                             aria-current={isToday ? 'date' : undefined}
                             onClick={() => pick(iso)}
                             className={`flex h-9 w-9 items-center justify-center rounded-full text-sm tabular-nums transition
-                                        focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue ${
+                                        focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-ink ${
                                           selected
-                                            ? 'bg-accent font-semibold text-white shadow-card'
+                                            ? 'bg-accent font-semibold text-on-accent shadow-card'
                                             : isToday
-                                              ? 'font-semibold text-accent ring-1 ring-inset ring-gold hover:bg-slate-100'
+                                              ? 'font-semibold text-accent-ink ring-1 ring-inset ring-highlight hover:bg-surface-2'
                                               : inMonth
-                                                ? 'text-ink hover:bg-slate-100'
-                                                : 'text-slate-300 hover:bg-slate-50 hover:text-muted'
+                                                ? 'text-ink hover:bg-surface-2'
+                                                : 'text-line-strong hover:bg-surface-2 hover:text-muted'
                                         }`}
                           >
                             {parts(iso)[2]}

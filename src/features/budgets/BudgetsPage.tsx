@@ -185,7 +185,7 @@ export function BudgetsPage() {
       </Card>
 
       <Card variant="flush">
-        <ul className="divide-y divide-slate-200">
+        <ul className="divide-y divide-line">
           {budgetableCategories.map((category) => (
             <li key={category.id} className="flex items-center gap-3 px-4 py-3">
               <span
@@ -205,7 +205,7 @@ export function BudgetsPage() {
                   value={drafts[category.id] ?? ''}
                   onChange={(e) => setDrafts((d) => ({ ...d, [category.id]: e.target.value }))}
                   onBlur={() => commit(category.id)}
-                  className="w-28 rounded-lg border border-slate-300 px-3 py-1.5 text-right text-sm tabular-nums"
+                  className="w-28 rounded-lg border border-line-strong px-3 py-1.5 text-right text-sm tabular-nums"
                 />
                 {errors[category.id] && (
                   <span role="alert" className="text-xs text-bad">{t(errors[category.id] as TranslationKey)}</span>

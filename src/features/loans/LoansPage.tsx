@@ -157,7 +157,7 @@ export function LoansPage() {
 
                 <MonthsSlider id="loans-impact-months" months={impactMonths} onChange={setImpactMonths} />
 
-                <div className="grid grid-cols-2 gap-4 border-t border-slate-100 pt-3">
+                <div className="grid grid-cols-2 gap-4 border-t border-line pt-3">
                   <div>
                     <CardLabel>{t('loans.withTheseLoans')}</CardLabel>
                     <p className="text-lg font-semibold tabular-nums">
@@ -204,7 +204,7 @@ export function LoansPage() {
           )}
 
           <Card variant="flush">
-            <ul className="divide-y divide-slate-200">
+            <ul className="divide-y divide-line">
               {loans.map((rule) => (
                 <li key={rule.id} className="flex items-center gap-3 px-4 py-3">
                   <div className="min-w-0 flex-1">

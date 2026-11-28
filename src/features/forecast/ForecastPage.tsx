@@ -113,7 +113,7 @@ export function ForecastPage() {
 
         <MonthsSlider id="forecast-months" months={months} onChange={setMonths} />
 
-        <div className="grid grid-cols-2 gap-4 border-t border-slate-100 pt-3">
+        <div className="grid grid-cols-2 gap-4 border-t border-line pt-3">
           <div>
             <CardLabel>
               <span className="mr-1.5 inline-block h-2 w-2 rounded-full align-middle" style={{ backgroundColor: '#1e3a5f' }} />
@@ -128,7 +128,7 @@ export function ForecastPage() {
               <span className="mr-1.5 inline-block h-2 w-2 rounded-full align-middle" style={{ backgroundColor: '#d8b878' }} />
               {t('forecast.withTheseNumbers')}
             </CardLabel>
-            <p data-testid="forecast-whatif" className="text-lg font-semibold tabular-nums text-accent">
+            <p data-testid="forecast-whatif" className="text-lg font-semibold tabular-nums text-accent-ink">
               <Money cents={whatIfLine[whatIfLine.length - 1].balanceCents} currency={currency} locale={locale} />
             </p>
           </div>
