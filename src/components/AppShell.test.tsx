@@ -1,106 +1,80 @@
-import { describe, it, expect } from 'vitest'
-import { render, screen, within, waitForElementToBeRemoved } from '@testing-library/react'
+import { describe, it, expect, vi } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AppShell } from './AppShell'
+
+vi.mock('@/features/expenses/ExpenseForm', () => ({
+  ExpenseForm: ({ defaultDate }: { defaultDate: string }) => <p>expense form for {defaultDate}</p>,
+}))
 
 function renderAt(entry: string) {
   // The shell reads the mutation queue to report what is waiting to sync.
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={client}>
-    <MemoryRouter initialEntries={[entry]}>
-      <Routes>
-        <Route
-          path="*"
-          element={
-            <AppShell>
-              <div>page content</div>
-            </AppShell>
-          }
-        />
-      </Routes>
-    </MemoryRouter>
+      <MemoryRouter initialEntries={[entry]}>
+        <Routes>
+          <Route
+            path="*"
+            element={
+              <AppShell>
+                <div>page content</div>
+              </AppShell>
+            }
+          />
+        </Routes>
+      </MemoryRouter>
     </QueryClientProvider>,
   )
 }
 
-describe('AppShell mobile sections menu', () => {
-  it('starts closed, showing only the toggle button', () => {
+// Both navs are in the DOM; CSS shows one per screen size.
+const tabBar = () => screen.getAllByRole('navigation', { name: 'Sections' }).find((n) => n.tagName === 'NAV')!
+const sidebar = () => screen.getAllByRole('complementary', { name: 'Sections' })[0]
+
+describe('AppShell', () => {
+  it('has a phone tab bar: Home, Expenses, add, Budgets, More', () => {
     renderAt('/?month=2026-07-01')
-    expect(screen.getByRole('button', { name: 'Open sections menu' })).toBeInTheDocument()
-    expect(screen.queryByRole('navigation', { name: 'Sections' })).not.toBeInTheDocument()
+    const bar = within(tabBar())
+    expect(bar.getAllByRole('link').map((l) => l.textContent)).toEqual(['Home', 'Expenses', 'Budgets', 'More'])
+    expect(bar.getByRole('button', { name: 'Add expense' })).toBeInTheDocument()
   })
 
-  it('opens to show all nine sections', async () => {
-    const user = userEvent.setup()
+  it('keeps the month on month-scoped tabs', () => {
     renderAt('/?month=2026-07-01')
+    expect(within(tabBar()).getByRole('link', { name: 'Expenses' })).toHaveAttribute('href', '/expenses?month=2026-07-01')
+    expect(within(tabBar()).getByRole('link', { name: 'More' })).toHaveAttribute('href', '/more')
+  })
 
-    await user.click(screen.getByRole('button', { name: 'Open sections menu' }))
+  it('marks More active on a section listed under it', () => {
+    renderAt('/recurring')
+    expect(within(tabBar()).getByRole('link', { name: 'More' })).toHaveAttribute('aria-current', 'page')
+  })
 
-    const menu = screen.getByRole('navigation', { name: 'Sections' })
-    for (const label of [
-      'Dashboard',
+  it('groups every section in the desktop sidebar', () => {
+    renderAt('/?month=2026-07-01')
+    const names = within(sidebar()).getAllByRole('link').map((l) => l.textContent)
+    expect(names).toEqual([
+      'Expenger',
+      'Home',
       'Expenses',
       'Budgets',
-      'Savings',
       'Recurring',
-      'Loans',
+      'Savings',
+      'Projects',
       'Forecast',
-      'Categories',
+      'Lent & borrowed',
       'Settings',
-    ]) {
-      expect(within(menu).getByRole('link', { name: label })).toBeInTheDocument()
-    }
+    ])
   })
 
-  it('closes after choosing a section', async () => {
+  it('opens the add-expense sheet from the tab bar, dated in the viewed month', async () => {
     const user = userEvent.setup()
     renderAt('/?month=2026-07-01')
-
-    await user.click(screen.getByRole('button', { name: 'Open sections menu' }))
-    const menu = screen.getByRole('navigation', { name: 'Sections' })
-    await user.click(within(menu).getByRole('link', { name: 'Categories' }))
-
-    // The menu now animates out, so it lingers in the tree for the length of
-    // the exit keyframe before unmounting.
-    await waitForElementToBeRemoved(() => screen.queryByRole('navigation', { name: 'Sections' }))
-    expect(screen.getByRole('button', { name: 'Open sections menu' })).toBeInTheDocument()
-  })
-
-  it('closes on overlay click without navigating', async () => {
-    const user = userEvent.setup()
-    renderAt('/?month=2026-07-01')
-
-    await user.click(screen.getByRole('button', { name: 'Open sections menu' }))
-    await user.click(document.querySelector('[aria-hidden="true"].bg-black\\/40')!)
-
-    await waitForElementToBeRemoved(() => screen.queryByRole('navigation', { name: 'Sections' }))
-    expect(screen.getByText('page content')).toBeInTheDocument()
-  })
-
-  it('closes on Escape', async () => {
-    const user = userEvent.setup()
-    renderAt('/?month=2026-07-01')
-
-    await user.click(screen.getByRole('button', { name: 'Open sections menu' }))
-    await user.keyboard('{Escape}')
-
-    await waitForElementToBeRemoved(() => screen.queryByRole('navigation', { name: 'Sections' }))
-  })
-
-  it('carries the current month into a month-scoped section link', async () => {
-    const user = userEvent.setup()
-    renderAt('/?month=2026-07-01')
-
-    await user.click(screen.getByRole('button', { name: 'Open sections menu' }))
-    const menu = screen.getByRole('navigation', { name: 'Sections' })
-
-    expect(within(menu).getByRole('link', { name: 'Expenses' })).toHaveAttribute(
-      'href',
-      '/expenses?month=2026-07-01',
-    )
-    expect(within(menu).getByRole('link', { name: 'Categories' })).toHaveAttribute('href', '/categories')
+    await user.click(within(tabBar()).getByRole('button', { name: 'Add expense' }))
+    expect(screen.getByRole('dialog', { name: 'Add expense' })).toBeInTheDocument()
+    expect(screen.getByText('expense form for 2026-07-01')).toBeInTheDocument()
   })
 })

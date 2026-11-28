@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
 import { CategoriesPage } from './CategoriesPage'
 import type { Category } from '@/lib/types'
 
@@ -41,7 +42,7 @@ describe('CategoriesPage', () => {
       error: null,
     }
 
-    render(<CategoriesPage />)
+    render(<MemoryRouter><CategoriesPage /></MemoryRouter>)
 
     expect(screen.getByText('Groceries')).toBeInTheDocument()
     expect(screen.getByText('Dining')).toBeInTheDocument()
@@ -55,7 +56,7 @@ describe('CategoriesPage', () => {
     }
     const user = userEvent.setup()
 
-    render(<CategoriesPage />)
+    render(<MemoryRouter><CategoriesPage /></MemoryRouter>)
     await user.click(screen.getByRole('button', { name: 'Archive' }))
 
     expect(archiveMutate).toHaveBeenCalledWith('cat-42')
@@ -64,7 +65,7 @@ describe('CategoriesPage', () => {
   it('renders the empty state when there are no categories', () => {
     categoriesResult = { data: [], isLoading: false, error: null }
 
-    render(<CategoriesPage />)
+    render(<MemoryRouter><CategoriesPage /></MemoryRouter>)
 
     expect(screen.getByText('No categories yet')).toBeInTheDocument()
   })

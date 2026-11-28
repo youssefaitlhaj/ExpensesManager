@@ -15,6 +15,7 @@ import { SettingsPage } from '@/features/settings/SettingsPage'
 import { SavingsPage } from '@/features/savings/SavingsPage'
 import { ProjectsPage } from '@/features/projects/ProjectsPage'
 import { ProjectDetailPage } from '@/features/projects/ProjectDetailPage'
+import { MorePage } from '@/features/more/MorePage'
 
 export default function App() {
   return (
@@ -42,6 +43,7 @@ export default function App() {
         <Route path="/sandbox" element={<SandboxPage />} />
         <Route path="/categories" element={<CategoriesPage />} />
         <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/more" element={<MorePage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
