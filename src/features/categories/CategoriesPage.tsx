@@ -11,7 +11,8 @@ import type { Category } from '@/lib/types'
 import { useCategories, useArchiveCategory } from './useCategories'
 import { CategoryForm } from './CategoryForm'
 
-export function CategoriesPage() {
+/** Categories. Shown inside Settings (`embedded`), under a section heading instead of a page title. */
+export function CategoriesPage({ embedded = false }: { embedded?: boolean }) {
   const { t } = useTranslation()
   const { data: categories, isLoading, error } = useCategories()
   const archive = useArchiveCategory()
@@ -22,10 +23,19 @@ export function CategoriesPage() {
 
   return (
     <section className="flex flex-col gap-4">
-      <PageHeader
-        title={t('categories.title')}
-        action={<Button onClick={() => setEditing('new')}>{t('categories.addCategory')}</Button>}
-      />
+      {embedded ? (
+        <div className="flex items-center justify-between gap-3 px-1 pt-2">
+          <h2 className="text-[12.5px] font-semibold uppercase tracking-[0.06em] text-muted">{t('categories.title')}</h2>
+          <Button size="sm" variant="secondary" onClick={() => setEditing('new')}>
+            {t('categories.addCategory')}
+          </Button>
+        </div>
+      ) : (
+        <PageHeader
+          title={t('categories.title')}
+          action={<Button onClick={() => setEditing('new')}>{t('categories.addCategory')}</Button>}
+        />
+      )}
 
       {categories?.length === 0 ? (
         <EmptyState

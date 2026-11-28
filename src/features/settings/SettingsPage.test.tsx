@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { SettingsPage } from './SettingsPage'
+import { ThemeProvider } from '@/lib/theme'
 
 const updateSettings = vi.fn()
 const setSalary = vi.fn()
@@ -26,6 +27,13 @@ vi.mock('./useSalary', () => ({
   useSetSalary: () => ({ mutateAsync: setSalary, isPending: false }),
 }))
 
+vi.mock('@/features/categories/useCategories', () => ({
+  useCategories: () => ({ data: [{ id: 'c1', name: 'Groceries', color: '#3b6ef6', is_fun: false }], isLoading: false, error: null }),
+  useCreateCategory: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useUpdateCategory: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useArchiveCategory: () => ({ mutate: vi.fn(), isPending: false }),
+}))
+
 vi.mock('@/features/auth/AuthProvider', () => ({
   useAuth: () => ({ user: { email: 'alice@test.dev' }, signOut: vi.fn() }),
 }))
@@ -35,7 +43,9 @@ function renderPage() {
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={['/settings?month=2026-07-01']}>
-        <SettingsPage />
+        <ThemeProvider>
+          <SettingsPage />
+        </ThemeProvider>
       </MemoryRouter>
     </QueryClientProvider>,
   )
@@ -241,5 +251,32 @@ describe('SettingsPage', () => {
 
     expect(await screen.findByText('Enter 0 to 100')).toBeInTheDocument()
     expect(updateSettings).not.toHaveBeenCalled()
+  })
+})
+
+describe('SettingsPage appearance', () => {
+  beforeEach(() => localStorage.clear())
+
+  it('defaults to Evergreen, following the device', () => {
+    renderPage()
+    expect(screen.getByRole('radio', { name: /Evergreen/ })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('button', { name: 'System' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('switches the colour theme and light/dark for this device', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(screen.getByRole('radio', { name: /Graphite/ }))
+    await user.click(screen.getByRole('button', { name: 'Dark' }))
+    expect(document.documentElement.dataset.palette).toBe('graphite')
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(localStorage.getItem('expenger.palette')).toBe('graphite')
+    expect(localStorage.getItem('expenger.appearance')).toBe('dark')
+  })
+
+  it('lists categories in Settings', () => {
+    renderPage()
+    expect(screen.getByRole('heading', { name: 'Categories' })).toBeInTheDocument()
+    expect(screen.getByText('Groceries')).toBeInTheDocument()
   })
 })

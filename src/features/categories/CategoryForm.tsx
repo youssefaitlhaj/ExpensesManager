@@ -8,6 +8,7 @@ import { mapDbError } from '@/lib/dbError'
 import { useTranslation, type TranslationKey } from '@/lib/i18n'
 import type { Category } from '@/lib/types'
 import { useCreateCategory, useUpdateCategory } from './useCategories'
+import { Checkbox } from '@/components/Checkbox'
 
 // Brand navy and gold lead, then the original spread of hues. Existing
 // swatches are kept as-is so categories already using them keep their color.
@@ -98,10 +99,9 @@ export function CategoryForm({ category, onDone }: { category?: Category; onDone
         </div>
       </fieldset>
 
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={isFun} onChange={(e) => setIsFun(e.target.checked)} />
+      <Checkbox checked={isFun} onChange={setIsFun}>
         {t('category.isFun')}
-      </label>
+      </Checkbox>
       <p className="-mt-2 text-xs text-muted">{t('category.isFunHint')}</p>
 
       {serverError && (

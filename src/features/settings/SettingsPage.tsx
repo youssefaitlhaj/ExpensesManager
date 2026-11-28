@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { Button } from '@/components/Button'
 import { Input } from '@/components/Input'
 import { Select } from '@/components/Select'
@@ -23,6 +22,9 @@ import {
 import { useSettings, useUpdateSettings } from './useSettings'
 import { useSalary, useSetSalary } from './useSalary'
 import { ImportExportCard } from './ImportExportCard'
+import { AppearanceCard } from './AppearanceCard'
+import { CategoriesPage } from '@/features/categories/CategoriesPage'
+import { Checkbox } from '@/components/Checkbox'
 
 const CURRENCIES = ['USD', 'EUR', 'GBP', 'MAD', 'CAD', 'AUD', 'CHF', 'JPY', 'SEK', 'AED']
 
@@ -140,20 +142,15 @@ export function SettingsPage() {
   }
 
   return (
-    <section className="flex flex-col gap-6">
+    <section className="flex flex-col gap-4">
       <PageHeader title={t('settings.title')} />
 
       <Card stagger={1}>
         <CardTitle>{t('settings.income')}</CardTitle>
 
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={salaryRecurring}
-            onChange={(e) => setSalaryRecurring(e.target.checked)}
-          />
+        <Checkbox checked={salaryRecurring} onChange={setSalaryRecurring}>
           {t('settings.sameSalary')}
-        </label>
+        </Checkbox>
         <p className="-mt-2 text-xs text-muted">{t('settings.sameSalaryHint')}</p>
 
         <Input
@@ -236,15 +233,12 @@ export function SettingsPage() {
         </div>
       </Card>
 
-      <Card stagger={3} className="gap-2">
-        <CardTitle>{t('settings.manage')}</CardTitle>
-        <Link to="/categories" className="text-sm text-accent-ink transition hover:text-accent-ink/80">
-          {t('nav.categories')}
-        </Link>
-        <Link to="/recurring" className="text-sm text-accent-ink transition hover:text-accent-ink/80">
-          {t('settings.manageRecurring')}
-        </Link>
-      </Card>
+      <AppearanceCard />
+
+      {/* Categories are set up rarely, so they live here rather than in the navigation. */}
+      <div id="categories">
+        <CategoriesPage embedded />
+      </div>
 
       <ImportExportCard />
 

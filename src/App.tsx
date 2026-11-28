@@ -4,7 +4,6 @@ import { RequireAuth } from '@/features/auth/RequireAuth'
 import { AppShell } from '@/components/AppShell'
 import { UpdatePrompt } from '@/components/UpdatePrompt'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
-import { CategoriesPage } from '@/features/categories/CategoriesPage'
 import { ExpensesPage } from '@/features/expenses/ExpensesPage'
 import { BudgetsPage } from '@/features/budgets/BudgetsPage'
 import { RecurringPage } from '@/features/recurring/RecurringPage'
@@ -39,7 +38,7 @@ export default function App() {
         <Route path="/projects/:id" element={<ProjectDetailPage />} />
         <Route path="/forecast" element={<ForecastPage />} />
         <Route path="/sandbox" element={<Navigate to="/forecast?mode=scenario" replace />} />
-        <Route path="/categories" element={<CategoriesPage />} />
+        <Route path="/categories" element={<Navigate to="/settings#categories" replace />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/more" element={<MorePage />} />
       </Route>
