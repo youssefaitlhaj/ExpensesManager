@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ProjectForm } from './ProjectForm'
+import { pickOption } from '@/test/pickOption'
 
 const createMutate = vi.fn()
 const updateMutate = vi.fn()
@@ -52,6 +53,7 @@ describe('ProjectForm', () => {
     expect(createMutate).toHaveBeenCalledWith({
       name: 'Driving licence',
       target_cents: 500000,
+      currency: null,
       started_on: '2026-08-17',
       note: null,
     })
@@ -136,6 +138,7 @@ describe('ProjectForm', () => {
         household_id: 'h',
         name: 'Driving licence',
         target_cents: 500000,
+        currency: null,
         started_on: '2026-03-01',
         note: null,
         created_at: '2026-03-01T00:00:00Z',
@@ -153,5 +156,16 @@ describe('ProjectForm', () => {
       expect.objectContaining({ id: 'p1', target_cents: 500000 }),
     )
     expect(createMutate).not.toHaveBeenCalled()
+  })
+
+  it('keeps a project in its own currency', async () => {
+    const user = userEvent.setup()
+    renderForm({ onDone: vi.fn() })
+    await user.type(screen.getByLabelText('Name'), 'Japan trip')
+    await pickOption(user, 'Currency', 'JPY')
+    await user.type(screen.getByLabelText('Target (optional)'), '650000')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    // Yen has no minor unit, so ¥650,000 is stored as 650000.
+    expect(createMutate).toHaveBeenCalledWith(expect.objectContaining({ currency: 'JPY', target_cents: 650000 }))
   })
 })

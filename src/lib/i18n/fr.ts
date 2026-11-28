@@ -424,6 +424,9 @@ export const fr: Record<keyof typeof en, string> = {
   'projects.nothingSpent': 'Rien de dépensé pour l’instant',
   'projects.nothingSpentDescription':
     'Ajoutez ce que vous avez déjà payé — frais, leçons, documents — et ce projet tiendra son propre total.',
+  'projects.currency': 'Devise',
+  'projects.currencyHint': 'Le projet garde sa propre devise. Rien n’est converti, et rien ne compte dans vos chiffres mensuels.',
+  'projects.currencyChangeHint': 'Changer de devise renomme les montants — rien n’est converti.',
   'projects.addExpense': 'Ajouter une dépense',
   'projects.newExpense': 'Nouvelle dépense',
   'projects.editExpense': 'Modifier la dépense',

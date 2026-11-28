@@ -119,6 +119,8 @@ export type Project = {
   name: string
   /** null means no target: the project shows a running total only. */
   target_cents: number | null
+  /** The project's own currency; null means the household's. Never converted. */
+  currency: string | null
   started_on: string
   note: string | null
   created_at: string

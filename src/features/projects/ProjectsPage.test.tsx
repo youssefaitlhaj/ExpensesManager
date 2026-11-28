@@ -34,6 +34,7 @@ const project = (over: Partial<Project>): Project => ({
   household_id: 'h',
   name: 'Driving licence',
   target_cents: 500000,
+  currency: null,
   started_on: '2026-08-01',
   note: null,
   created_at: '2026-08-01T00:00:00Z',

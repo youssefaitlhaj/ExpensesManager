@@ -2,28 +2,28 @@ import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/Button'
 import { Input } from '@/components/Input'
 import { DatePicker } from '@/components/DatePicker'
-import { parseAmount } from '@/lib/money'
+import { parseAmount, toAmountInput } from '@/lib/money'
 import { mapDbError } from '@/lib/dbError'
 import { useTranslation, type TranslationKey } from '@/lib/i18n'
-import { useSettings } from '@/features/settings/useSettings'
 import type { ProjectExpense } from '@/lib/types'
 import { useCreateProjectExpense, useUpdateProjectExpense } from './useProjectExpenses'
 
 type Props = {
   projectId: string
+  /** The project's currency: amounts are typed and kept in it. */
+  currency: string
   expense?: ProjectExpense
   defaultDate: string
   onDone: () => void
 }
 
-export function ProjectExpenseForm({ projectId, expense, defaultDate, onDone }: Props) {
+export function ProjectExpenseForm({ projectId, currency, expense, defaultDate, onDone }: Props) {
   const { t } = useTranslation()
-  const { data: settings } = useSettings()
   const create = useCreateProjectExpense(projectId)
   const update = useUpdateProjectExpense(projectId)
 
   const [label, setLabel] = useState(expense?.label ?? '')
-  const [amount, setAmount] = useState(expense ? (expense.amount_cents / 100).toFixed(2) : '')
+  const [amount, setAmount] = useState(expense ? toAmountInput(expense.amount_cents, currency) : '')
   const [date, setDate] = useState(expense?.occurred_on ?? defaultDate)
   const [note, setNote] = useState(expense?.note ?? '')
 
@@ -44,7 +44,7 @@ export function ProjectExpenseForm({ projectId, expense, defaultDate, onDone }: 
 
     let cents: number
     try {
-      cents = parseAmount(amount, settings?.currency ?? 'USD')
+      cents = parseAmount(amount, currency)
     } catch (err) {
       setAmountError((err as Error).message)
       return

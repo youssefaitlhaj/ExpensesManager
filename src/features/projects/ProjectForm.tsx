@@ -9,6 +9,8 @@ import { useTranslation, type TranslationKey } from '@/lib/i18n'
 import { useSettings } from '@/features/settings/useSettings'
 import type { Project } from '@/lib/types'
 import { useCreateProject, useUpdateProject } from './useProjects'
+import { Select } from '@/components/Select'
+import { CURRENCIES, toAmountInput } from '@/lib/money'
 
 type Props = {
   project?: Project
@@ -25,8 +27,9 @@ export function ProjectForm({ project, onDone }: Props) {
   const update = useUpdateProject()
 
   const [name, setName] = useState(project?.name ?? '')
+  const [currency, setCurrency] = useState(project?.currency ?? settings?.currency ?? 'USD')
   const [target, setTarget] = useState(
-    project?.target_cents != null ? (project.target_cents / 100).toFixed(2) : '',
+    project?.target_cents != null ? toAmountInput(project.target_cents, project.currency ?? settings?.currency ?? 'USD') : '',
   )
   const [startedOn, setStartedOn] = useState(project?.started_on ?? todayISO())
   const [note, setNote] = useState(project?.note ?? '')
@@ -50,7 +53,7 @@ export function ProjectForm({ project, onDone }: Props) {
     let targetCents: number | null = null
     if (target.trim() !== '') {
       try {
-        targetCents = parseAmount(target, settings?.currency ?? 'USD')
+        targetCents = parseAmount(target, currency)
       } catch (err) {
         setTargetError((err as Error).message)
         return
@@ -64,6 +67,9 @@ export function ProjectForm({ project, onDone }: Props) {
     const payload = {
       name: name.trim(),
       target_cents: targetCents,
+      // Saved as null when it's the household's, so a project follows a later
+      // change of household currency unless it was given its own.
+      currency: currency === settings?.currency ? null : currency,
       started_on: startedOn,
       note: note.trim() === '' ? null : note.trim(),
     }
@@ -97,13 +103,23 @@ export function ProjectForm({ project, onDone }: Props) {
         onChange={(e) => setName(e.target.value)}
       />
 
-      <Input
-        label={t('projects.targetOptional')}
-        inputMode="decimal"
-        value={target}
-        error={targetError ? t(targetError as TranslationKey) : undefined}
-        onChange={(e) => setTarget(e.target.value)}
-      />
+      <div className="grid grid-cols-2 items-start gap-3 [&>*]:min-w-0">
+        <Input
+          label={t('projects.targetOptional')}
+          inputMode="decimal"
+          value={target}
+          error={targetError ? t(targetError as TranslationKey) : undefined}
+          onChange={(e) => setTarget(e.target.value)}
+        />
+        <Select
+          id="project-currency"
+          label={t('projects.currency')}
+          value={currency}
+          onChange={setCurrency}
+          options={[...new Set([settings?.currency ?? 'USD', ...CURRENCIES])].map((c) => ({ value: c, label: c }))}
+        />
+      </div>
+      <p className="-mt-2 text-xs text-muted">{project ? t('projects.currencyChangeHint') : t('projects.currencyHint')}</p>
 
       <DatePicker label={t('projects.startedOn')} value={startedOn} onChange={setStartedOn} />
 

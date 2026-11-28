@@ -47,6 +47,7 @@ export type ProjectInput = {
   target_cents: number | null
   started_on: string
   note: string | null
+  currency: string | null
 }
 
 const createProject = defineMutation<ProjectInput, Project>({

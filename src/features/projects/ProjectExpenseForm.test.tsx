@@ -28,7 +28,7 @@ function renderForm(props: Parameters<typeof ProjectExpenseForm>[0]) {
   )
 }
 
-const base = { projectId: 'p1', defaultDate: '2026-08-17', onDone: vi.fn() }
+const base = { projectId: 'p1', currency: 'USD', defaultDate: '2026-08-17', onDone: vi.fn() }
 
 beforeEach(() => {
   vi.clearAllMocks()

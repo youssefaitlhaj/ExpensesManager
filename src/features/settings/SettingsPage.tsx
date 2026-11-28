@@ -21,12 +21,12 @@ import {
 } from '@/lib/i18n'
 import { useSettings, useUpdateSettings } from './useSettings'
 import { useSalary, useSetSalary } from './useSalary'
+import { CURRENCIES } from '@/lib/money'
 import { ImportExportCard } from './ImportExportCard'
 import { AppearanceCard } from './AppearanceCard'
 import { CategoriesPage } from '@/features/categories/CategoriesPage'
 import { Checkbox } from '@/components/Checkbox'
 
-const CURRENCIES = ['USD', 'EUR', 'GBP', 'MAD', 'CAD', 'AUD', 'CHF', 'JPY', 'SEK', 'AED']
 
 export function SettingsPage() {
   const { t } = useTranslation()

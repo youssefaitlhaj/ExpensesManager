@@ -63,6 +63,8 @@ export function ProjectDetailPage() {
       ? { from: list[list.length - 1].occurred_on, to: list[0].occurred_on }
       : undefined
 
+  const currency = project.currency ?? settings.currency
+
   return (
     <section className="flex flex-col gap-4">
       <Link to="/projects" className="text-sm text-accent-ink hover:text-accent-ink/80">
@@ -95,7 +97,7 @@ export function ProjectDetailPage() {
         name={project.name}
         spentCents={spent}
         targetCents={project.target_cents}
-        currency={settings.currency}
+        currency={currency}
         locale={settings.locale}
         range={range}
       />
@@ -113,7 +115,7 @@ export function ProjectDetailPage() {
       ) : (
         <ProjectExpenseList
           expenses={list}
-          currency={settings.currency}
+          currency={currency}
           locale={settings.locale}
           onEdit={setEditing}
           onDelete={(expenseId) => removeExpense.mutate({ id: expenseId })}
@@ -127,6 +129,7 @@ export function ProjectDetailPage() {
       >
         <ProjectExpenseForm
           projectId={project.id}
+          currency={currency}
           expense={editing && editing !== 'new' ? editing : undefined}
           defaultDate={todayISO()}
           onDone={() => setEditing(null)}

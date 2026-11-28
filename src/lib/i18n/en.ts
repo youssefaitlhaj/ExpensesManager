@@ -427,6 +427,9 @@ export const en = {
   'projects.nothingSpent': 'Nothing spent yet',
   'projects.nothingSpentDescription':
     "Add what you've paid so far — fees, lessons, documents — and this project will keep its own running total.",
+  'projects.currency': 'Currency',
+  'projects.currencyHint': 'The project keeps its own currency. Nothing is converted, and none of it counts toward your monthly figures.',
+  'projects.currencyChangeHint': 'Changing the currency relabels the amounts — nothing is converted.',
   'projects.addExpense': 'Add expense',
   'projects.newExpense': 'New expense',
   'projects.editExpense': 'Edit expense',

@@ -69,3 +69,21 @@ export function percentOf(part: number, whole: number): number {
   if (whole <= 0) return 0
   return (part / whole) * 100
 }
+
+/** Currencies offered wherever an amount can be in its own currency (projects, lent & borrowed). */
+export const CURRENCIES = ['USD', 'EUR', 'GBP', 'MAD', 'CAD', 'AUD', 'CHF', 'JPY', 'SEK', 'AED'] as const
+
+/** Minor units -> the major-unit string a form field starts with ("12.50", or "1350" for yen). */
+export function toAmountInput(cents: number, currency: string): string {
+  const digits =
+    new Intl.NumberFormat('en-US', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2
+  return (cents / 10 ** digits).toFixed(digits)
+}
+
+/** Totals in several currencies, never converted: "€132.00 · £40.00", the household's currency first. */
+export function formatPerCurrency(totals: Map<string, number>, first: string, locale: string): string {
+  const codes = [...totals.keys()].filter((c) => (totals.get(c) ?? 0) !== 0)
+  if (codes.length === 0) return formatMoney(0, first, locale)
+  codes.sort((a, b) => (a === first ? -1 : b === first ? 1 : a.localeCompare(b)))
+  return codes.map((c) => formatMoney(totals.get(c) ?? 0, c, locale)).join(' · ')
+}
