@@ -59,6 +59,21 @@ describe('ProjectForm', () => {
     })
   })
 
+  it('takes a long, multi-line note', async () => {
+    const user = userEvent.setup()
+    renderForm({ onDone: vi.fn() })
+    const note = `Quotes:\n${'Garage A 4200, Garage B 3900. '.repeat(10)}`.trim()
+
+    await user.type(screen.getByLabelText('Name'), 'Driving licence')
+    await user.click(screen.getByLabelText('Note (optional)'))
+    await user.paste(note)
+    expect(screen.getByText(`${1000 - note.length} characters left`)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(note.length).toBeGreaterThan(200)
+    expect(createMutate).toHaveBeenCalledWith(expect.objectContaining({ note }))
+  })
+
   it('hands the created project back so the caller can navigate to it', async () => {
     const onDone = vi.fn()
     const user = userEvent.setup()

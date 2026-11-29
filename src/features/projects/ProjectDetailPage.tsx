@@ -73,7 +73,7 @@ export function ProjectDetailPage() {
 
       <PageHeader
         title={project.name}
-        subtitle={project.note ?? undefined}
+        subtitle={project.note ? <span className="whitespace-pre-line">{project.note}</span> : undefined}
         action={
           <div className="flex shrink-0 items-center gap-2">
             <RowAction

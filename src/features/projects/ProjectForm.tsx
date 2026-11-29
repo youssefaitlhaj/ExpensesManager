@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/Button'
 import { Input } from '@/components/Input'
+import { Textarea } from '@/components/Textarea'
 import { DatePicker } from '@/components/DatePicker'
 import { parseAmount } from '@/lib/money'
 import { mapDbError } from '@/lib/dbError'
@@ -19,6 +20,9 @@ type Props = {
 
 // mapDbError's overrides are translation keys, not English text.
 const DUPLICATE_NAME = { '23505': 'errors.projectNameExists' }
+
+/** Matches projects_note_check (migration 0020). */
+const NOTE_MAX = 1000
 
 export function ProjectForm({ project, onDone }: Props) {
   const { t } = useTranslation()
@@ -123,12 +127,19 @@ export function ProjectForm({ project, onDone }: Props) {
 
       <DatePicker label={t('projects.startedOn')} value={startedOn} onChange={setStartedOn} />
 
-      <Input
-        label={t('expenses.noteOptional')}
-        maxLength={200}
-        value={note}
-        onChange={(e) => setNote(e.target.value)}
-      />
+      <div className="flex flex-col gap-1">
+        <Textarea
+          label={t('expenses.noteOptional')}
+          rows={4}
+          maxLength={NOTE_MAX}
+          className="resize-y"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+        />
+        <span className="self-end text-xs tabular-nums text-muted">
+          {t('expenses.charactersLeft', { count: NOTE_MAX - note.length })}
+        </span>
+      </div>
 
       {serverError && (
         <p role="alert" className="rounded-lg bg-bad/10 px-3 py-2 text-sm text-bad">
