@@ -53,7 +53,8 @@ export function DashboardPage() {
           savings balance lives on Savings, the month-by-month bars on
           Forecast, and fun money on Budgets. */}
       <HomeHero data={data} />
-      <div className="grid gap-4 md:grid-cols-2 md:items-start md:gap-5">
+      {/* Insights renders nothing on a quiet month; budgets then take the full row. */}
+      <div className="grid gap-4 md:grid-cols-2 md:items-start md:gap-5 md:[&>:only-child]:col-span-2">
         <InsightsCard data={data} history={history ?? []} categoryNames={namesOf(data, categories ?? [])} />
         <BudgetBars data={data} top={3} seeAllHref={`/budgets?month=${month}`} />
       </div>
