@@ -17,7 +17,11 @@ const july: DashboardPayload = {
   save_cents: 200000,
   fun_cents: 150000,
   fun_budget_cents: null,
-  categories: [],
+  categories: [
+    { category_id: 'c1', name: 'Rent', color: '#12a150', spent_cents: 80000, budget_cents: 100000 },
+    { category_id: 'c2', name: 'Groceries', color: '#d98b0b', spent_cents: 40000, budget_cents: 60000 },
+    { category_id: 'c3', name: 'Taxi', color: '#3366cc', spent_cents: 0, budget_cents: 10000 },
+  ],
   fun_categories: [],
 }
 
@@ -25,16 +29,17 @@ describe('HomeHero', () => {
   it('shows what is left and what it means per day for the days left', () => {
     render(<HomeHero data={july} today={new Date(2026, 6, 22)} />)
     expect(screen.getByText('Left to spend in July')).toBeInTheDocument()
-    expect(screen.getByTestId('home-left')).toHaveTextContent('$1,500.00')
+    // 170,000 budgeted - 120,000 spent.
+    expect(screen.getByTestId('home-left')).toHaveTextContent('$500.00')
     expect(screen.getByText('On track')).toBeInTheDocument()
-    // 31 - 22 = 9 days left; 150,000 / 9 = 16,666 cents a day.
-    expect(screen.getByText('About $167 a day for the 9 days left')).toBeInTheDocument()
+    // 31 - 22 = 9 days left; 50,000 / 9 = 5,555 cents a day.
+    expect(screen.getByText('About $56 a day for the 9 days left')).toBeInTheDocument()
   })
 
-  it('shows budgeted essentials not yet spent as still to come', () => {
-    render(<HomeHero data={july} today={new Date(2026, 6, 22)} />)
-    // 380,000 remaining - 200,000 saved - 150,000 left = 30,000 committed.
-    expect(screen.getByTestId('home-seg-committed')).toHaveTextContent('$300.00')
+  it('goes negative and flags it once spending passes the budgets', () => {
+    render(<HomeHero data={{ ...july, spent_cents: 200000 }} today={new Date(2026, 6, 22)} />)
+    expect(screen.getByTestId('home-left')).toHaveTextContent('-$300.00')
+    expect(screen.getByText('Over pace')).toBeInTheDocument()
   })
 
   it('flags a month spending faster than the salary covers', () => {

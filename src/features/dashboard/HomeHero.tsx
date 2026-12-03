@@ -1,39 +1,38 @@
 import { Money } from '@/components/Money'
 import { computeBurnRate } from '@/domain/burnRate'
 import { monthLabel } from '@/lib/dates'
+import { sumCents } from '@/lib/money'
 import { localeForLanguage, useTranslation } from '@/lib/i18n'
 import type { DashboardPayload } from '@/lib/types'
 
 /**
  * Home's headline: how much is left to spend this month.
  *
- * "Left to spend" is the dashboard's fun money — salary, minus what's spent,
- * minus the savings share, minus budgeted essentials not yet spent. It's the
- * figure the burn rate spreads over the days left, so the hero, its "about X
- * a day" note and the pace badge all agree. A bar under it shows where the
- * salary goes: spent, still to come, savings, left.
+ * "Left to spend" is the month's category budgets minus what's been spent on
+ * essentials (fun has its own budget and is left out). It goes negative when
+ * spending runs past the budgets. It's the figure the burn rate spreads over
+ * the days left, so the hero, its "about X a day" note and the pace badge all
+ * agree. A bar under it shows where the salary goes: spent, left, savings.
  */
 export function HomeHero({ data, today = new Date() }: { data: DashboardPayload; today?: Date }) {
   const { t, language } = useTranslation()
   const { currency, locale } = data
+  const left = sumCents(data.categories.map((c) => c.budget_cents ?? 0)) - data.spent_cents
   const burn = computeBurnRate({
     month: data.month,
     today,
     salaryCents: data.salary_cents,
     spentCents: data.spent_cents,
     savePercent: data.save_percent,
-    funCentsOverride: data.fun_cents,
+    funCentsOverride: left,
   })
   const monthName = monthLabel(data.month, localeForLanguage(language)).split(' ')[0]
-  const left = data.fun_cents
-  const committed = Math.max(0, data.remaining_cents - data.save_cents - data.fun_cents)
 
   const segments = [
     { key: 'spent', label: t('home.spent'), cents: data.spent_cents, color: 'bg-accent' },
-    { key: 'committed', label: t('home.stillToCome'), cents: committed, color: 'bg-steel' },
-    { key: 'save', label: t('home.savings'), cents: Math.max(0, data.save_cents), color: 'bg-highlight' },
     { key: 'left', label: t('home.left'), cents: Math.max(0, left), color: 'bg-good' },
-  ].filter((s) => s.key !== 'committed' || s.cents > 0)
+    { key: 'save', label: t('home.savings'), cents: Math.max(0, data.save_cents), color: 'bg-highlight' },
+  ]
   const base = Math.max(data.salary_cents, segments.reduce((sum, s) => sum + s.cents, 0), 1)
 
   const badge =

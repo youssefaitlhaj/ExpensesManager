@@ -10,13 +10,10 @@ export type BurnRateInput = {
   spentCents: number
   savePercent: number
   /**
-   * Overrides the fun-money split driving safePerDayCents. The dashboard's
-   * own fun_cents anticipates budgeted-but-not-yet-spent essential
-   * categories as already committed (see month_dashboard), which this
-   * function has no way to derive from spentCents alone -- passing it
-   * through keeps "Safe per day" consistent with the Monthly Fun figure
-   * shown elsewhere on the same dashboard. Falls back to splitRemaining's
-   * own (actual-spend-only) figure when omitted.
+   * Overrides the amount safePerDayCents spreads over the days left. Home
+   * passes its "left to spend" (budgets minus spend) so the per-day note
+   * agrees with the headline. Falls back to splitRemaining's fun share of
+   * salary minus spend when omitted.
    */
   funCentsOverride?: number
 }

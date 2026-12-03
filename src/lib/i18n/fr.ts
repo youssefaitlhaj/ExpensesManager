@@ -139,7 +139,6 @@ export const fr: Record<keyof typeof en, string> = {
   'home.leftToSpendIn': 'Reste à dépenser en {{month}}',
   'home.leftOverIn': 'Reste en {{month}}',
   'home.spent': 'Dépensé',
-  'home.stillToCome': 'À venir',
   'home.savings': 'Épargne',
   'home.left': 'Reste',
   'home.onTrack': 'Dans les clous',

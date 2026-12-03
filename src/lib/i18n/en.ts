@@ -143,7 +143,6 @@ export const en = {
   'home.leftToSpendIn': 'Left to spend in {{month}}',
   'home.leftOverIn': 'Left over in {{month}}',
   'home.spent': 'Spent',
-  'home.stillToCome': 'Still to come',
   'home.savings': 'Savings',
   'home.left': 'Left',
   'home.onTrack': 'On track',

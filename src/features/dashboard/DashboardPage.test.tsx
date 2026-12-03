@@ -109,9 +109,13 @@ describe('DashboardPage', () => {
   })
 
   it('leads with what is left to spend', () => {
-    state.data = populated
+    state.data = {
+      ...populated,
+      categories: [{ category_id: 'c1', name: 'Groceries', color: '#12a150', spent_cents: 40000, budget_cents: 150000 }],
+    }
     renderPage()
-    expect(screen.getByTestId('home-left')).toHaveTextContent('$1,520.00')
+    // 150,000 budgeted - 120,000 spent.
+    expect(screen.getByTestId('home-left')).toHaveTextContent('$300.00')
     expect(screen.getByTestId('home-seg-spent')).toHaveTextContent('$1,200.00')
     expect(screen.getByTestId('home-seg-save')).toHaveTextContent('$2,280.00')
   })
