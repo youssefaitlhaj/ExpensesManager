@@ -2,7 +2,9 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="icon" type="image/png" href="/icons/evergreen/favicon.png" />
+    <link rel="apple-touch-icon" href="/icons/evergreen/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link
       rel="preload"
@@ -14,7 +16,9 @@
     <meta name="theme-color" content="#e8f1eb" />
     <script>
       // Apply the saved colour theme before first paint, so the page never
-      // flashes the default. Mirrors src/lib/theme.tsx.
+      // flashes the default, and point the icon and manifest links (above) at
+      // that theme's, so adding the app to a home screen picks them up.
+      // Mirrors src/lib/theme.tsx and src/lib/palettes.ts.
       (function () {
         var palettes = ['evergreen', 'navy', 'graphite', 'ledger']
         var p = null, a = null
@@ -23,12 +27,15 @@
         var dark = a === 'dark' || (a !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)
         document.documentElement.dataset.palette = p
         document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+        var icons = '/icons/' + p + '/'
+        document.querySelector('link[rel="icon"]').href = icons + 'favicon.png'
+        document.querySelector('link[rel="apple-touch-icon"]').href = icons + 'apple-touch-icon.png'
+        document.querySelector('link[rel="manifest"]').href = p === 'evergreen' ? '/manifest.webmanifest' : '/manifest-' + p + '.webmanifest'
       })()
     </script>
     <meta name="description" content="Track your monthly salary, expenses, and budgets." />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>Expenger</title>
   </head>
   <body>

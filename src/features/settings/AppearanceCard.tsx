@@ -63,6 +63,7 @@ export function AppearanceCard() {
           )
         })}
       </div>
+      <p className="text-[13px] text-muted">{t('appearance.iconHint')}</p>
     </Card>
   )
 }

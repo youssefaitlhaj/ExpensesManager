@@ -8,6 +8,7 @@ import { MONTH_SCOPED, OVERVIEW, PLANNING, SETTINGS, isMoreSection, type Section
 import { ExpenseForm } from '@/features/expenses/ExpenseForm'
 import { SyncStatus } from './SyncStatus'
 import { SyncConflictGate } from './SyncConflictGate'
+import { Logo } from './Logo'
 import { LogoMark } from './LogoMark'
 import { Sheet } from './Sheet'
 import {
@@ -104,7 +105,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         className="sticky top-0 hidden h-screen w-[248px] shrink-0 flex-col gap-1 overflow-y-auto border-r border-line bg-surface px-3.5 py-5 md:flex"
       >
         <Link to={hrefFor('/')} className="mb-4 flex items-center gap-2.5 px-2">
-          <img src="/logo.png" alt="" aria-hidden="true" className="h-9 w-9 object-contain" />
+          <Logo className="h-9 w-9" />
           <span className="text-[17px] font-bold tracking-tight">Expenger</span>
         </Link>
         <button
@@ -143,7 +144,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 progress={Math.min(1, distance / PULL_THRESHOLD)}
                 ready={ready && !refreshing}
                 spinning={refreshing}
-                className="h-9 w-auto"
+                className="h-9 w-9"
               />
               <span role="status" className="sr-only">
                 {refreshing ? t('app.refreshing') : ready ? t('app.releaseToRefresh') : t('app.pullToRefresh')}

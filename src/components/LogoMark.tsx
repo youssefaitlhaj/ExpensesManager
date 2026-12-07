@@ -1,3 +1,5 @@
+import { LoadingMark } from './Logo'
+
 type Props = {
   /** Fully "open" (1) or at rest (0). Ignored when `progress` is supplied. */
   open?: boolean
@@ -11,12 +13,9 @@ type Props = {
 }
 
 /**
- * The Expenger logo used as an interactive mark.
- *
- * It's the real artwork rather than a drawn glyph, so the menu button and the
- * pull-to-refresh indicator read as unmistakably the same brand as the
- * sidebar and the app icon. Since a raster can't morph, every state is carried
- * by transform.
+ * The loading mark used as the pull-to-refresh indicator: the same ring e
+ * the Spinner turns, so a refresh reads as loading like everywhere else.
+ * Every state is carried by transform.
  *
  * The two looping states use CSS keyframes, which drive `transform`
  * themselves — so the gesture's inline transform steps aside while they run,
@@ -44,10 +43,7 @@ export function LogoMark({
   const looping = animation !== ''
 
   return (
-    <img
-      src="/logo.png"
-      alt=""
-      aria-hidden="true"
+    <LoadingMark
       className={`${className} ${animation}`}
       style={
         looping

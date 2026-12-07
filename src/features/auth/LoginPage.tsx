@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { supabase } from '@/lib/supabase'
 import { Button } from '@/components/Button'
 import { Input } from '@/components/Input'
+import { Logo } from '@/components/Logo'
 import { useTranslation, type TranslationKey } from '@/lib/i18n'
 import { useAuth } from './AuthProvider'
 
@@ -89,7 +90,7 @@ export function LoginPage() {
       </div>
 
       <header className="flex flex-col items-center text-center">
-        <img src="/logo.png" alt="Expenger" className="h-28 w-auto animate-rise-in" />
+        <Logo title="Expenger" className="h-28 w-28 animate-rise-in" />
         <h1 className="mt-4 text-2xl font-semibold tracking-tight">Expenger</h1>
         <p className="mt-1 text-sm text-muted">
           {mode === 'signin' ? t('login.signInSubtitle') : t('login.signUpSubtitle')}

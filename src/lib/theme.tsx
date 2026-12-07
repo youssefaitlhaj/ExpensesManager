@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { PALETTES, paletteAssets, type Palette } from './palettes'
 
 /**
  * Colour theme and light/dark, per device. Both live in localStorage rather
@@ -10,8 +11,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
  * lookup inline before first paint, so the page never flashes the default.
  */
 
-export const PALETTES = ['evergreen', 'navy', 'graphite', 'ledger'] as const
-export type Palette = (typeof PALETTES)[number]
+export { PALETTES, type Palette }
 export type Appearance = 'system' | 'light' | 'dark'
 export type Mode = 'light' | 'dark'
 
@@ -84,6 +84,16 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const meta = document.querySelector('meta[name="theme-color"]')
     if (meta && canvas) meta.setAttribute('content', `rgb(${canvas.split(/\s+/).join(',')})`)
   }, [palette, mode])
+
+  // The tab icon follows at once. The home-screen icon is read from these
+  // links only when the app is installed (iOS) or the browser next checks the
+  // manifest (Android): neither lets a page swap it immediately.
+  useEffect(() => {
+    const assets = paletteAssets(palette)
+    document.querySelector('link[rel="manifest"]')?.setAttribute('href', assets.manifest)
+    document.querySelector('link[rel="icon"]')?.setAttribute('href', assets.favicon)
+    document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute('href', assets.appleTouchIcon)
+  }, [palette])
 
   const setPalette = useCallback((p: Palette) => {
     safeSet(PALETTE_KEY, p)

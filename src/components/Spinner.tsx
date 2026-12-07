@@ -1,13 +1,14 @@
 import { useTranslation } from '@/lib/i18n'
+import { LoadingMark } from './Logo'
 
 const SIZES = {
-  sm: 'h-4 w-4 border-2',
-  md: 'h-6 w-6 border-2',
-  lg: 'h-10 w-10 border-[3px]',
+  sm: 'h-4 w-4',
+  md: 'h-6 w-6',
+  lg: 'h-10 w-10',
 }
 
 /**
- * A accent-ink ring with one quarter left open, spinning. Replaces the bare
+ * The ring-e loading mark, spinning, in the theme's colours. Replaces the bare
  * word "Loading…", which the eye has to read before it means anything --
  * a turning circle is legible at a glance and in any language.
  *
@@ -27,10 +28,7 @@ export function Spinner({
 
   return (
     <span role="status" className={`inline-flex items-center ${className}`}>
-      <span
-        aria-hidden="true"
-        className={`${SIZES[size]} animate-spin rounded-full border-accent-ink/25 border-t-accent-ink`}
-      />
+      <LoadingMark className={`${SIZES[size]} animate-spin`} />
       <span className="sr-only">{label ?? t('common.loading')}</span>
     </span>
   )

@@ -1,65 +1,72 @@
-"""Regenerate every app icon from brand/logo-source.png.
+"""Regenerate every app icon: the Wallet E logo, once per colour theme.
 
 Run from the repo root:  python3 brand/generate-icons.py
 
-The source is the real Expenger logo with a transparent background. PWA icons
-must be opaque, so everything here composites onto the brand navy.
+In the app the logo is an SVG coloured by the active theme (src/components/
+Logo.tsx). These PNGs are what the OS shows on the home screen and in the tab:
+one set per theme under public/icons/<palette>/, in that theme's light colours
+read from src/index.css. index.html links the set for the saved theme.
+Shapes are in the same 100-unit grid as Logo.tsx; keep the two in step.
 """
-from PIL import Image
+import os
+import re
+from PIL import Image, ImageDraw
 
-SRC = 'brand/logo-source.png'
-NAVY = (13, 27, 46, 255)  # accent-deep #0d1b2e
-SS = 4                    # supersample, then downsample for clean edges
-
-logo = Image.open(SRC).convert('RGBA')
-
-
-def fit(canvas_px, scale):
-    """Logo scaled to `scale` of the canvas, centred, aspect preserved."""
-    target = int(canvas_px * scale)
-    w, h = logo.size
-    ratio = min(target / w, target / h)
-    im = logo.resize((max(1, int(w * ratio)), max(1, int(h * ratio))), Image.LANCZOS)
-    layer = Image.new('RGBA', (canvas_px, canvas_px), (0, 0, 0, 0))
-    layer.paste(im, ((canvas_px - im.size[0]) // 2, (canvas_px - im.size[1]) // 2), im)
-    return layer
+PALETTES = ['evergreen', 'navy', 'graphite', 'ledger']  # src/lib/palettes.ts
+SS = 4  # supersample, then downsample for clean edges
+CSS = open('src/index.css').read()
 
 
-def icon(size, scale, radius_ratio=None):
+def colours(palette):
+    block = re.search(r'\[data-palette="%s"\]\[data-theme="light"\]\s*\{([^}]*)\}' % palette, CSS).group(1)
+    def var(name):
+        r, g, b = re.search(r'--%s:\s*(\d+) (\d+) (\d+);' % name, block).groups()
+        return (int(r), int(g), int(b), 255)
+    return {name: var(name) for name in ('accent', 'steel', 'on-accent', 'highlight')}
+
+
+def mark(c):
+    """(shape, colour, x, y, w, h, radius) in Logo.tsx's 100x100 grid."""
+    return [
+        ('rect', c['steel'], 26, 19, 44, 18, 5),
+        ('rect', c['on-accent'], 16, 29, 66, 50, 10),
+        ('rect', c['accent'], 27, 40, 6, 28, 2),
+        ('rect', c['accent'], 27, 40, 22, 6, 2),
+        ('rect', c['accent'], 27, 51, 17, 6, 2),
+        ('rect', c['accent'], 27, 62, 22, 6, 2),
+        ('rect', c['highlight'], 58, 43, 30, 22, 11),
+        ('circle', c['accent'], 70, 54, 4, 4, 0),
+    ]
+
+
+def icon(c, size, scale=1.0, rounded=True):
+    """The tile fills the canvas (rounded, or full bleed for OS-masked icons);
+    `scale` shrinks the wallet about the centre to keep it in a safe zone."""
     big = size * SS
-    if radius_ratio is None:
-        base = Image.new('RGBA', (big, big), NAVY)          # full bleed
-    else:
-        base = Image.new('RGBA', (big, big), (0, 0, 0, 0))   # rounded tile
-        from PIL import ImageDraw
-        ImageDraw.Draw(base).rounded_rectangle(
-            [0, 0, big - 1, big - 1], radius=radius_ratio * big, fill=NAVY)
-    base.alpha_composite(fit(big, scale))
-    return base.resize((size, size), Image.LANCZOS)
+    im = Image.new('RGBA', (big, big), (0, 0, 0, 0) if rounded else c['accent'])
+    draw = ImageDraw.Draw(im)
+    if rounded:
+        draw.rounded_rectangle([0, 0, big - 1, big - 1], radius=0.22 * big, fill=c['accent'])
+    u = big / 100 * scale
+    at = lambda v: big / 2 + (v - 50) * u
+    for kind, colour, x, y, w, h, r in mark(c):
+        if kind == 'circle':
+            draw.ellipse([at(x - w), at(y - h), at(x + w), at(y + h)], fill=colour)
+        else:
+            draw.rounded_rectangle([at(x), at(y), at(x + w), at(y + h)], radius=r * u, fill=colour)
+    return im.resize((size, size), Image.LANCZOS)
 
 
-def save(im, path):
-    """Palette-quantize before writing. This artwork is a 3D render, which
-    full-colour PNG stores terribly — the 512 icon was 219KB and drops to
-    30KB quantized, with no visible difference at any size it's displayed."""
-    im.quantize(colors=256, method=Image.FASTOCTREE,
-                dither=Image.FLOYDSTEINBERG).save(path, optimize=True)
-
-
-# Rounded tiles for contexts that don't apply their own mask.
-save(icon(192, 0.74, radius_ratio=112 / 512), 'public/icon-192.png')
-save(icon(512, 0.74, radius_ratio=112 / 512), 'public/icon-512.png')
-# Maskable: full bleed, logo held inside the ~80% safe zone so Android's
-# shape mask can crop the edges without ever clipping the artwork.
-save(icon(512, 0.58), 'public/icon-maskable-512.png')
-# iOS applies its own squircle, so ship this full bleed too.
-save(icon(180, 0.72), 'public/apple-touch-icon.png')
-# Small favicon — detail is lost this small regardless, so scale up a little.
-save(icon(48, 0.82, radius_ratio=10 / 48), 'public/favicon.png')
-
-# Web-optimised logo for in-app use (largest render is ~120px, so 320px
-# covers 2x retina). The full-res source stays out of public/ — shipping it
-# cost 416KB of precache for pixels nothing displays.
-w, h = logo.size
-save(logo.resize((320, max(1, int(320 * h / w))), Image.LANCZOS), 'public/logo.png')
-print('icons + UI logo written')
+for palette in PALETTES:
+    c = colours(palette)
+    out = f'public/icons/{palette}'
+    os.makedirs(out, exist_ok=True)
+    icon(c, 192).save(f'{out}/icon-192.png', optimize=True)
+    icon(c, 512).save(f'{out}/icon-512.png', optimize=True)
+    # Maskable: full bleed, the wallet held inside the ~80% safe zone so
+    # Android's shape mask can crop the edges without clipping it.
+    icon(c, 512, 0.8, rounded=False).save(f'{out}/icon-maskable-512.png', optimize=True)
+    # iOS applies its own squircle, so ship this full bleed too.
+    icon(c, 180, 0.92, rounded=False).save(f'{out}/apple-touch-icon.png', optimize=True)
+    icon(c, 48).save(f'{out}/favicon.png', optimize=True)
+print('icons written for', ', '.join(PALETTES))
