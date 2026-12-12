@@ -11,6 +11,7 @@ import { SyncConflictGate } from './SyncConflictGate'
 import { Logo } from './Logo'
 import { LogoMark } from './LogoMark'
 import { Sheet } from './Sheet'
+import { isDemo, leaveDemo } from '@/demo/mode'
 import {
   FolderIcon,
   HomeIcon,
@@ -153,7 +154,17 @@ export function AppShell({ children }: { children: ReactNode }) {
           )}
         </div>
 
-        <main className="mx-auto w-full max-w-5xl px-4 pb-32 pt-4 md:px-10 md:pb-12 md:pt-8">{children}</main>
+        <main className="mx-auto w-full max-w-5xl px-4 pb-32 pt-4 md:px-10 md:pb-12 md:pt-8">
+          {isDemo && (
+            <div className="mb-4 flex items-center justify-between gap-3 rounded-lg bg-accent-soft px-3 py-2 text-[13.5px] text-accent-ink">
+              <span>{t('demo.banner')}</span>
+              <button type="button" onClick={leaveDemo} className="shrink-0 font-semibold underline">
+                {t('demo.exit')}
+              </button>
+            </div>
+          )}
+          {children}
+        </main>
       </div>
 
       <nav

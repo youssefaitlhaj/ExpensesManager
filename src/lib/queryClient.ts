@@ -1,6 +1,7 @@
 import { QueryClient } from '@tanstack/react-query'
 import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister'
 import type { PersistQueryClientOptions } from '@tanstack/react-query-persist-client'
+import { isDemo } from '@/demo/mode'
 
 /** How long a cache restored from storage is still worth showing. A month's
  *  expenses from last week are better than an empty screen; from last quarter
@@ -29,7 +30,8 @@ export const queryClient = new QueryClient({
 
 export const persister = createSyncStoragePersister({
   storage: typeof window === 'undefined' ? undefined : window.localStorage,
-  key: 'expenger-cache',
+  // The demo keeps its own cache, so it never mixes with a real account's.
+  key: isDemo ? 'expenger-demo-cache' : 'expenger-cache',
 })
 
 export const persistOptions: Omit<PersistQueryClientOptions, 'queryClient'> = {

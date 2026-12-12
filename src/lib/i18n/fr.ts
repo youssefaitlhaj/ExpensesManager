@@ -623,4 +623,8 @@ export const fr: Record<keyof typeof en, string> = {
 
   // Update prompt
   'app.dismissUpdate': 'Ignorer la mise à jour',
+
+  // Demo
+  'demo.banner': 'Démo avec des données fictives. Vos modifications restent dans ce navigateur.',
+  'demo.exit': 'Quitter la démo',
 }

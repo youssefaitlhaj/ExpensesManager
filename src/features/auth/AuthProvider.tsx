@@ -3,6 +3,7 @@ import { isAuthRetryableFetchError, type Session, type User } from '@supabase/su
 import { onlineManager, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { persister } from '@/lib/queryClient'
+import { isDemo, leaveDemo } from '@/demo/mode'
 import { offlineSession, readLastUser, rememberUser } from './offlineSession'
 
 type AuthValue = {
@@ -124,6 +125,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loading,
     signOut: async () => {
       await supabase.auth.signOut()
+      if (isDemo) leaveDemo()
     },
   }
 

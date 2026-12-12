@@ -626,6 +626,10 @@ export const en = {
 
   // Update prompt
   'app.dismissUpdate': 'Dismiss update',
+
+  // Demo
+  'demo.banner': 'Demo with sample data. Your changes stay in this browser only.',
+  'demo.exit': 'Exit demo',
 } as const
 
 export type TranslationKey = keyof typeof en
