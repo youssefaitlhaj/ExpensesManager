@@ -41,4 +41,15 @@ describe('Sheet', () => {
     )
     expect(screen.getAllByRole('status')).toHaveLength(1)
   })
+
+  // jsdom has no layout, so this checks what decides the position: inside an
+  // animated card, `fixed` is measured against the card, not the screen.
+  it('opens outside the card it was opened from', () => {
+    render(
+      <div data-testid="card">
+        <Sheet open title="From a card" onClose={() => {}}>Body</Sheet>
+      </div>,
+    )
+    expect(screen.getByTestId('card')).not.toContainElement(screen.getByRole('dialog', { name: 'From a card' }))
+  })
 })

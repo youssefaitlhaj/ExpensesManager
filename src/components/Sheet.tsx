@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
 import { useTranslation } from '@/lib/i18n'
 import { useMountTransition } from '@/hooks/useMountTransition'
@@ -36,7 +37,9 @@ export function Sheet({ open, title, onClose, children, nested }: Props) {
 
   if (!mounted) return null
 
-  return (
+  // In <body>, because a transformed ancestor (an animated Card) would
+  // otherwise become what `fixed` is measured against, not the screen.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
       <div
         className={`absolute inset-0 bg-black/40 ${entering ? 'animate-fade-in' : 'animate-fade-out'}`}
@@ -81,6 +84,7 @@ export function Sheet({ open, title, onClose, children, nested }: Props) {
           {children}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
