@@ -23,6 +23,7 @@ import { useSettings, useUpdateSettings } from './useSettings'
 import { useSalary, useSetSalary } from './useSalary'
 import { CURRENCIES } from '@/lib/money'
 import { ImportExportCard } from './ImportExportCard'
+import { ChangePassword } from './ChangePassword'
 import { AppearanceCard } from './AppearanceCard'
 import { CategoriesPage } from '@/features/categories/CategoriesPage'
 import { Checkbox } from '@/components/Checkbox'
@@ -245,7 +246,8 @@ export function SettingsPage() {
       <Card stagger={5}>
         <CardTitle>{t('settings.account')}</CardTitle>
         <p className="text-sm text-muted">{user?.email}</p>
-        <div>
+        <div className="flex flex-wrap gap-2">
+          <ChangePassword />
           <Button variant="secondary" onClick={signOut}>{t('settings.signOut')}</Button>
         </div>
       </Card>
